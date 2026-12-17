@@ -5,7 +5,24 @@
 - 在线游玩（GitHub Pages）：https://feiguang50-hub.github.io/fx-30/
 - 项目仓库：https://github.com/feiguang50-hub/fx-30
 
-![FX 30 界面预览](./docs/preview.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/preview-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="./docs/preview-light.png">
+  <img alt="FX 30 界面预览" src="./docs/preview-dark.png">
+</picture>
+
+<details>
+<summary>查看深色 / 浅色双主题预览</summary>
+
+**深色主题**
+
+![FX 30 深色主题预览](./docs/preview-dark.png)
+
+**浅色主题**
+
+![FX 30 浅色主题预览](./docs/preview-light.png)
+
+</details>
 
 ## 项目简介
 
