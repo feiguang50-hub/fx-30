@@ -1127,6 +1127,8 @@
 
         <div id="rep-eval" class="subcard text-sm" style="line-height: 1.7;"></div>
 
+        <button id="btn-rep-copy" type="button" class="btn">复制战绩摘要</button>
+
         <div class="grid-2" style="gap: 10px;">
           <button id="btn-rep-practice" type="button" class="btn btn-secondary btn-lg">转入自由练习</button>
           <button id="btn-rep-restart" type="button" class="btn btn-primary btn-lg">开始新一轮</button>
@@ -1301,7 +1303,8 @@
         dailyBriefs: [],
         crosshair: null,
         pendingSetupMode: 'challenge',
-        pendingSetupMandate: 'standard'
+        pendingSetupMandate: 'standard',
+        lastReportSummary: ''
       };
 
       let timerId = null;
@@ -2246,9 +2249,54 @@
         return notes.join(' ');
       }
 
+      function buildShareSummary(stats, isBankrupt) {
+        const modeLabel = state.mode === 'challenge' ? '30日挑战' : '自由练习';
+        const mandateLabel = MANDATES[state.mandate].name;
+        const statusLabel = isBankrupt ? `第 ${state.day} 日净值归零` : `第 ${state.day} 日结算`;
+        const retStr = `${stats.totalRetPct >= 0 ? '+' : ''}${stats.totalRetPct.toFixed(1)}%`;
+        const pfStr = stats.profitFactor === null ? '-' : stats.profitFactor === Infinity ? '∞' : stats.profitFactor.toFixed(2);
+        const lines = [
+          `[FX 30 交易复盘] ${modeLabel} · ${mandateLabel} (${statusLabel})`,
+          `最终净值：${formatJpy(stats.equity)} (${retStr})`,
+          `最大回撤：${state.maxDrawdownPct.toFixed(1)}% | 胜率：${stats.winRate.toFixed(1)}% | 盈亏比：${pfStr} | 平仓：${stats.total} 笔`
+        ];
+        if (state.mode === 'challenge') {
+          lines.push(`阶段考核通过：${state.checkpointsPassed} / ${CHECKPOINTS.length} | 专注度：${state.composure}`);
+        }
+        lines.push('在线试玩：https://feiguang50-hub.github.io/fx-30/');
+        return lines.join('\n');
+      }
+
+      function copySummaryText(text) {
+        if (!text) return;
+        const onSuccess = () => showToast('已复制战绩摘要到剪贴板', 'success');
+        const fallback = () => {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            onSuccess();
+          } catch (_) {
+            showToast('复制失败，请检查浏览器剪贴板权限', 'error');
+          }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onSuccess).catch(fallback);
+        } else {
+          fallback();
+        }
+      }
+
       function openReportModal(isBankrupt, cp30Res = null, cp30 = null) {
         state.modalOpen = true;
         const stats = computePerfStats();
+        state.lastReportSummary = buildShareSummary(stats, isBankrupt);
         document.getElementById('rep-tag').textContent = isBankrupt ? '账户净值不足 · 强制结束' : `30日挑战结算 · ${MANDATES[state.mandate].name}`;
         document.getElementById('rep-title').textContent = isBankrupt ? '账户归零复盘报告' : '30日交易复盘报告';
         document.getElementById('rep-equity').textContent = formatJpy(stats.equity);
@@ -3456,6 +3504,7 @@
         });
 
         // Final Report Modal
+        document.getElementById('btn-rep-copy').addEventListener('click', () => copySummaryText(state.lastReportSummary));
         document.getElementById('btn-rep-practice').addEventListener('click', () => {
           state.mode = 'practice';
           state.modalOpen = false;
