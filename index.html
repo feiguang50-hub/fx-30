@@ -604,6 +604,23 @@
       border-color: var(--primary);
       background: color-mix(in srgb, var(--primary) 12%, var(--content));
     }
+    .copy-fallback {
+      width: 100%;
+      min-height: 112px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--content);
+      color: var(--foreground);
+      font-size: 12px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+    .copy-fallback:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent);
+    }
     @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 
@@ -1128,6 +1145,7 @@
         <div id="rep-eval" class="subcard text-sm" style="line-height: 1.7;"></div>
 
         <button id="btn-rep-copy" type="button" class="btn">复制战绩摘要</button>
+        <textarea id="rep-copy-fallback" class="hidden copy-fallback mono" readonly rows="5" aria-label="战绩摘要手动复制框"></textarea>
 
         <div class="grid-2" style="gap: 10px;">
           <button id="btn-rep-practice" type="button" class="btn btn-secondary btn-lg">转入自由练习</button>
@@ -2267,34 +2285,48 @@
         return lines.join('\n');
       }
 
+      function resetManualCopyFallback() {
+        const el = document.getElementById('rep-copy-fallback');
+        if (!el) return;
+        el.value = '';
+        el.classList.add('hidden');
+      }
+
+      function showManualCopyFallback(text) {
+        const el = document.getElementById('rep-copy-fallback');
+        if (!el) {
+          showToast('自动复制不可用，请按 Ctrl+C / Cmd+C 手动复制', 'warning');
+          return;
+        }
+        el.value = text;
+        el.classList.remove('hidden');
+        el.focus();
+        el.select();
+        el.setSelectionRange(0, el.value.length);
+        showToast('自动复制不可用，已选中文本，请按 Ctrl+C / Cmd+C 手动复制', 'warning');
+      }
+
       function copySummaryText(text) {
         if (!text) return;
-        const onSuccess = () => showToast('已复制战绩摘要到剪贴板', 'success');
-        const fallback = () => {
-          try {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            onSuccess();
-          } catch (_) {
-            showToast('复制失败，请检查浏览器剪贴板权限', 'error');
-          }
+        const onSuccess = () => {
+          resetManualCopyFallback();
+          showToast('已复制战绩摘要到剪贴板', 'success');
         };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(onSuccess).catch(fallback);
+        const onFallback = () => showManualCopyFallback(text);
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            navigator.clipboard.writeText(text).then(onSuccess).catch(onFallback);
+          } catch (_) {
+            onFallback();
+          }
         } else {
-          fallback();
+          onFallback();
         }
       }
 
       function openReportModal(isBankrupt, cp30Res = null, cp30 = null) {
         state.modalOpen = true;
+        resetManualCopyFallback();
         const stats = computePerfStats();
         state.lastReportSummary = buildShareSummary(stats, isBankrupt);
         document.getElementById('rep-tag').textContent = isBankrupt ? '账户净值不足 · 强制结束' : `30日挑战结算 · ${MANDATES[state.mandate].name}`;
@@ -2344,6 +2376,7 @@
         document.getElementById('modal-overnight').classList.add('hidden');
         document.getElementById('modal-checkpoint').classList.add('hidden');
         document.getElementById('modal-report').classList.add('hidden');
+        resetManualCopyFallback();
         initMarkets();
         renderAll();
         showToast(`已开启：${mode === 'challenge' ? '30日挑战' : '自由练习'} · ${MANDATES[mandate].name}`, 'info');
@@ -3508,6 +3541,7 @@
         document.getElementById('btn-rep-practice').addEventListener('click', () => {
           state.mode = 'practice';
           state.modalOpen = false;
+          resetManualCopyFallback();
           document.getElementById('modal-report').classList.add('hidden');
           proceedIntoDay(state.day + 1);
         });
