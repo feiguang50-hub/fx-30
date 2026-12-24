@@ -1154,6 +1154,13 @@
       const MAX_CANDLES = 120;
       const VISIBLE_CANDLES = 65;
       const STORAGE_KEY = 'fx_minimal_sim_v2';
+      const PREFS_STORAGE_KEY = 'fx_minimal_sim_v2_prefs';
+      const SESSION_STORAGE_KEY = 'fx_minimal_sim_v2_session';
+      const SESSION_SCHEMA_VERSION = 1;
+      const AUTOSAVE_THROTTLE_MS = 2500;
+      const VALID_SPEEDS = [1, 2, 4];
+      const VALID_BOTTOM_TABS = ['positions', 'history', 'analytics'];
+      const VALID_REGIMES = ['trend_up', 'trend_down', 'range', 'squeeze'];
 
       const INSTRUMENTS = {
         'USD/JPY': {
@@ -1262,6 +1269,366 @@
         } catch (_) {}
       }
 
+      function loadPreferences() {
+        const defaults = {
+          cnColors: false,
+          showMa: true,
+          showDonchian: false,
+          speed: 1,
+          bottomTab: 'positions',
+          activeSymbol: 'USD/JPY'
+        };
+        try {
+          const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+          if (!raw) return defaults;
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object' || Array.isArray(p)) return defaults;
+          return {
+            cnColors: typeof p.cnColors === 'boolean' ? p.cnColors : defaults.cnColors,
+            showMa: typeof p.showMa === 'boolean' ? p.showMa : defaults.showMa,
+            showDonchian: typeof p.showDonchian === 'boolean' ? p.showDonchian : defaults.showDonchian,
+            speed: VALID_SPEEDS.includes(p.speed) ? p.speed : defaults.speed,
+            bottomTab: VALID_BOTTOM_TABS.includes(p.bottomTab) ? p.bottomTab : defaults.bottomTab,
+            activeSymbol: SYMBOLS.includes(p.activeSymbol) ? p.activeSymbol : defaults.activeSymbol
+          };
+        } catch (_) {
+          return defaults;
+        }
+      }
+
+      function savePreferences() {
+        try {
+          const payload = {
+            cnColors: Boolean(state.cnColors),
+            showMa: Boolean(state.showMa),
+            showDonchian: Boolean(state.showDonchian),
+            speed: VALID_SPEEDS.includes(state.speed) ? state.speed : 1,
+            bottomTab: VALID_BOTTOM_TABS.includes(state.bottomTab) ? state.bottomTab : 'positions',
+            activeSymbol: SYMBOLS.includes(state.activeSymbol) ? state.activeSymbol : 'USD/JPY'
+          };
+          localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      function applyPreferences(prefs) {
+        if (!prefs) return;
+        state.cnColors = prefs.cnColors;
+        state.showMa = prefs.showMa;
+        state.showDonchian = prefs.showDonchian;
+        state.speed = prefs.speed;
+        state.bottomTab = prefs.bottomTab;
+        state.activeSymbol = prefs.activeSymbol;
+      }
+
+      function isFiniteNum(v) {
+        return typeof v === 'number' && Number.isFinite(v);
+      }
+
+      function buildSessionSnapshot() {
+        const marketsSnap = {};
+        for (const sym of SYMBOLS) {
+          const m = state.markets[sym];
+          if (!m) continue;
+          marketsSnap[sym] = {
+            mid: m.mid,
+            regime: m.regime,
+            regimeTicksLeft: m.regimeTicksLeft,
+            rangeAnchor: m.rangeAnchor,
+            lastReturn: m.lastReturn,
+            macroStepBias: m.macroStepBias,
+            candles: m.candles.slice(-MAX_CANDLES).map(c => ({
+              open: c.open,
+              high: c.high,
+              low: c.low,
+              close: c.close,
+              vol: c.vol
+            }))
+          };
+        }
+
+        const positionsSnap = {};
+        for (const sym of Object.keys(state.positions)) {
+          const pos = state.positions[sym];
+          if (!pos || !SYMBOLS.includes(sym)) continue;
+          positionsSnap[sym] = {
+            symbol: pos.symbol,
+            dir: pos.dir,
+            leverage: pos.leverage,
+            margin: pos.margin,
+            entryPrice: pos.entryPrice,
+            liqPrice: pos.liqPrice,
+            sl: pos.sl,
+            tp: pos.tp,
+            initialRiskJpy: pos.initialRiskJpy,
+            trailingActive: Boolean(pos.trailingActive),
+            trailDist: pos.trailDist,
+            bestPrice: pos.bestPrice,
+            openDay: pos.openDay,
+            openTick: pos.openTick,
+            entrySpreadCost: pos.entrySpreadCost
+          };
+        }
+
+        return {
+          version: SESSION_SCHEMA_VERSION,
+          savedAt: Date.now(),
+          mode: state.mode,
+          mandate: state.mandate,
+          day: state.day,
+          dayTimeLeftMs: state.dayTimeLeftMs,
+          cash: state.cash,
+          peakEquity: state.peakEquity,
+          maxDrawdownPct: state.maxDrawdownPct,
+          composure: state.composure,
+          lossStreak: state.lossStreak,
+          vipDiscountDays: state.vipDiscountDays,
+          checkpointsPassed: state.checkpointsPassed,
+          lastCheckpointDay: state.lastCheckpointDay,
+          dailyEntries: state.dailyEntries,
+          heavyDrawdownTicks: state.heavyDrawdownTicks,
+          tickCount: state.tickCount,
+          candleProgress: state.candleProgress,
+          leverage: state.leverage,
+          allocPct: state.allocPct,
+          sltpMode: state.sltpMode,
+          slPct: state.slPct,
+          tpPct: state.tpPct,
+          positions: positionsSnap,
+          history: state.history.map(h => ({
+            day: h.day,
+            symbol: h.symbol,
+            dir: h.dir,
+            leverage: h.leverage,
+            margin: h.margin,
+            entryPrice: h.entryPrice,
+            exitPrice: h.exitPrice,
+            pnl: h.pnl,
+            rMult: isFiniteNum(h.rMult) ? h.rMult : null,
+            reason: h.reason
+          })),
+          equityCurve: state.equityCurve.slice(-120).map(pt => ({
+            label: pt.label,
+            equity: pt.equity
+          })),
+          markets: marketsSnap,
+          macroCalendar: state.macroCalendar.map(ev => ({
+            day: ev.day,
+            name: ev.name,
+            impacts: { ...ev.impacts },
+            slotLabel: ev.slotLabel,
+            triggerAtMs: ev.triggerAtMs
+          })),
+          macroTriggeredDay: { ...state.macroTriggeredDay },
+          macroBurstTicks: state.macroBurstTicks,
+          macroNotice: state.macroNotice,
+          dailyBriefs: state.dailyBriefs.slice(0, 10)
+        };
+      }
+
+      function validateSessionSnapshot(d) {
+        if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
+        if (d.version !== SESSION_SCHEMA_VERSION) return false;
+        if (d.mode !== 'challenge' && d.mode !== 'practice') return false;
+        if (!Object.prototype.hasOwnProperty.call(MANDATES, d.mandate)) return false;
+        if (!Number.isInteger(d.day) || d.day < 1) return false;
+        if (!isFiniteNum(d.dayTimeLeftMs) || d.dayTimeLeftMs < 0 || d.dayTimeLeftMs > DAY_MS) return false;
+        if (!isFiniteNum(d.cash) || d.cash < 0) return false;
+        if (!isFiniteNum(d.peakEquity) || d.peakEquity < 0) return false;
+        if (!isFiniteNum(d.maxDrawdownPct) || d.maxDrawdownPct < 0) return false;
+        if (!isFiniteNum(d.composure) || d.composure < 0 || d.composure > 100) return false;
+        if (!Number.isInteger(d.lossStreak) || d.lossStreak < 0) return false;
+        if (!Number.isInteger(d.vipDiscountDays) || d.vipDiscountDays < 0) return false;
+        if (!Number.isInteger(d.checkpointsPassed) || d.checkpointsPassed < 0) return false;
+        if (d.lastCheckpointDay !== undefined && (!Number.isInteger(d.lastCheckpointDay) || d.lastCheckpointDay < 0)) return false;
+        if (!Number.isInteger(d.dailyEntries) || d.dailyEntries < 0) return false;
+        if (!Number.isInteger(d.heavyDrawdownTicks) || d.heavyDrawdownTicks < 0) return false;
+        if (!Number.isInteger(d.tickCount) || d.tickCount < 0) return false;
+        if (!Number.isInteger(d.candleProgress) || d.candleProgress < 0 || d.candleProgress > TICKS_PER_CANDLE) return false;
+        if (!isFiniteNum(d.leverage) || d.leverage <= 0 || d.leverage > 100) return false;
+        if (!isFiniteNum(d.allocPct) || d.allocPct <= 0 || d.allocPct > 1) return false;
+        if (d.sltpMode !== 'pct' && d.sltpMode !== 'custom') return false;
+        if (!isFiniteNum(d.slPct) || d.slPct < 0) return false;
+        if (!isFiniteNum(d.tpPct) || d.tpPct < 0) return false;
+
+        if (!d.markets || typeof d.markets !== 'object' || Array.isArray(d.markets)) return false;
+        for (const sym of SYMBOLS) {
+          const m = d.markets[sym];
+          if (!m || typeof m !== 'object' || Array.isArray(m)) return false;
+          if (!isFiniteNum(m.mid) || m.mid <= 0) return false;
+          if (!VALID_REGIMES.includes(m.regime)) return false;
+          if (!isFiniteNum(m.regimeTicksLeft)) return false;
+          if (!isFiniteNum(m.rangeAnchor) || m.rangeAnchor <= 0) return false;
+          if (!isFiniteNum(m.lastReturn)) return false;
+          if (!isFiniteNum(m.macroStepBias)) return false;
+          if (!Array.isArray(m.candles) || m.candles.length === 0 || m.candles.length > MAX_CANDLES) return false;
+          for (const c of m.candles) {
+            if (!c || typeof c !== 'object') return false;
+            if (!isFiniteNum(c.open) || c.open <= 0 || !isFiniteNum(c.high) || c.high <= 0 ||
+                !isFiniteNum(c.low) || c.low <= 0 || !isFiniteNum(c.close) || c.close <= 0 ||
+                !isFiniteNum(c.vol) || c.vol < 0) {
+              return false;
+            }
+          }
+        }
+
+        if (!d.positions || typeof d.positions !== 'object' || Array.isArray(d.positions)) return false;
+        for (const sym of Object.keys(d.positions)) {
+          if (!SYMBOLS.includes(sym)) return false;
+          const pos = d.positions[sym];
+          if (!pos || typeof pos !== 'object' || pos.symbol !== sym) return false;
+          if (pos.dir !== 1 && pos.dir !== -1) return false;
+          if (!isFiniteNum(pos.leverage) || pos.leverage <= 0) return false;
+          if (!isFiniteNum(pos.margin) || pos.margin <= 0) return false;
+          if (!isFiniteNum(pos.entryPrice) || pos.entryPrice <= 0) return false;
+          if (!isFiniteNum(pos.liqPrice) || pos.liqPrice <= 0) return false;
+          if (pos.sl !== null && (!isFiniteNum(pos.sl) || pos.sl <= 0)) return false;
+          if (pos.tp !== null && (!isFiniteNum(pos.tp) || pos.tp <= 0)) return false;
+          if (!isFiniteNum(pos.initialRiskJpy) || pos.initialRiskJpy < 0) return false;
+          if (typeof pos.trailingActive !== 'boolean') return false;
+          if (!isFiniteNum(pos.trailDist) || pos.trailDist < 0) return false;
+          if (!isFiniteNum(pos.bestPrice) || pos.bestPrice <= 0) return false;
+          if (!Number.isInteger(pos.openDay) || pos.openDay < 1) return false;
+          if (!Number.isInteger(pos.openTick) || pos.openTick < 0) return false;
+          if (!isFiniteNum(pos.entrySpreadCost) || pos.entrySpreadCost < 0) return false;
+        }
+
+        if (!Array.isArray(d.history)) return false;
+        for (const h of d.history) {
+          if (!h || typeof h !== 'object') return false;
+          if (!Number.isInteger(h.day) || h.day < 1) return false;
+          if (!SYMBOLS.includes(h.symbol)) return false;
+          if (h.dir !== 1 && h.dir !== -1) return false;
+          if (!isFiniteNum(h.leverage) || h.leverage <= 0) return false;
+          if (!isFiniteNum(h.margin) || h.margin < 0) return false;
+          if (!isFiniteNum(h.entryPrice) || h.entryPrice <= 0) return false;
+          if (!isFiniteNum(h.exitPrice) || h.exitPrice <= 0) return false;
+          if (!isFiniteNum(h.pnl)) return false;
+          if (h.rMult !== null && !isFiniteNum(h.rMult)) return false;
+          if (typeof h.reason !== 'string') return false;
+        }
+
+        if (!Array.isArray(d.equityCurve) || d.equityCurve.length === 0 || d.equityCurve.length > 120) return false;
+        for (const pt of d.equityCurve) {
+          if (!pt || typeof pt !== 'object' || typeof pt.label !== 'string' || !isFiniteNum(pt.equity)) return false;
+        }
+
+        if (!Array.isArray(d.macroCalendar)) return false;
+        for (const ev of d.macroCalendar) {
+          if (!ev || typeof ev !== 'object') return false;
+          if (!Number.isInteger(ev.day) || ev.day < 1) return false;
+          if (typeof ev.name !== 'string' || typeof ev.slotLabel !== 'string') return false;
+          if (!isFiniteNum(ev.triggerAtMs) || ev.triggerAtMs < 0) return false;
+          if (!ev.impacts || typeof ev.impacts !== 'object' || Array.isArray(ev.impacts)) return false;
+          for (const k of Object.keys(ev.impacts)) {
+            if (!isFiniteNum(ev.impacts[k])) return false;
+          }
+        }
+
+        if (!d.macroTriggeredDay || typeof d.macroTriggeredDay !== 'object' || Array.isArray(d.macroTriggeredDay)) return false;
+        if (!Number.isInteger(d.macroBurstTicks) || d.macroBurstTicks < 0) return false;
+        if (typeof d.macroNotice !== 'string') return false;
+        if (!Array.isArray(d.dailyBriefs) || !d.dailyBriefs.every(b => typeof b === 'string')) return false;
+
+        return true;
+      }
+
+      function saveSessionNow() {
+        if (sessionSettled) return;
+        try {
+          if (!SYMBOLS.every(sym => state.markets[sym] && state.markets[sym].candles && state.markets[sym].candles.length > 0)) {
+            return;
+          }
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(buildSessionSnapshot()));
+          lastSessionSaveAt = Date.now();
+          sessionDirty = false;
+        } catch (_) {}
+      }
+
+      function saveSessionThrottled() {
+        if (sessionSettled) return;
+        sessionDirty = true;
+        if (Date.now() - lastSessionSaveAt >= AUTOSAVE_THROTTLE_MS) {
+          saveSessionNow();
+        }
+      }
+
+      function flushSessionSave() {
+        if (sessionDirty && !sessionSettled) {
+          saveSessionNow();
+        }
+      }
+
+      function clearSessionSnapshot() {
+        sessionDirty = false;
+        lastSessionSaveAt = Date.now();
+        try {
+          localStorage.removeItem(SESSION_STORAGE_KEY);
+        } catch (_) {}
+      }
+
+      function loadAndHydrateSession() {
+        let raw = null;
+        try {
+          raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        } catch (_) {
+          return 'none';
+        }
+        if (!raw) return 'none';
+
+        let parsed = null;
+        try {
+          parsed = JSON.parse(raw);
+        } catch (_) {
+          clearSessionSnapshot();
+          return 'corrupted';
+        }
+
+        if (!validateSessionSnapshot(parsed)) {
+          clearSessionSnapshot();
+          return 'corrupted';
+        }
+
+        state.mode = parsed.mode;
+        state.mandate = parsed.mandate;
+        state.day = parsed.day;
+        state.dayTimeLeftMs = parsed.dayTimeLeftMs;
+        state.cash = parsed.cash;
+        state.peakEquity = parsed.peakEquity;
+        state.maxDrawdownPct = parsed.maxDrawdownPct;
+        state.composure = clampComposure(parsed.composure);
+        state.lossStreak = parsed.lossStreak;
+        state.vipDiscountDays = parsed.vipDiscountDays;
+        state.checkpointsPassed = parsed.checkpointsPassed;
+        state.lastCheckpointDay = parsed.lastCheckpointDay || 0;
+        state.dailyEntries = parsed.dailyEntries;
+        state.heavyDrawdownTicks = parsed.heavyDrawdownTicks;
+        state.tickCount = parsed.tickCount;
+        state.candleProgress = parsed.candleProgress;
+        state.leverage = Math.min(parsed.leverage, getMaxAllowedLeverage());
+        state.allocPct = parsed.allocPct;
+        state.sltpMode = parsed.sltpMode;
+        state.slPct = parsed.slPct;
+        state.tpPct = parsed.tpPct;
+        state.positions = parsed.positions;
+        state.history = parsed.history;
+        state.equityCurve = parsed.equityCurve;
+        state.markets = parsed.markets;
+        state.macroCalendar = parsed.macroCalendar;
+        state.macroTriggeredDay = parsed.macroTriggeredDay;
+        state.macroBurstTicks = parsed.macroBurstTicks;
+        state.macroNotice = parsed.macroNotice;
+        state.dailyBriefs = parsed.dailyBriefs;
+
+        // Always restore active runs in paused state with no open modal or crosshair
+        state.paused = true;
+        state.modalOpen = false;
+        state.crosshair = null;
+        sessionDirty = false;
+        sessionSettled = false;
+        lastSessionSaveAt = Date.now();
+        return 'restored';
+      }
+
       const state = {
         record: loadRecord(),
         mode: 'challenge', // 'challenge' | 'practice'
@@ -1275,6 +1642,7 @@
         lossStreak: 0,
         vipDiscountDays: 0,
         checkpointsPassed: 0,
+        lastCheckpointDay: 0,
         dailyEntries: 0,
         heavyDrawdownTicks: 0,
         activeSymbol: 'USD/JPY',
@@ -1310,6 +1678,9 @@
       let timerId = null;
       let toastTimer = null;
       let setupFromReport = false;
+      let lastSessionSaveAt = 0;
+      let sessionDirty = false;
+      let sessionSettled = false;
       const midPrevBySym = {};
 
       // ============================================================
@@ -1647,6 +2018,7 @@
           }
           state.macroNotice = `第 ${state.day} 日：${evt.name}${resultText}`;
           showToast(`宏观数据公布：${evt.name}（${resultText}）`, 'warning');
+          saveSessionNow();
         }
       }
 
@@ -1718,6 +2090,7 @@
         }
 
         renderAll();
+        saveSessionThrottled();
       }
 
       function evaluatePositionsOnTick() {
@@ -1844,6 +2217,7 @@
 
         showToast(`开仓成交：${sym} ${dir === 1 ? '做多' : '做空'} ${lev}x (${formatJpy(margin)})`, 'success');
         renderAll();
+        saveSessionNow();
       }
 
       function closePosition(sym, fraction = 1.0, reason = '手动平仓') {
@@ -1922,6 +2296,7 @@
           openReportModal(true);
         }
         renderAll();
+        if (!sessionSettled) saveSessionNow();
       }
 
       function liquidatePosition(sym) {
@@ -1954,6 +2329,8 @@
 
         if (metrics.equity < 1000 && Object.keys(state.positions).length === 0) {
           openReportModal(true);
+        } else {
+          saveSessionNow();
         }
       }
 
@@ -1968,6 +2345,7 @@
         pos.sl = pos.entryPrice;
         showToast(`${sym} 止损已移至开仓保本价 ${formatPrice(sym, pos.entryPrice)}`, 'success');
         renderAll();
+        saveSessionNow();
       }
 
       function toggleTrailing(sym) {
@@ -1983,6 +2361,7 @@
           showToast(`${sym} 追踪止损已关闭`, 'info');
         }
         renderAll();
+        saveSessionNow();
       }
 
       function scaleInPosition(sym) {
@@ -2011,6 +2390,7 @@
 
         showToast(`${sym} 已加仓 ${formatJpy(addMargin)}，新均价 ${formatPrice(sym, newAvg)}`, 'info');
         renderAll();
+        saveSessionNow();
       }
 
       function applyPosSlTp(sym) {
@@ -2043,6 +2423,7 @@
         }
         showToast(`${sym} 止损/止盈已更新`, 'success');
         renderAll();
+        saveSessionNow();
       }
 
       // ============================================================
@@ -2149,8 +2530,9 @@
 
         // Check intermediate 5-day checkpoints (Days 5, 10, 15, 20, 25)
         if (state.mode === 'challenge') {
-          const cp = CHECKPOINTS.find(c => c.day === state.day && c.day < MAX_DAYS);
+          const cp = CHECKPOINTS.find(c => c.day === state.day && c.day < MAX_DAYS && c.day > state.lastCheckpointDay);
           if (cp) {
+            state.lastCheckpointDay = cp.day;
             const res = evaluateCheckpoint(cp);
             if (res.postEquity < 1000 && Object.keys(state.positions).length === 0) {
               openReportModal(true);
@@ -2176,7 +2558,9 @@
         if (upcoming) {
           showToast(`第 ${state.day} 日开盘：今日${upcoming.slotLabel}将公布 ${upcoming.name}`, 'info');
         }
+        sessionSettled = false;
         renderAll();
+        saveSessionNow();
       }
 
       function openCheckpointModal(cp, res) {
@@ -2210,6 +2594,7 @@
 
         document.getElementById('btn-cp-next').textContent = `进入第 ${cp.day + 1} 日`;
         document.getElementById('modal-checkpoint').classList.remove('hidden');
+        saveSessionNow();
       }
 
       function computePerfStats() {
@@ -2295,6 +2680,8 @@
 
       function openReportModal(isBankrupt, cp30Res = null, cp30 = null) {
         state.modalOpen = true;
+        sessionSettled = true;
+        clearSessionSnapshot();
         const stats = computePerfStats();
         state.lastReportSummary = buildShareSummary(stats, isBankrupt);
         document.getElementById('rep-tag').textContent = isBankrupt ? '账户净值不足 · 强制结束' : `30日挑战结算 · ${MANDATES[state.mandate].name}`;
@@ -2330,6 +2717,7 @@
         state.lossStreak = 0;
         state.vipDiscountDays = 0;
         state.checkpointsPassed = 0;
+        state.lastCheckpointDay = 0;
         state.dailyEntries = 0;
         state.heavyDrawdownTicks = 0;
         state.leverage = Math.min(25, MANDATES[mandate].maxLev);
@@ -2345,6 +2733,8 @@
         document.getElementById('modal-checkpoint').classList.add('hidden');
         document.getElementById('modal-report').classList.add('hidden');
         initMarkets();
+        sessionSettled = false;
+        clearSessionSnapshot();
         renderAll();
         showToast(`已开启：${mode === 'challenge' ? '30日挑战' : '自由练习'} · ${MANDATES[mandate].name}`, 'info');
       }
@@ -3343,6 +3733,7 @@
         document.querySelectorAll('.speed-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             state.speed = Number(btn.dataset.speed);
+            savePreferences();
             restartTimer();
             renderHeader(getAccountMetrics());
           });
@@ -3352,6 +3743,7 @@
         });
         document.getElementById('btn-color-conv').addEventListener('click', () => {
           state.cnColors = !state.cnColors;
+          savePreferences();
           renderAll();
         });
         document.getElementById('btn-new-run').addEventListener('click', () => openSetupModal(false));
@@ -3398,15 +3790,18 @@
           const btn = e.target.closest('.inst-tab');
           if (!btn) return;
           state.activeSymbol = btn.dataset.sym;
+          savePreferences();
           renderAll();
         });
         document.getElementById('btn-ma').addEventListener('click', () => {
           state.showMa = !state.showMa;
+          savePreferences();
           renderChartHeader();
           drawKlineChart();
         });
         document.getElementById('btn-donchian').addEventListener('click', () => {
           state.showDonchian = !state.showDonchian;
+          savePreferences();
           renderChartHeader();
           drawKlineChart();
         });
@@ -3429,26 +3824,30 @@
           if (!btn || btn.disabled) return;
           state.leverage = Number(btn.dataset.lev);
           renderOrderPanel();
+          saveSessionNow();
         });
         document.getElementById('alloc-pills').addEventListener('click', (e) => {
           const btn = e.target.closest('.alloc-btn');
           if (!btn) return;
           state.allocPct = Number(btn.dataset.alloc);
           renderOrderPanel();
+          saveSessionNow();
         });
         document.getElementById('btn-sltp-mode').addEventListener('click', () => {
           state.sltpMode = state.sltpMode === 'pct' ? 'custom' : 'pct';
           renderOrderPanel();
+          saveSessionNow();
         });
         document.querySelectorAll('.sl-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             if (btn.disabled) return;
             state.slPct = Number(btn.dataset.sl);
             renderOrderPanel();
+            saveSessionNow();
           });
         });
         document.querySelectorAll('.tp-btn').forEach(btn => {
-          btn.addEventListener('click', () => { state.tpPct = Number(btn.dataset.tp); renderOrderPanel(); });
+          btn.addEventListener('click', () => { state.tpPct = Number(btn.dataset.tp); renderOrderPanel(); saveSessionNow(); });
         });
 
         document.getElementById('btn-long').addEventListener('click', () => openPosition(1));
@@ -3466,6 +3865,7 @@
         document.querySelectorAll('.bottom-tab').forEach(btn => {
           btn.addEventListener('click', () => {
             state.bottomTab = btn.dataset.tab;
+            savePreferences();
             renderBottomPanel();
             drawEquityCurve();
           });
@@ -3478,7 +3878,7 @@
           if (!btn || btn.disabled) return;
           const sym = btn.dataset.sym;
           const act = btn.dataset.act;
-          if (act === 'focus') { state.activeSymbol = sym; renderAll(); }
+          if (act === 'focus') { state.activeSymbol = sym; savePreferences(); renderAll(); }
           else if (act === 'half') closePosition(sym, 0.5, '分批减仓50%');
           else if (act === 'close') closePosition(sym, 1.0, '手动平仓');
         });
@@ -3531,6 +3931,13 @@
           }
         });
 
+        // Lifecycle autosave flush
+        window.addEventListener('pagehide', flushSessionSave);
+        window.addEventListener('beforeunload', flushSessionSave);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') flushSessionSave();
+        });
+
         // Resize sync
         const ro = new ResizeObserver(() => { drawKlineChart(); drawEquityCurve(); });
         ro.observe(document.getElementById('chart-wrap'));
@@ -3538,10 +3945,19 @@
       }
 
       // Boot
-      initMarkets();
+      applyPreferences(loadPreferences());
+      const restoreStatus = loadAndHydrateSession();
+      if (restoreStatus !== 'restored') {
+        initMarkets();
+      }
       bindEvents();
       renderAll();
       restartTimer();
+      if (restoreStatus === 'restored') {
+        showToast(`已恢复第 ${state.day} 日进度，行情已自动暂停（按空格或点击继续）`, 'info');
+      } else if (restoreStatus === 'corrupted') {
+        showToast('检测到损坏或过期的本地存档，已安全重置为第 1 日新局', 'warning');
+      }
     })();
   </script>
 </body>
