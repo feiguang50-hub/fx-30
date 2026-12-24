@@ -521,6 +521,26 @@
     }
     .link-btn:hover { background: color-mix(in srgb, var(--primary) 18%, transparent); }
     .sltp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .custom-sltp-hint {
+      grid-column: 1 / -1;
+      font-size: 11.5px;
+      line-height: 1.4;
+      padding: 6px 8px;
+      border-radius: 8px;
+      color: var(--muted-foreground);
+      background: var(--content);
+      border: 1px solid var(--card-border);
+    }
+    .custom-sltp-hint.is-warn {
+      color: var(--warning);
+      background: color-mix(in srgb, var(--warning) 10%, var(--card));
+      border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+    }
+    .custom-sltp-hint.is-error {
+      color: var(--error);
+      background: color-mix(in srgb, var(--error) 10%, var(--card));
+      border-color: color-mix(in srgb, var(--error) 45%, transparent);
+    }
 
     .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-top: 10px; border-top: 1px dashed var(--border); }
     .stat .k { display: block; font-size: 12px; color: var(--muted-foreground); margin-bottom: 1px; }
@@ -874,6 +894,7 @@
                 <label for="inp-custom-tp" class="field-label">止盈价格</label>
                 <input id="inp-custom-tp" type="number" step="any" class="input mono" placeholder="留空不设" />
               </div>
+              <div id="custom-sltp-hint" class="custom-sltp-hint hidden" role="status" aria-live="polite"></div>
             </div>
 
             <div class="stat-grid mono">
@@ -1262,6 +1283,10 @@
         } catch (_) {}
       }
 
+      function createEmptyCustomSltpMap() {
+        return Object.fromEntries(SYMBOLS.map(sym => [sym, { sl: '', tp: '' }]));
+      }
+
       const state = {
         record: loadRecord(),
         mode: 'challenge', // 'challenge' | 'practice'
@@ -1283,6 +1308,7 @@
         sltpMode: 'pct',
         slPct: 0.01,
         tpPct: 0.02,
+        customSltpBySymbol: createEmptyCustomSltpMap(),
         paused: false,
         modalOpen: false,
         speed: 1,
@@ -1399,6 +1425,97 @@
         const mandateMax = MANDATES[state.mandate].maxLev;
         const compMax = state.composure < 40 ? 25 : 100;
         return Math.min(mandateMax, compMax);
+      }
+
+      function getCustomSltpDraft(sym) {
+        if (!state.customSltpBySymbol[sym]) {
+          state.customSltpBySymbol[sym] = { sl: '', tp: '' };
+        }
+        return state.customSltpBySymbol[sym];
+      }
+
+      function syncCustomSltpInputs(sym = state.activeSymbol, force = false) {
+        const draft = getCustomSltpDraft(sym);
+        const slInp = document.getElementById('inp-custom-sl');
+        const tpInp = document.getElementById('inp-custom-tp');
+        if (slInp && (force || document.activeElement !== slInp)) {
+          slInp.value = draft.sl;
+        }
+        if (tpInp && (force || document.activeElement !== tpInp)) {
+          tpInp.value = draft.tp;
+        }
+      }
+
+      function setActiveSymbol(sym) {
+        if (!INSTRUMENTS[sym]) return;
+        state.activeSymbol = sym;
+        syncCustomSltpInputs(sym, true);
+        renderAll();
+      }
+
+      function evaluateCustomSltpPreview(sym, slRaw, tpRaw, margin, lev, q) {
+        const hasSl = slRaw !== '';
+        const hasTp = tpRaw !== '';
+        if (!hasSl && !hasTp) {
+          return { riskText: '未设', rewardText: '未设', rrText: '-', hint: '', tone: '' };
+        }
+
+        const sl = hasSl ? parseFloat(slRaw) : null;
+        const tp = hasTp ? parseFloat(tpRaw) : null;
+        const slOk = sl === null || (Number.isFinite(sl) && sl > 0);
+        const tpOk = tp === null || (Number.isFinite(tp) && tp > 0);
+        if (!slOk || !tpOk) {
+          return { riskText: '-', rewardText: '-', rrText: '-', hint: '请输入有效的正数价格', tone: 'error' };
+        }
+
+        const longOk = (sl === null || sl < q.ask) && (tp === null || tp > q.ask);
+        const shortOk = (sl === null || sl > q.bid) && (tp === null || tp < q.bid);
+
+        if (longOk && shortOk) {
+          return {
+            riskText: '-',
+            rewardText: '-',
+            rrText: '-',
+            hint: '输入价格位于买卖价差内，暂无法判定做多或做空方向',
+            tone: 'warn'
+          };
+        }
+        if (!longOk && !shortOk) {
+          const hint = (sl !== null && tp !== null)
+            ? '止损与止盈方向冲突，请分别设在当前开仓价两侧'
+            : '输入价格与当前报价重合，请调整至开仓价一侧';
+          return { riskText: '-', rewardText: '-', rrText: '-', hint, tone: 'warn' };
+        }
+
+        const dir = longOk ? 1 : -1;
+        const entry = dir === 1 ? q.ask : q.bid;
+        const liq = dir === 1 ? entry * (1 - 0.92 / lev) : entry * (1 + 0.92 / lev);
+        const risk = sl !== null ? margin * lev * Math.abs(entry - sl) / entry : 0;
+        const reward = tp !== null ? margin * lev * Math.abs(entry - tp) / entry : 0;
+        const riskText = risk > 0 ? `-${formatJpy(risk)}` : '未设';
+        const rewardText = reward > 0 ? `+${formatJpy(reward)}` : '未设';
+        const rrText = (risk > 0 && reward > 0) ? `1 : ${(reward / risk).toFixed(1)}` : '-';
+
+        const liqBreached = sl !== null && (dir === 1 ? sl <= liq : sl >= liq);
+        if (liqBreached) {
+          const dirLabel = dir === 1 ? '做多' : '做空';
+          const cmpLabel = dir === 1 ? '低于或等于' : '高于或等于';
+          return {
+            riskText,
+            rewardText,
+            rrText,
+            hint: `止损已${cmpLabel}${dirLabel}强平价 ${formatPrice(sym, liq)}（${lev}x），下单将被拦截`,
+            tone: 'error'
+          };
+        }
+
+        return {
+          riskText,
+          rewardText,
+          rrText,
+          hint: `按${dir === 1 ? '做多' : '做空'}预估 · ${lev}x 强平价 ${formatPrice(sym, liq)}`,
+          tone: 'info'
+        };
       }
 
       function showToast(msg, tone = 'info') {
@@ -1807,6 +1924,15 @@
             showToast('自定义止损价格方向或数值无效', 'error');
             return;
           }
+          if (sl !== null && (dir === 1 ? sl <= liq : sl >= liq)) {
+            showToast(
+              dir === 1
+                ? `自定义止损价必须高于做多强平价 ${formatPrice(sym, liq)}`
+                : `自定义止损价必须低于做空强平价 ${formatPrice(sym, liq)}`,
+              'error'
+            );
+            return;
+          }
           if (tp !== null && (!Number.isFinite(tp) || tp <= 0 || (dir === 1 ? tp <= entry : tp >= entry))) {
             showToast('自定义止盈价格方向或数值无效', 'error');
             return;
@@ -1841,6 +1967,8 @@
           openTick: state.tickCount,
           entrySpreadCost
         };
+        state.customSltpBySymbol[sym] = { sl: '', tp: '' };
+        syncCustomSltpInputs(sym, true);
 
         showToast(`开仓成交：${sym} ${dir === 1 ? '做多' : '做空'} ${lev}x (${formatJpy(margin)})`, 'success');
         renderAll();
@@ -2029,6 +2157,15 @@
         }
         if (newSl !== null && (!Number.isFinite(newSl) || newSl <= 0 || (pos.dir === 1 ? newSl >= mark : newSl <= mark))) {
           showToast('止损价必须在当前不利方向一侧', 'error');
+          return;
+        }
+        if (newSl !== null && (pos.dir === 1 ? newSl <= pos.liqPrice : newSl >= pos.liqPrice)) {
+          showToast(
+            pos.dir === 1
+              ? `止损价必须高于强平价 ${formatPrice(sym, pos.liqPrice)}`
+              : `止损价必须低于强平价 ${formatPrice(sym, pos.liqPrice)}`,
+            'error'
+          );
           return;
         }
         if (newTp !== null && (!Number.isFinite(newTp) || newTp <= 0 || (pos.dir === 1 ? newTp <= mark : newTp >= mark))) {
@@ -2335,6 +2472,8 @@
         state.leverage = Math.min(25, MANDATES[mandate].maxLev);
         if (mandate === 'institutional' && state.slPct === 0) state.slPct = 0.01;
         state.positions = {};
+        state.customSltpBySymbol = createEmptyCustomSltpMap();
+        syncCustomSltpInputs(state.activeSymbol, true);
         state.history = [];
         state.equityCurve = [{ label: '初始', equity: INITIAL_CASH }];
         state.paused = false;
@@ -3108,6 +3247,7 @@
           document.getElementById('btn-sltp-mode').textContent = state.sltpMode === 'pct' ? '按百分比' : '自定义价格';
           document.getElementById('sltp-pct-box').classList.toggle('hidden', state.sltpMode !== 'pct');
           document.getElementById('sltp-custom-box').classList.toggle('hidden', state.sltpMode === 'pct');
+          syncCustomSltpInputs(sym, false);
 
           document.querySelectorAll('.sl-btn').forEach(btn => {
             const slVal = Number(btn.dataset.sl);
@@ -3118,16 +3258,30 @@
             btn.className = Number(btn.dataset.tp) === state.tpPct ? 'btn tp-btn btn-primary' : 'btn tp-btn';
           });
 
+          const hintEl = document.getElementById('custom-sltp-hint');
           if (state.sltpMode === 'pct') {
             const risk = state.slPct > 0 ? margin * state.leverage * state.slPct : 0;
             const reward = state.tpPct > 0 ? margin * state.leverage * state.tpPct : 0;
             document.getElementById('est-risk').textContent = risk > 0 ? `-${formatJpy(risk)}` : '未设';
             document.getElementById('est-reward').textContent = reward > 0 ? `+${formatJpy(reward)}` : '未设';
             document.getElementById('est-rr').textContent = (risk > 0 && reward > 0) ? `1 : ${(reward / risk).toFixed(1)}` : '-';
+            if (hintEl) {
+              hintEl.textContent = '';
+              hintEl.className = 'custom-sltp-hint hidden';
+            }
           } else {
-            document.getElementById('est-risk').textContent = '按开仓价';
-            document.getElementById('est-reward').textContent = '按开仓价';
-            document.getElementById('est-rr').textContent = '自定义';
+            const slRaw = document.getElementById('inp-custom-sl').value.trim();
+            const tpRaw = document.getElementById('inp-custom-tp').value.trim();
+            const preview = evaluateCustomSltpPreview(sym, slRaw, tpRaw, margin, state.leverage, q);
+            document.getElementById('est-risk').textContent = preview.riskText;
+            document.getElementById('est-reward').textContent = preview.rewardText;
+            document.getElementById('est-rr').textContent = preview.rrText;
+            if (hintEl) {
+              hintEl.textContent = preview.hint;
+              hintEl.className = preview.hint
+                ? `custom-sltp-hint${preview.tone === 'error' ? ' is-error' : preview.tone === 'warn' ? ' is-warn' : ''}`
+                : 'custom-sltp-hint hidden';
+            }
           }
         } else {
           const pnl = calcPositionPnl(pos);
@@ -3397,8 +3551,7 @@
         document.getElementById('inst-tabs').addEventListener('click', (e) => {
           const btn = e.target.closest('.inst-tab');
           if (!btn) return;
-          state.activeSymbol = btn.dataset.sym;
-          renderAll();
+          setActiveSymbol(btn.dataset.sym);
         });
         document.getElementById('btn-ma').addEventListener('click', () => {
           state.showMa = !state.showMa;
@@ -3440,6 +3593,14 @@
           state.sltpMode = state.sltpMode === 'pct' ? 'custom' : 'pct';
           renderOrderPanel();
         });
+        document.getElementById('inp-custom-sl').addEventListener('input', (e) => {
+          getCustomSltpDraft(state.activeSymbol).sl = e.target.value;
+          renderOrderPanel();
+        });
+        document.getElementById('inp-custom-tp').addEventListener('input', (e) => {
+          getCustomSltpDraft(state.activeSymbol).tp = e.target.value;
+          renderOrderPanel();
+        });
         document.querySelectorAll('.sl-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             if (btn.disabled) return;
@@ -3478,7 +3639,7 @@
           if (!btn || btn.disabled) return;
           const sym = btn.dataset.sym;
           const act = btn.dataset.act;
-          if (act === 'focus') { state.activeSymbol = sym; renderAll(); }
+          if (act === 'focus') setActiveSymbol(sym);
           else if (act === 'half') closePosition(sym, 0.5, '分批减仓50%');
           else if (act === 'close') closePosition(sym, 1.0, '手动平仓');
         });
