@@ -365,6 +365,21 @@
       border-color: var(--primary);
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
     }
+    .input[aria-invalid="true"] {
+      border-color: var(--error);
+      background-color: color-mix(in srgb, var(--error) 6%, var(--content));
+    }
+    .input[aria-invalid="true"]:focus {
+      border-color: var(--error);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--error) 22%, transparent);
+    }
+    .field-error {
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: var(--error);
+      margin-top: 2px;
+    }
+    .field-error:empty { display: none; }
     .input::-webkit-outer-spin-button, .input::-webkit-inner-spin-button { appearance: none; margin: 0; }
     .input[type=number] { appearance: textfield; }
     .select {
@@ -1297,14 +1312,15 @@
 
             <div id="sltp-pct-box" class="col" style="gap: 8px;">
               <div class="sltp-row">
-                <span id="sl-group-label" class="muted">止损 SL</span>
-                <div class="seg seg-sm" role="group" aria-labelledby="sl-group-label">
+                <span id="lbl-pct-sl" class="muted">止损 SL</span>
+                <div class="seg seg-sm" role="group" aria-labelledby="lbl-pct-sl">
                   <button type="button" data-sl="0" class="btn sl-btn" aria-pressed="false">不设</button>
                   <button type="button" data-sl="0.005" class="btn sl-btn" aria-pressed="false">0.5%</button>
                   <button type="button" data-sl="0.01" class="btn sl-btn" aria-pressed="true">1.0%</button>
                   <button type="button" data-sl="0.02" class="btn sl-btn" aria-pressed="false">2.0%</button>
                 </div>
               </div>
+              <div id="err-pct-sl" class="field-error"></div>
               <div class="sltp-row">
                 <span id="tp-group-label" class="muted">止盈 TP</span>
                 <div class="seg seg-sm" role="group" aria-labelledby="tp-group-label">
@@ -1318,12 +1334,14 @@
 
             <div id="sltp-custom-box" class="hidden grid-2">
               <div class="col" style="gap: 4px;">
-                <label for="inp-custom-sl" class="field-label">止损价格</label>
+                <label id="lbl-custom-sl" for="inp-custom-sl" class="field-label">止损价格</label>
                 <input id="inp-custom-sl" type="number" step="any" class="input mono" placeholder="留空不设" />
+                <div id="err-custom-sl" class="field-error"></div>
               </div>
               <div class="col" style="gap: 4px;">
                 <label for="inp-custom-tp" class="field-label">止盈价格</label>
                 <input id="inp-custom-tp" type="number" step="any" class="input mono" placeholder="留空不设" />
+                <div id="err-custom-tp" class="field-error"></div>
               </div>
             </div>
 
@@ -1410,12 +1428,14 @@
             <span class="section-label">持仓止损 / 止盈修改</span>
             <div class="grid-2">
               <div class="col" style="gap: 4px;">
-                <label for="inp-pos-sl" class="field-label">止损价</label>
+                <label id="lbl-pos-sl" for="inp-pos-sl" class="field-label">止损价</label>
                 <input id="inp-pos-sl" type="number" step="any" class="input mono" placeholder="留空取消" />
+                <div id="err-pos-sl" class="field-error"></div>
               </div>
               <div class="col" style="gap: 4px;">
                 <label for="inp-pos-tp" class="field-label">止盈价</label>
                 <input id="inp-pos-tp" type="number" step="any" class="input mono" placeholder="留空取消" />
+                <div id="err-pos-tp" class="field-error"></div>
               </div>
             </div>
             <button id="btn-apply-sltp" type="button" class="btn btn-secondary">应用修改</button>
@@ -1515,7 +1535,7 @@
       </section>
 
       <!-- Floating toast -->
-      <div id="toast" class="hidden toast-box" popover="manual" role="status" aria-live="polite"></div>
+      <div id="toast" class="hidden toast-box" popover="manual" aria-hidden="true"></div>
     </main>
 
     <!-- Footer Disclaimer -->
@@ -1524,6 +1544,9 @@
       <a href="https://github.com/feiguang50-hub/fx-30" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub · fx-30</a>
     </footer>
 
+    <!-- Persistent screen-reader live regions -->
+    <div id="live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="live-alert" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
     <!-- ==================== MODALS ==================== -->
 
     <!-- A. New Run / Mandate Selection Modal -->
@@ -1983,6 +2006,7 @@
 
       let timerId = null;
       let toastTimer = null;
+      const liveRegionRaf = { status: null, alert: null };
       let setupFromReport = false;
       let overnightCancellable = false;
       let lastAutoSaveTs = 0;
@@ -2946,6 +2970,21 @@
         return Math.min(mandateMax, compMax);
       }
 
+      function announceLive(msg, assertive = false) {
+        const key = assertive ? 'alert' : 'status';
+        const region = document.getElementById(assertive ? 'live-alert' : 'live-status');
+        if (!region) return;
+        if (liveRegionRaf[key] !== null) {
+          cancelAnimationFrame(liveRegionRaf[key]);
+          liveRegionRaf[key] = null;
+        }
+        region.textContent = '';
+        liveRegionRaf[key] = requestAnimationFrame(() => {
+          region.textContent = msg;
+          liveRegionRaf[key] = null;
+        });
+      }
+
       function showToast(msg, tone = 'info') {
         const el = document.getElementById('toast');
         const supportsPopover = typeof el.showPopover === 'function' && typeof el.hidePopover === 'function';
@@ -2979,6 +3018,52 @@
           }
           el.classList.add('hidden');
         }, 3200);
+        announceLive(msg, tone === 'error');
+      }
+
+      function setFieldError(inputEl, message, errId) {
+        if (!inputEl) return;
+        const resolvedErrId = errId || (inputEl.id ? inputEl.id.replace(/^inp-/, 'err-') : '');
+        const errEl = resolvedErrId ? document.getElementById(resolvedErrId) : null;
+        if (inputEl.matches('input, select, textarea')) {
+          inputEl.setAttribute('aria-invalid', 'true');
+        }
+        if (errEl) {
+          errEl.textContent = message;
+          const prevErrId = inputEl.dataset.activeErrId;
+          const tokens = (inputEl.getAttribute('aria-describedby') || '')
+            .split(/\s+/)
+            .filter(t => t && t !== prevErrId);
+          if (!tokens.includes(errEl.id)) tokens.push(errEl.id);
+          inputEl.setAttribute('aria-describedby', tokens.join(' '));
+          inputEl.dataset.activeErrId = errEl.id;
+        }
+      }
+
+      function clearFieldError(inputEl) {
+        if (!inputEl) return;
+        inputEl.removeAttribute('aria-invalid');
+        const activeErrId = inputEl.dataset.activeErrId || (inputEl.id ? inputEl.id.replace(/^inp-/, 'err-') : '');
+        if (activeErrId) {
+          const tokens = (inputEl.getAttribute('aria-describedby') || '')
+            .split(/\s+/)
+            .filter(t => t && t !== activeErrId);
+          if (tokens.length) inputEl.setAttribute('aria-describedby', tokens.join(' '));
+          else inputEl.removeAttribute('aria-describedby');
+          const errEl = document.getElementById(activeErrId);
+          if (errEl) errEl.textContent = '';
+        }
+        delete inputEl.dataset.activeErrId;
+      }
+
+      function clearFieldErrors(scopeEl = document) {
+        const root = scopeEl || document;
+        root.querySelectorAll('[aria-invalid="true"], [data-active-err-id]').forEach(el => {
+          clearFieldError(el);
+        });
+        root.querySelectorAll('.field-error').forEach(el => {
+          el.textContent = '';
+        });
       }
 
       // ============================================================
@@ -3345,22 +3430,32 @@
       // ============================================================
       // 5. Order & Position Craft Operations
       // ============================================================
-      function parseAndValidateSlTp(slRaw, tpRaw, dir, refPrice, options) {
-        const slText = slRaw.trim();
-        const tpText = tpRaw.trim();
+      function parseAndValidateSlTp(slRaw, tpRaw, dir, refPrice, options = {}) {
+        const slText = String(slRaw ?? '').trim();
+        const tpText = String(tpRaw ?? '').trim();
         const sl = slText === '' ? null : parseFloat(slText);
         const tp = tpText === '' ? null : parseFloat(tpText);
+        let slError = '';
+        let tpError = '';
 
-        if (options.requireSl && sl === null) {
-          return { ok: false, error: options.requireSlError };
+        if (options.slBad || (sl !== null && (!Number.isFinite(sl) || sl <= 0))) {
+          slError = options.invalidSlNumError || options.invalidSlError || '止损价格数值无效';
+        } else if (sl !== null && (dir === 1 ? sl >= refPrice : sl <= refPrice)) {
+          slError = options.invalidSlDirError || options.invalidSlError || '止损价必须在当前不利方向一侧';
+        } else if (options.requireSl && sl === null) {
+          slError = options.requireSlError || '必须设置止损';
         }
-        if (sl !== null && (!Number.isFinite(sl) || sl <= 0 || (dir === 1 ? sl >= refPrice : sl <= refPrice))) {
-          return { ok: false, error: options.invalidSlError };
+
+        if (options.tpBad || (tp !== null && (!Number.isFinite(tp) || tp <= 0))) {
+          tpError = options.invalidTpNumError || options.invalidTpError || '止盈价格数值无效';
+        } else if (tp !== null && (dir === 1 ? tp <= refPrice : tp >= refPrice)) {
+          tpError = options.invalidTpDirError || options.invalidTpError || '止盈价必须在当前有利方向一侧';
         }
-        if (tp !== null && (!Number.isFinite(tp) || tp <= 0 || (dir === 1 ? tp <= refPrice : tp >= refPrice))) {
-          return { ok: false, error: options.invalidTpError };
+
+        if (slError || tpError) {
+          return { ok: false, sl, tp, slError, tpError, error: slError || tpError };
         }
-        return { ok: true, sl, tp };
+        return { ok: true, sl, tp, slError: '', tpError: '' };
       }
 
       function openPosition(dir) {
@@ -3394,34 +3489,52 @@
         const lev = state.leverage;
         const liq = calcLiqPrice(entry, dir, lev);
 
+        clearFieldErrors(document.getElementById('panel-flat'));
+
         let sl = null;
         let tp = null;
         if (state.sltpMode === 'pct') {
           if (state.slPct > 0) sl = dir === 1 ? entry * (1 - state.slPct) : entry * (1 + state.slPct);
           if (state.tpPct > 0) tp = dir === 1 ? entry * (1 + state.tpPct) : entry * (1 - state.tpPct);
-        } else {
-          const result = parseAndValidateSlTp(
-            document.getElementById('inp-custom-sl').value,
-            document.getElementById('inp-custom-tp').value,
-            dir,
-            entry,
-            {
-              requireSl: false,
-              invalidSlError: '自定义止损价格方向或数值无效',
-              invalidTpError: '自定义止盈价格方向或数值无效',
+          if (mandate.requireSl && sl === null) {
+            const firstSlBtn = document.querySelector('#sltp-pct-box .sl-btn:not(:disabled)');
+            if (firstSlBtn) {
+              setFieldError(firstSlBtn, '机构风控账户要求开仓前必须设置止损，请选择止损比例', 'err-pct-sl');
+              firstSlBtn.focus();
+            } else {
+              const errEl = document.getElementById('err-pct-sl');
+              if (errEl) errEl.textContent = '机构风控账户要求开仓前必须设置止损';
             }
-          );
-          if (!result.ok) {
-            showToast(result.error, 'error');
             return;
           }
-          sl = result.sl;
-          tp = result.tp;
-        }
-
-        if (mandate.requireSl && sl === null) {
-          showToast('机构风控账户要求开仓前必须设置止损', 'error');
-          return;
+        } else {
+          const slInp = document.getElementById('inp-custom-sl');
+          const tpInp = document.getElementById('inp-custom-tp');
+          const parsed = parseAndValidateSlTp(slInp.value, tpInp.value, dir, entry, {
+            requireSl: mandate.requireSl,
+            slBad: Boolean(slInp.validity && slInp.validity.badInput),
+            tpBad: Boolean(tpInp.validity && tpInp.validity.badInput),
+            requireSlError: '机构风控账户要求开仓前必须设置止损',
+            invalidSlNumError: '自定义止损价格数值无效',
+            invalidSlDirError: dir === 1 ? '做多止损价须低于当前开仓价' : '做空止损价须高于当前开仓价',
+            invalidTpNumError: '自定义止盈价格数值无效',
+            invalidTpDirError: dir === 1 ? '做多止盈价须高于当前开仓价' : '做空止盈价须低于当前开仓价'
+          });
+          sl = parsed.sl;
+          tp = parsed.tp;
+          if (!parsed.ok) {
+            let firstInvalid = null;
+            if (parsed.slError) {
+              setFieldError(slInp, parsed.slError);
+              firstInvalid = slInp;
+            }
+            if (parsed.tpError) {
+              setFieldError(tpInp, parsed.tpError);
+              if (!firstInvalid) firstInvalid = tpInp;
+            }
+            if (firstInvalid) firstInvalid.focus();
+            return;
+          }
         }
 
         const initialRiskJpy = calcInitialRiskJpy(margin, lev, entry, sl);
@@ -3517,6 +3630,7 @@
 
         if (actualFraction >= 1.0) {
           delete state.positions[sym];
+          if (sym === state.activeSymbol) clearFieldErrors(document.getElementById('panel-active'));
         } else {
           pos.margin -= closeMargin;
           pos.entrySpreadCost = Math.max(0, pos.entrySpreadCost - spreadRebate);
@@ -3564,6 +3678,7 @@
         const exitPrice = getMarkPrice(pos.dir, q);
         const lostMargin = pos.margin;
         delete state.positions[sym];
+        if (sym === state.activeSymbol) clearFieldErrors(document.getElementById('panel-active'));
 
         state.lossStreak += 1;
         adjustComposure(-30);
@@ -3655,22 +3770,34 @@
       function applyPosSlTp(sym) {
         const pos = state.positions[sym];
         if (!pos) return;
+        const activePanel = document.getElementById('panel-active');
+        clearFieldErrors(activePanel);
+
         const q = getQuote(sym);
         const mark = getMarkPrice(pos.dir, q);
-        const result = parseAndValidateSlTp(
-          document.getElementById('inp-pos-sl').value,
-          document.getElementById('inp-pos-tp').value,
-          pos.dir,
-          mark,
-          {
-            requireSl: MANDATES[state.mandate].requireSl,
-            requireSlError: '机构风控账户不允许取消止损',
-            invalidSlError: '止损价必须在当前不利方向一侧',
-            invalidTpError: '止盈价必须在当前有利方向一侧',
-          }
-        );
+        const slInp = document.getElementById('inp-pos-sl');
+        const tpInp = document.getElementById('inp-pos-tp');
+        const result = parseAndValidateSlTp(slInp.value, tpInp.value, pos.dir, mark, {
+          requireSl: MANDATES[state.mandate].requireSl,
+          slBad: Boolean(slInp.validity && slInp.validity.badInput),
+          tpBad: Boolean(tpInp.validity && tpInp.validity.badInput),
+          requireSlError: '机构风控账户不允许取消止损',
+          invalidSlNumError: '止损价数值无效',
+          invalidSlDirError: '止损价必须在当前不利方向一侧',
+          invalidTpNumError: '止盈价数值无效',
+          invalidTpDirError: '止盈价必须在当前有利方向一侧'
+        });
         if (!result.ok) {
-          showToast(result.error, 'error');
+          let firstInvalid = null;
+          if (result.slError) {
+            setFieldError(slInp, result.slError);
+            firstInvalid = slInp;
+          }
+          if (result.tpError) {
+            setFieldError(tpInp, result.tpError);
+            if (!firstInvalid) firstInvalid = tpInp;
+          }
+          if (firstInvalid) firstInvalid.focus();
           return;
         }
         const { sl: newSl, tp: newTp } = result;
@@ -4035,6 +4162,7 @@
         for (const sym of Object.keys(midPrevBySym)) delete midPrevBySym[sym];
         closeAllModals({ restoreFocus: false });
         resetManualCopyFallback();
+        clearFieldErrors(document.querySelector('.ticket'));
         initMarkets();
         saveRunSnapshot(true);
         renderAll();
@@ -5140,6 +5268,24 @@
         document.getElementById('panel-flat').classList.toggle('hidden', Boolean(pos));
         document.getElementById('panel-active').classList.toggle('hidden', !pos);
 
+        const requireSl = Boolean(mandate.requireSl);
+        const customSlInp = document.getElementById('inp-custom-sl');
+        const posSlInp = document.getElementById('inp-pos-sl');
+        customSlInp.required = requireSl;
+        posSlInp.required = requireSl;
+        if (requireSl) {
+          customSlInp.setAttribute('aria-required', 'true');
+          posSlInp.setAttribute('aria-required', 'true');
+        } else {
+          customSlInp.removeAttribute('aria-required');
+          posSlInp.removeAttribute('aria-required');
+        }
+        customSlInp.placeholder = requireSl ? '必填（机构风控）' : '留空不设';
+        posSlInp.placeholder = requireSl ? '必填（不可取消）' : '留空取消';
+        document.getElementById('lbl-custom-sl').textContent = requireSl ? '止损价格（必填）' : '止损价格';
+        document.getElementById('lbl-pos-sl').textContent = requireSl ? '止损价（必填）' : '止损价';
+        document.getElementById('lbl-pct-sl').textContent = requireSl ? '止损 SL（必选）' : '止损 SL';
+
         if (!pos) {
           const maxLev = getMaxAllowedLeverage();
           if (state.leverage > maxLev) state.leverage = maxLev;
@@ -5292,8 +5438,12 @@
 
           const slInp = document.getElementById('inp-pos-sl');
           const tpInp = document.getElementById('inp-pos-tp');
-          if (document.activeElement !== slInp) slInp.value = pos.sl !== null ? formatPrice(sym, pos.sl) : '';
-          if (document.activeElement !== tpInp) tpInp.value = pos.tp !== null ? formatPrice(sym, pos.tp) : '';
+          if (document.activeElement !== slInp && slInp.getAttribute('aria-invalid') !== 'true') {
+            slInp.value = pos.sl !== null ? formatPrice(sym, pos.sl) : '';
+          }
+          if (document.activeElement !== tpInp && tpInp.getAttribute('aria-invalid') !== 'true') {
+            tpInp.value = pos.tp !== null ? formatPrice(sym, pos.tp) : '';
+          }
         }
       }
 
@@ -5797,6 +5947,7 @@
           const btn = e.target.closest('.inst-tab');
           if (!btn) return;
           state.activeSymbol = btn.dataset.sym;
+          clearFieldErrors(document.querySelector('.ticket'));
           savePreferences();
           saveRunSnapshot(true);
           renderAll();
@@ -5869,6 +6020,7 @@
         });
         document.getElementById('btn-sltp-mode').addEventListener('click', () => {
           state.sltpMode = state.sltpMode === 'pct' ? 'custom' : 'pct';
+          clearFieldErrors(document.getElementById('panel-flat'));
           saveRunSnapshot(true);
           renderOrderPanel();
         });
@@ -5876,6 +6028,7 @@
           btn.addEventListener('click', () => {
             if (btn.disabled) return;
             state.slPct = Number(btn.dataset.sl);
+            clearFieldErrors(document.getElementById('sltp-pct-box'));
             saveRunSnapshot(true);
             renderOrderPanel();
           });
@@ -5886,6 +6039,10 @@
             saveRunSnapshot(true);
             renderOrderPanel();
           });
+        });
+        ['inp-custom-sl', 'inp-custom-tp', 'inp-pos-sl', 'inp-pos-tp'].forEach(id => {
+          const inp = document.getElementById(id);
+          if (inp) inp.addEventListener('input', () => clearFieldError(inp));
         });
 
         document.getElementById('btn-long').addEventListener('click', () => openPosition(1));
@@ -5932,7 +6089,13 @@
           if (!btn || btn.disabled) return;
           const sym = btn.dataset.sym;
           const act = btn.dataset.act;
-          if (act === 'focus') { state.activeSymbol = sym; savePreferences(); saveRunSnapshot(true); renderAll(); }
+          if (act === 'focus') {
+            state.activeSymbol = sym;
+            clearFieldErrors(document.querySelector('.ticket'));
+            savePreferences();
+            saveRunSnapshot(true);
+            renderAll();
+          }
           else if (act === 'half') closePosition(sym, 0.5, '分批减仓50%');
           else if (act === 'close') closePosition(sym, 1.0, '手动平仓');
         });
