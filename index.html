@@ -1300,6 +1300,26 @@
         <div id="panel-flat" class="col" style="gap: 13px;">
           <div class="field">
             <div class="field-head">
+              <span id="order-type-label" class="field-label">委托类型</span>
+              <span id="order-type-hint" class="hint">按当前最优报价即时成交</span>
+            </div>
+            <div id="order-type-pills" class="seg grid-3" role="group" aria-labelledby="order-type-label">
+              <button type="button" data-order-type="market" class="btn order-type-btn btn-primary" aria-pressed="true">市价</button>
+              <button type="button" data-order-type="limit" class="btn order-type-btn" aria-pressed="false">限价</button>
+              <button type="button" data-order-type="stop" class="btn order-type-btn" aria-pressed="false">突破止损</button>
+            </div>
+          </div>
+
+          <div id="trigger-price-field" class="field hidden">
+            <div class="field-head">
+              <label for="inp-trigger-price" class="field-label">触发价格</label>
+              <span id="trigger-dist-hint" class="hint mono">低于Ask做多 / 高于Bid做空</span>
+            </div>
+            <input id="inp-trigger-price" type="number" step="any" class="input mono" placeholder="输入目标触发价" />
+          </div>
+
+          <div class="field">
+            <div class="field-head">
               <span id="lev-pills-label" class="field-label">杠杆倍数</span>
               <span id="lev-dist-label" class="hint mono">反向 3.68% 强平</span>
             </div>
@@ -1389,11 +1409,11 @@
 
           <div class="grid-2" style="gap: 10px;">
             <button id="btn-long" type="button" class="btn btn-up btn-trade">
-              <span class="t1">做多 Long</span>
+              <span id="btn-long-label" class="t1">做多 Long</span>
               <span id="btn-long-px" class="t2 mono">@ -</span>
             </button>
             <button id="btn-short" type="button" class="btn btn-down btn-trade">
-              <span class="t1">做空 Short</span>
+              <span id="btn-short-label" class="t1">做空 Short</span>
               <span id="btn-short-px" class="t2 mono">@ -</span>
             </button>
           </div>
@@ -1485,10 +1505,14 @@
       <div class="row-wrap divider-b" style="align-items: flex-end;">
         <div id="bottom-tabs" class="tabs" role="tablist" aria-label="底部数据面板">
           <button id="tab-btn-positions" type="button" role="tab" aria-selected="true" aria-controls="tab-positions" tabindex="0" data-tab="positions" class="btn bottom-tab btn-primary">当前持仓 <span id="cnt-pos" class="count mono">0</span></button>
+          <button id="tab-btn-pending" type="button" role="tab" aria-selected="false" aria-controls="tab-pending" tabindex="-1" data-tab="pending" class="btn bottom-tab">当前挂单 <span id="cnt-pending" class="count mono">0</span></button>
           <button id="tab-btn-history" type="button" role="tab" aria-selected="false" aria-controls="tab-history" tabindex="-1" data-tab="history" class="btn bottom-tab">交易记录 <span id="cnt-hist" class="count mono">0</span></button>
           <button id="tab-btn-analytics" type="button" role="tab" aria-selected="false" aria-controls="tab-analytics" tabindex="-1" data-tab="analytics" class="btn bottom-tab">绩效复盘</button>
         </div>
-        <button id="btn-close-all" type="button" class="hidden btn btn-danger">全部平仓</button>
+        <div class="row" style="gap: 8px;">
+          <button id="btn-close-all" type="button" class="hidden btn btn-danger">全部平仓</button>
+          <button id="btn-cancel-all-pending" type="button" class="hidden btn btn-danger">全部撤单</button>
+        </div>
       </div>
 
       <!-- Tab 1: Open Positions -->
@@ -1498,6 +1522,15 @@
           当前无持仓。结合盘前简报与左侧图表结构，在右侧设置参数后开仓。
         </div>
         <div id="pos-list" class="positions-grid"></div>
+      </div>
+
+      <!-- Tab 2: Pending Orders -->
+      <div id="tab-pending" role="tabpanel" aria-labelledby="tab-btn-pending" class="hidden">
+        <div id="pending-empty" class="empty">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          当前无挂单。在右侧委托面板切换至「限价」或「突破止损」后，可设定触发价进行条件挂单。
+        </div>
+        <div id="pending-list" class="positions-grid"></div>
       </div>
 
       <!-- Tab 2: Trade History -->
@@ -1823,7 +1856,10 @@
       const VALID_LEVERAGES = [5, 10, 25, 50, 100];
       const VALID_ALLOCS = [0.1, 0.25, 0.5, 1];
       const VALID_SPEEDS = [1, 2, 4];
-      const VALID_BOTTOM_TABS = ['positions', 'history', 'analytics'];
+      const VALID_BOTTOM_TABS = ['positions', 'pending', 'history', 'analytics'];
+      const VALID_ORDER_TYPES = ['market', 'limit', 'stop'];
+      const VALID_SIZING_MODES = ['cash', 'risk'];
+      const VALID_RISK_PCTS = [0.005, 0.01, 0.02];
 
       const INSTRUMENTS = {
         'USD/JPY': {
@@ -2002,6 +2038,8 @@
           heavyDrawdownTicks: 0,
           leverage: Math.min(25, MANDATES[mandate].maxLev),
           positions: {},
+          pendingOrders: [],
+          pendingOrderSeq: 1,
           history: [],
           equityCurve: [{ label: '初始', equity: INITIAL_CASH }],
           paused: false,
@@ -2015,6 +2053,7 @@
         shortcutsEnabled: loadShortcutsEnabled(),
         ...createRunState(),
         activeSymbol: 'USD/JPY',
+        orderType: 'market', // 'market' | 'limit' | 'stop'
         sizingMode: 'cash', // 'cash' | 'risk'
         allocPct: 0.25,
         riskPct: 0.01,
@@ -2324,10 +2363,14 @@
             heavyDrawdownTicks: state.heavyDrawdownTicks,
             activeSymbol: state.activeSymbol,
             leverage: state.leverage,
+            sizingMode: state.sizingMode,
             allocPct: state.allocPct,
+            riskPct: state.riskPct,
             sltpMode: state.sltpMode,
             slPct: state.slPct,
             tpPct: state.tpPct,
+            orderType: state.orderType,
+            pendingOrderSeq: state.pendingOrderSeq,
             paused: state.paused,
             speed: state.speed,
             cnColors: state.cnColors,
@@ -2338,6 +2381,24 @@
             candleProgress: state.candleProgress,
             markets,
             positions,
+            pendingOrders: state.pendingOrders.map(o => ({
+              id: o.id,
+              symbol: o.symbol,
+              orderType: o.orderType,
+              dir: o.dir,
+              triggerPrice: o.triggerPrice,
+              leverage: o.leverage,
+              sizingMode: o.sizingMode || 'cash',
+              allocPct: o.allocPct,
+              riskPct: o.riskPct || 0.01,
+              sltpMode: o.sltpMode,
+              slPct: o.slPct,
+              tpPct: o.tpPct,
+              customSl: o.customSl,
+              customTp: o.customTp,
+              createdDay: o.createdDay,
+              createdTick: o.createdTick
+            })),
             history: state.history.map(h => ({
               day: h.day,
               symbol: h.symbol,
@@ -2465,6 +2526,14 @@
         if (!VALID_ALLOCS.includes(d.allocPct)) {
           return { ok: false, error: '保证金投入比例无效' };
         }
+        const sizingMode = d.sizingMode === undefined ? 'cash' : d.sizingMode;
+        if (!VALID_SIZING_MODES.includes(sizingMode)) {
+          return { ok: false, error: '仓位 sizing 模式无效' };
+        }
+        const riskPct = d.riskPct === undefined ? 0.01 : d.riskPct;
+        if (!VALID_RISK_PCTS.includes(riskPct)) {
+          return { ok: false, error: '净值风险比例无效' };
+        }
         if (d.sltpMode !== 'pct' && d.sltpMode !== 'custom') {
           return { ok: false, error: '止损止盈模式无效' };
         }
@@ -2476,6 +2545,10 @@
         }
         if (!VALID_BOTTOM_TABS.includes(d.bottomTab)) {
           return { ok: false, error: '底部面板页签无效' };
+        }
+        const orderType = d.orderType === undefined ? 'market' : d.orderType;
+        if (!VALID_ORDER_TYPES.includes(orderType)) {
+          return { ok: false, error: '委托类型设置无效' };
         }
         for (const bKey of ['paused', 'cnColors', 'showMa', 'showDonchian']) {
           if (typeof d[bKey] !== 'boolean') {
@@ -2572,6 +2645,63 @@
             openTick: p.openTick,
             entrySpreadCost: p.entrySpreadCost
           };
+        }
+
+        // Validate pendingOrders (optional for backwards compatibility)
+        const cleanPendingOrders = [];
+        let maxPendingId = 0;
+        if (d.pendingOrders !== undefined) {
+          if (!Array.isArray(d.pendingOrders)) {
+            return { ok: false, error: '挂单列表数据无效' };
+          }
+          for (let i = 0; i < d.pendingOrders.length; i++) {
+            const o = d.pendingOrders[i];
+            if (!isPlainObj(o) || !isFiniteInt(o.id) || o.id < 1 || !SYMBOLS.includes(o.symbol) || (o.orderType !== 'limit' && o.orderType !== 'stop') || (o.dir !== 1 && o.dir !== -1)) {
+              return { ok: false, error: `第 ${i + 1} 笔挂单基础字段无效` };
+            }
+            if (!isFiniteNum(o.triggerPrice) || o.triggerPrice <= 0 || !VALID_LEVERAGES.includes(o.leverage) || o.leverage > MANDATES[d.mandate].maxLev || !VALID_ALLOCS.includes(o.allocPct)) {
+              return { ok: false, error: `第 ${i + 1} 笔挂单价格或仓位参数无效` };
+            }
+            const oSizingMode = o.sizingMode === undefined ? 'cash' : o.sizingMode;
+            const oRiskPct = o.riskPct === undefined ? 0.01 : o.riskPct;
+            if (!VALID_SIZING_MODES.includes(oSizingMode) || !VALID_RISK_PCTS.includes(oRiskPct)) {
+              return { ok: false, error: `第 ${i + 1} 笔挂单风险 sizing 参数无效` };
+            }
+            if ((o.sltpMode !== 'pct' && o.sltpMode !== 'custom') || !isFiniteNum(o.slPct) || o.slPct < 0 || o.slPct > 1 || !isFiniteNum(o.tpPct) || o.tpPct < 0 || o.tpPct > 1) {
+              return { ok: false, error: `第 ${i + 1} 笔挂单止损止盈参数无效` };
+            }
+            if ((o.customSl !== null && (!isFiniteNum(o.customSl) || o.customSl <= 0)) || (o.customTp !== null && (!isFiniteNum(o.customTp) || o.customTp <= 0))) {
+              return { ok: false, error: `第 ${i + 1} 笔挂单自定义止损止盈无效` };
+            }
+            if (!isFiniteInt(o.createdDay) || o.createdDay < 1 || !isFiniteInt(o.createdTick) || o.createdTick < 0) {
+              return { ok: false, error: `第 ${i + 1} 笔挂单时间参数无效` };
+            }
+            if (o.id > maxPendingId) maxPendingId = o.id;
+            cleanPendingOrders.push({
+              id: o.id,
+              symbol: o.symbol,
+              orderType: o.orderType,
+              dir: o.dir,
+              triggerPrice: o.triggerPrice,
+              leverage: o.leverage,
+              sizingMode: oSizingMode,
+              allocPct: o.allocPct,
+              riskPct: oRiskPct,
+              sltpMode: o.sltpMode,
+              slPct: o.slPct,
+              tpPct: o.tpPct,
+              customSl: o.customSl,
+              customTp: o.customTp,
+              createdDay: o.createdDay,
+              createdTick: o.createdTick
+            });
+          }
+        }
+        const pendingOrderSeq = d.pendingOrderSeq === undefined
+          ? Math.max(1, maxPendingId + 1)
+          : d.pendingOrderSeq;
+        if (!isFiniteInt(pendingOrderSeq) || pendingOrderSeq < 1) {
+          return { ok: false, error: '挂单序号无效' };
         }
 
         // Validate history
@@ -2678,10 +2808,14 @@
             heavyDrawdownTicks: d.heavyDrawdownTicks,
             activeSymbol: d.activeSymbol,
             leverage: d.leverage,
+            sizingMode,
             allocPct: d.allocPct,
+            riskPct,
             sltpMode: d.sltpMode,
             slPct: d.slPct,
             tpPct: d.tpPct,
+            orderType,
+            pendingOrderSeq: Math.max(pendingOrderSeq, maxPendingId + 1),
             paused: d.paused,
             speed: d.speed,
             cnColors: d.cnColors,
@@ -2692,6 +2826,7 @@
             candleProgress: d.candleProgress,
             markets: cleanMarkets,
             positions: cleanPositions,
+            pendingOrders: cleanPendingOrders,
             history: cleanHistory,
             equityCurve: cleanEquityCurve,
             macroCalendar: cleanMacroCalendar,
@@ -2720,10 +2855,14 @@
         state.heavyDrawdownTicks = data.heavyDrawdownTicks;
         state.activeSymbol = data.activeSymbol;
         state.leverage = data.leverage;
+        state.sizingMode = data.sizingMode || 'cash';
         state.allocPct = data.allocPct;
+        state.riskPct = data.riskPct || 0.01;
         state.sltpMode = data.sltpMode;
         state.slPct = data.slPct;
         state.tpPct = data.tpPct;
+        state.orderType = data.orderType || 'market';
+        state.pendingOrderSeq = data.pendingOrderSeq || 1;
         state.speed = data.speed;
         state.cnColors = data.cnColors;
         state.showMa = data.showMa;
@@ -2733,6 +2872,7 @@
         state.candleProgress = data.candleProgress;
         state.markets = data.markets;
         state.positions = data.positions;
+        state.pendingOrders = Array.isArray(data.pendingOrders) ? data.pendingOrders : [];
         state.history = data.history;
         state.equityCurve = data.equityCurve;
         state.macroCalendar = data.macroCalendar;
@@ -2749,6 +2889,8 @@
         setupFromReport = false;
         overnightCancellable = false;
         document.getElementById('btn-ov-cancel').classList.add('hidden');
+        const trigInpRestore = document.getElementById('inp-trigger-price');
+        if (trigInpRestore) trigInpRestore.value = '';
         for (const sym of SYMBOLS) updateMarketIndicators(state.markets[sym]);
         for (const sym of Object.keys(midPrevBySym)) delete midPrevBySym[sym];
         briefsRev += 1;
@@ -3415,6 +3557,7 @@
           state.heavyDrawdownTicks = 0;
         }
 
+        evaluatePendingOrdersOnTick();
         evaluatePositionsOnTick();
 
         state.dayTimeLeftMs = Math.max(0, state.dayTimeLeftMs - TICK_MS_1X);
@@ -3545,6 +3688,8 @@
         if (!INSTRUMENTS[sym]) return;
         if (state.activeSymbol !== sym) {
           state.activeSymbol = sym;
+          const trigInp = document.getElementById('inp-trigger-price');
+          if (trigInp) trigInp.value = '';
           syncCustomSltpInputs(sym, true);
           clearFieldErrors(document.querySelector('.ticket'));
           savePreferences();
@@ -3663,106 +3808,173 @@
         };
       }
 
-      function openPosition(dir) {
-        if (state.modalOpen) return;
-        const sym = state.activeSymbol;
+      function getOrderTypeLabel(orderType, dir) {
+        if (orderType === 'limit') return dir === 1 ? '限价做多' : '限价做空';
+        if (orderType === 'stop') return dir === 1 ? '突破做多' : '突破做空';
+        return dir === 1 ? '做多' : '做空';
+      }
+
+      function getOrderShortChartLabel(orderType, dir) {
+        if (orderType === 'limit') return dir === 1 ? '限价多' : '限价空';
+        if (orderType === 'stop') return dir === 1 ? '突破多' : '突破空';
+        return dir === 1 ? '开仓' : '开仓';
+      }
+
+      function executeOpenPosition({
+        sym,
+        dir,
+        leverage,
+        sizingMode = 'cash',
+        allocPct,
+        riskPct = state.riskPct,
+        sltpMode,
+        slPct,
+        tpPct,
+        customSlRaw = '',
+        customTpRaw = '',
+        customSlBad = false,
+        customTpBad = false,
+        customSl = null,
+        customTp = null,
+        isPendingFill = false,
+        sourceLabel = ''
+      }) {
         if (state.positions[sym]) {
-          showToast(`${sym} 已有持仓，请通过持仓面板加仓或平仓`, 'warning');
-          return;
+          const msg = isPendingFill
+            ? `挂单未成交（${sym}）：已有持仓，挂单已自动撤销`
+            : `${sym} 已有持仓，请通过持仓面板加仓或平仓`;
+          return { ok: false, tone: 'warning', reason: msg };
         }
 
         const mandate = MANDATES[state.mandate];
         if (state.dailyEntries >= mandate.maxDailyEntries) {
-          showToast(`${mandate.name}每日最多新开仓 ${mandate.maxDailyEntries} 次，今日已达上限`, 'warning');
-          return;
+          const msg = isPendingFill
+            ? `挂单未成交（${sym}）：${mandate.name}今日新开仓已达 ${mandate.maxDailyEntries} 次上限，已撤销`
+            : `${mandate.name}每日最多新开仓 ${mandate.maxDailyEntries} 次，今日已达上限`;
+          return { ok: false, tone: 'warning', reason: msg };
         }
 
         const maxLev = getMaxAllowedLeverage();
-        if (state.leverage > maxLev) {
+        let lev = leverage;
+        if (lev > maxLev) {
+          if (isPendingFill) {
+            return {
+              ok: false,
+              tone: 'warning',
+              reason: `挂单未成交（${sym}）：委托杠杆 ${lev}x 超过当前上限 ${maxLev}x，已撤销`
+            };
+          }
           state.leverage = maxLev;
+          lev = maxLev;
           showToast(`当前杠杆上限为 ${maxLev}x，已自动调整`, 'warning');
         }
 
         const q = getQuote(sym);
         const entry = dir === 1 ? q.ask : q.bid;
-        const lev = state.leverage;
         const liqDistPct = LIQ_BUFFER_FACTOR / lev;
         const liq = calcLiqPrice(entry, dir, lev);
 
-        clearFieldErrors(document.getElementById('panel-flat'));
+        if (!isPendingFill) clearFieldErrors(document.getElementById('panel-flat'));
 
         let sl = null;
         let tp = null;
-        if (state.sltpMode === 'pct') {
-          const safeSlPct = getSafeSlPct(state.slPct, lev);
-          if (safeSlPct !== state.slPct) {
-            state.slPct = safeSlPct;
-          }
-          if (state.slPct > 0) sl = dir === 1 ? entry * (1 - state.slPct) : entry * (1 + state.slPct);
-          if (state.tpPct > 0) tp = dir === 1 ? entry * (1 + state.tpPct) : entry * (1 - state.tpPct);
+        if (sltpMode === 'pct') {
+          const safeSlPct = getSafeSlPct(slPct, lev);
+          if (safeSlPct > 0) sl = dir === 1 ? entry * (1 - safeSlPct) : entry * (1 + safeSlPct);
+          if (tpPct > 0) tp = dir === 1 ? entry * (1 + tpPct) : entry * (1 - tpPct);
           if (mandate.requireSl && sl === null) {
-            const firstSlBtn = document.querySelector('#sltp-pct-box .sl-btn:not(:disabled)');
-            if (firstSlBtn) {
-              setFieldError(firstSlBtn, '机构风控账户要求开仓前必须设置止损，请选择止损比例', 'err-pct-sl');
-              firstSlBtn.focus();
-            } else {
-              const errEl = document.getElementById('err-pct-sl');
-              if (errEl) errEl.textContent = '机构风控账户要求开仓前必须设置止损';
+            if (!isPendingFill) {
+              const firstSlBtn = document.querySelector('#sltp-pct-box .sl-btn:not(:disabled)');
+              if (firstSlBtn) {
+                setFieldError(firstSlBtn, '机构风控账户要求开仓前必须设置止损，请选择止损比例', 'err-pct-sl');
+                firstSlBtn.focus();
+              } else {
+                const errEl = document.getElementById('err-pct-sl');
+                if (errEl) errEl.textContent = '机构风控账户要求开仓前必须设置止损';
+              }
+              return { ok: false, silentError: true };
             }
-            return;
+            return { ok: false, tone: 'warning', reason: `挂单未成交（${sym}）：机构风控账户要求必须设置止损，已撤销` };
           }
         } else {
-          const slInp = document.getElementById('inp-custom-sl');
-          const tpInp = document.getElementById('inp-custom-tp');
-          const parsed = parseAndValidateSlTp(slInp.value, tpInp.value, dir, entry, {
-            requireSl: mandate.requireSl,
-            slBad: Boolean(slInp.validity && slInp.validity.badInput),
-            tpBad: Boolean(tpInp.validity && tpInp.validity.badInput),
-            requireSlError: '机构风控账户要求开仓前必须设置止损',
-            invalidSlNumError: '自定义止损价格数值无效',
-            invalidSlDirError: dir === 1 ? '做多止损价须低于当前开仓价' : '做空止损价须高于当前开仓价',
-            invalidTpNumError: '自定义止盈价格数值无效',
-            invalidTpDirError: dir === 1 ? '做多止盈价须高于当前开仓价' : '做空止盈价须低于当前开仓价'
-          });
+          const parsed = parseAndValidateSlTp(
+            isPendingFill ? (customSl === null ? '' : String(customSl)) : customSlRaw,
+            isPendingFill ? (customTp === null ? '' : String(customTp)) : customTpRaw,
+            dir,
+            entry,
+            {
+              requireSl: mandate.requireSl,
+              slBad: customSlBad,
+              tpBad: customTpBad,
+              requireSlError: isPendingFill
+                ? `挂单未成交（${sym}）：机构风控账户要求必须设置止损，已撤销`
+                : '机构风控账户要求开仓前必须设置止损',
+              invalidSlNumError: isPendingFill
+                ? `挂单未成交（${sym}）：成交时自定义止损价已失效，已撤销`
+                : '自定义止损价格数值无效',
+              invalidSlDirError: isPendingFill
+                ? `挂单未成交（${sym}）：成交时自定义止损价已失效，已撤销`
+                : (dir === 1 ? '做多止损价须低于当前开仓价' : '做空止损价须高于当前开仓价'),
+              invalidTpNumError: isPendingFill
+                ? `挂单未成交（${sym}）：成交时自定义止盈价已失效，已撤销`
+                : '自定义止盈价格数值无效',
+              invalidTpDirError: isPendingFill
+                ? `挂单未成交（${sym}）：成交时自定义止盈价已失效，已撤销`
+                : (dir === 1 ? '做多止盈价须高于当前开仓价' : '做空止盈价须低于当前开仓价')
+            }
+          );
           sl = parsed.sl;
           tp = parsed.tp;
           if (!parsed.ok) {
-            let firstInvalid = null;
-            if (parsed.slError) {
-              setFieldError(slInp, parsed.slError);
-              firstInvalid = slInp;
+            if (!isPendingFill) {
+              const slInp = document.getElementById('inp-custom-sl');
+              const tpInp = document.getElementById('inp-custom-tp');
+              let firstInvalid = null;
+              if (parsed.slError && slInp) { setFieldError(slInp, parsed.slError); firstInvalid = slInp; }
+              if (parsed.tpError && tpInp) { setFieldError(tpInp, parsed.tpError); if (!firstInvalid) firstInvalid = tpInp; }
+              if (firstInvalid) firstInvalid.focus();
+              return { ok: false, silentError: true };
             }
-            if (parsed.tpError) {
-              setFieldError(tpInp, parsed.tpError);
-              if (!firstInvalid) firstInvalid = tpInp;
-            }
-            if (firstInvalid) firstInvalid.focus();
-            return;
+            return { ok: false, tone: 'warning', reason: parsed.error };
           }
         }
 
         if (sl !== null) {
           const slDistPct = Math.abs(entry - sl) / entry;
           if (slDistPct >= liqDistPct) {
-            const msg = `止损价已达或超出 ${lev}x 强平线 (${formatPrice(sym, liq)})，将先触发强平，请收紧止损或降低杠杆`;
-            if (state.sltpMode === 'custom') {
+            const msg = isPendingFill
+              ? `挂单未成交（${sym}）：止损超出 ${lev}x 强平线 (${formatPrice(sym, liq)})，已撤销`
+              : `止损价已达或超出 ${lev}x 强平线 (${formatPrice(sym, liq)})，将先触发强平，请收紧止损或降低杠杆`;
+            if (!isPendingFill && sltpMode === 'custom') {
               const slInp = document.getElementById('inp-custom-sl');
               setFieldError(slInp, msg);
               slInp.focus();
-            } else {
-              showToast(msg, 'error');
+              return { ok: false, silentError: true };
             }
-            return;
+            return { ok: false, tone: isPendingFill ? 'warning' : 'error', reason: msg };
           }
         }
 
-        const sizing = calcOrderMargin(sym, dir);
-        const margin = sizing.margin;
-        if (margin < 1000) {
-          showToast(sizing.mode === 'risk' && !sizing.fallbackNoSl
-            ? `按风险测算保证金为 ${formatJpy(sizing.rawMargin)}，低于最低开仓门槛 ¥1,000`
-            : '可用资金不足 ¥1,000，无法开仓', 'error');
-          return;
+        let margin;
+        if (sizingMode === 'risk' && sl !== null) {
+          const slDistPct = Math.abs(entry - sl) / entry;
+          const equity = getAccountMetrics().equity;
+          const rawMargin = (equity * riskPct) / (lev * slDistPct);
+          margin = Math.floor(Math.min(rawMargin, Math.floor(state.cash)));
+          if (margin < 1000) {
+            const msg = isPendingFill
+              ? `挂单未成交（${sym}）：按风险测算保证金低于 ¥1,000，已撤销`
+              : `按风险测算保证金为 ${formatJpy(Math.round(rawMargin))}，低于最低开仓门槛 ¥1,000`;
+            return { ok: false, tone: isPendingFill ? 'warning' : 'error', reason: msg };
+          }
+        } else {
+          margin = calcAllocMargin(state.cash, allocPct);
+          if (margin < 1000) {
+            const msg = isPendingFill
+              ? `挂单未成交（${sym}）：可用资金不足 ¥1,000，已撤销`
+              : '可用资金不足 ¥1,000，无法开仓';
+            return { ok: false, tone: isPendingFill ? 'warning' : 'error', reason: msg };
+          }
         }
 
         const initialRiskJpy = calcInitialRiskJpy(margin, lev, entry, sl);
@@ -3789,8 +4001,188 @@
           entrySpreadCost
         };
 
-        showToast(`开仓成交：${sym} ${dir === 1 ? '做多' : '做空'} ${lev}x (${formatJpy(margin)})`, 'success');
-        if (state.sltpMode === 'custom') clearCustomSlTpDraft(sym);
+        const fillMsg = isPendingFill
+          ? `挂单成交：${sym} ${sourceLabel} @ ${formatPrice(sym, entry)} · ${lev}x (${formatJpy(margin)})`
+          : `开仓成交：${sym} ${dir === 1 ? '做多' : '做空'} ${lev}x (${formatJpy(margin)})`;
+        showToast(fillMsg, 'success');
+        if (!isPendingFill && sltpMode === 'custom') clearCustomSlTpDraft(sym);
+        saveRunSnapshot(true);
+        return { ok: true };
+      }
+
+      function openPosition(dir) {
+        if (state.modalOpen) return;
+        const sym = state.activeSymbol;
+        const slInp = document.getElementById('inp-custom-sl');
+        const tpInp = document.getElementById('inp-custom-tp');
+        const res = executeOpenPosition({
+          sym,
+          dir,
+          leverage: state.leverage,
+          sizingMode: state.sizingMode,
+          allocPct: state.allocPct,
+          riskPct: state.riskPct,
+          sltpMode: state.sltpMode,
+          slPct: state.slPct,
+          tpPct: state.tpPct,
+          customSlRaw: slInp ? slInp.value : '',
+          customTpRaw: tpInp ? tpInp.value : '',
+          customSlBad: Boolean(slInp && slInp.validity && slInp.validity.badInput),
+          customTpBad: Boolean(tpInp && tpInp.validity && tpInp.validity.badInput),
+          isPendingFill: false
+        });
+        if (!res.ok) {
+          if (!res.silentError && res.reason) showToast(res.reason, res.tone || 'error');
+          return;
+        }
+        renderAll();
+      }
+
+      function placePendingOrder(dir) {
+        if (state.modalOpen) return;
+        const sym = state.activeSymbol;
+        if (state.positions[sym]) {
+          showToast(`${sym} 已有持仓，请通过持仓面板加仓或平仓`, 'warning');
+          return;
+        }
+
+        const trigEl = document.getElementById('inp-trigger-price');
+        const trigRaw = trigEl.value.trim();
+        const triggerPrice = trigRaw ? parseFloat(trigRaw) : NaN;
+        if (!Number.isFinite(triggerPrice) || triggerPrice <= 0) {
+          showToast('请输入有效的触发价格', 'error');
+          return;
+        }
+
+        const q = getQuote(sym);
+        const orderType = state.orderType;
+        if (orderType === 'limit' && dir === 1 && !(triggerPrice < q.ask)) {
+          showToast(`限价做多触发价必须低于当前买入价 Ask (${formatPrice(sym, q.ask)})`, 'error');
+          return;
+        }
+        if (orderType === 'limit' && dir === -1 && !(triggerPrice > q.bid)) {
+          showToast(`限价做空触发价必须高于当前卖出价 Bid (${formatPrice(sym, q.bid)})`, 'error');
+          return;
+        }
+        if (orderType === 'stop' && dir === 1 && !(triggerPrice > q.ask)) {
+          showToast(`突破做多触发价必须高于当前买入价 Ask (${formatPrice(sym, q.ask)})`, 'error');
+          return;
+        }
+        if (orderType === 'stop' && dir === -1 && !(triggerPrice < q.bid)) {
+          showToast(`突破做空触发价必须低于当前卖出价 Bid (${formatPrice(sym, q.bid)})`, 'error');
+          return;
+        }
+
+        let customSl = null;
+        let customTp = null;
+        if (state.sltpMode === 'custom') {
+          const slRaw = document.getElementById('inp-custom-sl').value.trim();
+          const tpRaw = document.getElementById('inp-custom-tp').value.trim();
+          customSl = slRaw ? parseFloat(slRaw) : null;
+          customTp = tpRaw ? parseFloat(tpRaw) : null;
+          if (customSl !== null && (!Number.isFinite(customSl) || customSl <= 0 || (dir === 1 ? customSl >= triggerPrice : customSl <= triggerPrice))) {
+            showToast('自定义止损价格需与挂单触发价方向匹配', 'error');
+            return;
+          }
+          if (customTp !== null && (!Number.isFinite(customTp) || customTp <= 0 || (dir === 1 ? customTp <= triggerPrice : customTp >= triggerPrice))) {
+            showToast('自定义止盈价格需与挂单触发价方向匹配', 'error');
+            return;
+          }
+        }
+
+        const mandate = MANDATES[state.mandate];
+        const hasSl = state.sltpMode === 'pct' ? state.slPct > 0 : customSl !== null;
+        if (mandate.requireSl && !hasSl) {
+          showToast('机构风控账户要求挂单前必须设置止损', 'error');
+          return;
+        }
+
+        const order = {
+          id: state.pendingOrderSeq++,
+          symbol: sym,
+          orderType,
+          dir,
+          triggerPrice,
+          leverage: state.leverage,
+          sizingMode: state.sizingMode,
+          allocPct: state.allocPct,
+          riskPct: state.riskPct,
+          sltpMode: state.sltpMode,
+          slPct: state.sltpMode === 'pct' ? state.slPct : 0,
+          tpPct: state.sltpMode === 'pct' ? state.tpPct : 0,
+          customSl,
+          customTp,
+          createdDay: state.day,
+          createdTick: state.tickCount
+        };
+
+        state.pendingOrders.push(order);
+        trigEl.value = '';
+        showToast(`已挂单：${sym} ${getOrderTypeLabel(orderType, dir)} @ ${formatPrice(sym, triggerPrice)} (${order.leverage}x)`, 'success');
+        saveRunSnapshot(true);
+        renderAll();
+      }
+
+      function submitOrder(dir) {
+        if (state.orderType === 'market') openPosition(dir);
+        else placePendingOrder(dir);
+      }
+
+      function evaluatePendingOrdersOnTick() {
+        if (!state.pendingOrders.length) return;
+        const remaining = [];
+        let changed = false;
+        for (const order of state.pendingOrders) {
+          const q = getQuote(order.symbol);
+          let triggered = false;
+          if (order.orderType === 'limit' && order.dir === 1) triggered = q.ask <= order.triggerPrice;
+          else if (order.orderType === 'limit' && order.dir === -1) triggered = q.bid >= order.triggerPrice;
+          else if (order.orderType === 'stop' && order.dir === 1) triggered = q.ask >= order.triggerPrice;
+          else if (order.orderType === 'stop' && order.dir === -1) triggered = q.bid <= order.triggerPrice;
+
+          if (!triggered) {
+            remaining.push(order);
+            continue;
+          }
+
+          changed = true;
+          const res = executeOpenPosition({
+            sym: order.symbol,
+            dir: order.dir,
+            leverage: order.leverage,
+            sizingMode: order.sizingMode || 'cash',
+            allocPct: order.allocPct,
+            riskPct: order.riskPct || state.riskPct,
+            sltpMode: order.sltpMode,
+            slPct: order.slPct,
+            tpPct: order.tpPct,
+            customSl: order.customSl,
+            customTp: order.customTp,
+            isPendingFill: true,
+            sourceLabel: getOrderTypeLabel(order.orderType, order.dir)
+          });
+          if (!res.ok && res.reason) {
+            showToast(res.reason, res.tone || 'warning');
+          }
+        }
+        state.pendingOrders = remaining;
+        if (changed) saveRunSnapshot(true);
+      }
+
+      function cancelPendingOrder(orderId) {
+        const idx = state.pendingOrders.findIndex(o => o.id === orderId);
+        if (idx === -1) return;
+        const [removed] = state.pendingOrders.splice(idx, 1);
+        showToast(`已撤单：${removed.symbol} ${getOrderTypeLabel(removed.orderType, removed.dir)} @ ${formatPrice(removed.symbol, removed.triggerPrice)}`, 'info');
+        saveRunSnapshot(true);
+        renderAll();
+      }
+
+      function cancelAllPendingOrders() {
+        if (!state.pendingOrders.length) return;
+        const count = state.pendingOrders.length;
+        state.pendingOrders = [];
+        showToast(`已撤销全部 ${count} 笔挂单`, 'info');
         saveRunSnapshot(true);
         renderAll();
       }
@@ -4128,6 +4520,7 @@
             if (m.candles.length > MAX_CANDLES) m.candles.shift();
             updateMarketIndicators(m);
           }
+          evaluatePendingOrdersOnTick();
           evaluatePositionsOnTick();
           if (state.modalOpen) return;
         }
@@ -4389,6 +4782,9 @@
         Object.assign(state, createRunState(mode, mandate));
         if (mandate === 'institutional' && state.slPct === 0) state.slPct = 0.01;
         state.slPct = getSafeSlPct(state.slPct, state.leverage);
+        state.orderType = 'market';
+        const trigInp = document.getElementById('inp-trigger-price');
+        if (trigInp) trigInp.value = '';
         clearAllCustomSlTpDrafts();
         historyRev += 1;
         equityRev += 1;
@@ -4616,7 +5012,8 @@
         maxP = Math.max(maxP, q.ask);
 
         const pos = state.positions[sym];
-        if (pos) {
+        const activePending = state.pendingOrders.filter(o => o.symbol === sym);
+        if (pos || activePending.length) {
           const spanRef = Math.max(inst.base * 0.002, maxP - minP);
           const checkInclude = (val) => {
             if (val !== null && Math.abs(val - q.mid) < spanRef * 2.5) {
@@ -4624,10 +5021,15 @@
               maxP = Math.max(maxP, val);
             }
           };
-          checkInclude(pos.entryPrice);
-          checkInclude(pos.sl);
-          checkInclude(pos.tp);
-          checkInclude(pos.liqPrice);
+          if (pos) {
+            checkInclude(pos.entryPrice);
+            checkInclude(pos.sl);
+            checkInclude(pos.tp);
+            checkInclude(pos.liqPrice);
+          }
+          for (const po of activePending) {
+            checkInclude(po.triggerPrice);
+          }
         }
 
         const span = Math.max(inst.base * 0.0015, maxP - minP);
@@ -4828,14 +5230,22 @@
           ctx.restore();
         };
 
-        // Draw Position Levels with Collision Avoidance on Label Pills
-        if (pos) {
-          const rawLevels = [
-            { price: pos.entryPrice, color: c.primary, label: `开仓 ${formatPrice(sym, pos.entryPrice)}` },
-            pos.tp !== null ? { price: pos.tp, color: c.up, label: `止盈 ${formatPrice(sym, pos.tp)}` } : null,
-            pos.sl !== null ? { price: pos.sl, color: c.down, label: `止损 ${formatPrice(sym, pos.sl)}` } : null,
-            { price: pos.liqPrice, color: c.error, label: `强平 ${formatPrice(sym, pos.liqPrice)}` }
-          ].filter(Boolean);
+        // Draw Position & Pending Order Levels with Collision Avoidance on Label Pills
+        if (pos || activePending.length) {
+          const rawLevels = [];
+          if (pos) {
+            rawLevels.push({ price: pos.entryPrice, color: c.primary, label: `开仓 ${formatPrice(sym, pos.entryPrice)}` });
+            if (pos.tp !== null) rawLevels.push({ price: pos.tp, color: c.up, label: `止盈 ${formatPrice(sym, pos.tp)}` });
+            if (pos.sl !== null) rawLevels.push({ price: pos.sl, color: c.down, label: `止损 ${formatPrice(sym, pos.sl)}` });
+            rawLevels.push({ price: pos.liqPrice, color: c.error, label: `强平 ${formatPrice(sym, pos.liqPrice)}` });
+          }
+          for (const po of activePending) {
+            rawLevels.push({
+              price: po.triggerPrice,
+              color: po.dir === 1 ? c.up : c.down,
+              label: `${getOrderShortChartLabel(po.orderType, po.dir)} ${formatPrice(sym, po.triggerPrice)}`
+            });
+          }
 
           const visibleTags = [];
           for (const lv of rawLevels) {
@@ -5524,6 +5934,65 @@
         document.getElementById('lbl-pct-sl').textContent = requireSl ? '止损 SL（必选）' : '止损 SL';
 
         if (!pos) {
+          document.querySelectorAll('.order-type-btn').forEach(btn => {
+            btn.className = btn.dataset.orderType === state.orderType ? 'btn order-type-btn btn-primary' : 'btn order-type-btn';
+          });
+          syncPressedGroup(document.querySelectorAll('.order-type-btn'), btn => btn.dataset.orderType === state.orderType);
+          const orderTypeHintEl = document.getElementById('order-type-hint');
+          const trigField = document.getElementById('trigger-price-field');
+          const trigInp = document.getElementById('inp-trigger-price');
+          const trigDistEl = document.getElementById('trigger-dist-hint');
+          const isMarket = state.orderType === 'market';
+          trigField.classList.toggle('hidden', isMarket);
+
+          const trigRaw = trigInp.value.trim();
+          const trigVal = trigRaw ? parseFloat(trigRaw) : NaN;
+          const hasTrig = Number.isFinite(trigVal) && trigVal > 0;
+
+          if (isMarket) {
+            orderTypeHintEl.textContent = '按当前最优报价即时成交';
+            document.getElementById('btn-long-label').textContent = '做多 Long';
+            document.getElementById('btn-short-label').textContent = '做空 Short';
+            document.getElementById('btn-long-px').textContent = `@ ${formatPrice(sym, q.ask)}`;
+            document.getElementById('btn-short-px').textContent = `@ ${formatPrice(sym, q.bid)}`;
+          } else {
+            const isLimit = state.orderType === 'limit';
+            orderTypeHintEl.textContent = isLimit ? '回调至目标价挂单成交' : '突破关键价位触发追单';
+            document.getElementById('btn-long-label').textContent = isLimit ? '限价做多' : '突破做多';
+            document.getElementById('btn-short-label').textContent = isLimit ? '限价做空' : '突破做空';
+            document.getElementById('btn-long-px').textContent = hasTrig
+              ? `@ ${formatPrice(sym, trigVal)}`
+              : `${isLimit ? '<' : '>'} ${formatPrice(sym, q.ask)}`;
+            document.getElementById('btn-short-px').textContent = hasTrig
+              ? `@ ${formatPrice(sym, trigVal)}`
+              : `${isLimit ? '>' : '<'} ${formatPrice(sym, q.bid)}`;
+
+            if (!hasTrig) {
+              trigDistEl.textContent = isLimit ? '低于Ask做多 / 高于Bid做空' : '高于Ask做多 / 低于Bid做空';
+              trigDistEl.classList.remove('warn');
+            } else {
+              const buyOk = isLimit ? trigVal < q.ask : trigVal > q.ask;
+              const sellOk = isLimit ? trigVal > q.bid : trigVal < q.bid;
+              if (buyOk && !sellOk) {
+                const dAsk = ((trigVal - q.ask) / q.ask) * 100;
+                trigDistEl.textContent = `距Ask ${dAsk >= 0 ? '+' : ''}${dAsk.toFixed(2)}% · 可挂做多`;
+                trigDistEl.classList.remove('warn');
+              } else if (sellOk && !buyOk) {
+                const dBid = ((trigVal - q.bid) / q.bid) * 100;
+                trigDistEl.textContent = `距Bid ${dBid >= 0 ? '+' : ''}${dBid.toFixed(2)}% · 可挂做空`;
+                trigDistEl.classList.remove('warn');
+              } else if (buyOk && sellOk) {
+                const dMid = ((trigVal - q.mid) / q.mid) * 100;
+                trigDistEl.textContent = `距Mid ${dMid >= 0 ? '+' : ''}${dMid.toFixed(2)}% · 多/空有效`;
+                trigDistEl.classList.remove('warn');
+              } else {
+                const dMid = ((trigVal - q.mid) / q.mid) * 100;
+                trigDistEl.textContent = `距Mid ${dMid >= 0 ? '+' : ''}${dMid.toFixed(2)}% · 价差内无效`;
+                trigDistEl.classList.add('warn');
+              }
+            }
+          }
+
           const maxLev = getMaxAllowedLeverage();
           if (state.leverage > maxLev) state.leverage = maxLev;
 
@@ -5574,9 +6043,6 @@
             levDistEl.textContent = `反向 ${liqPctStr}% 强平`;
           }
           levDistEl.classList.toggle('warn', state.leverage >= 50 || isOverheated);
-
-          document.getElementById('btn-long-px').textContent = `@ ${formatPrice(sym, q.ask)}`;
-          document.getElementById('btn-short-px').textContent = `@ ${formatPrice(sym, q.bid)}`;
 
           const isRiskMode = state.sizingMode === 'risk';
           document.getElementById('sizing-field-label').textContent = isRiskMode ? '单笔净值风险' : '保证金投入比例';
@@ -5761,6 +6227,7 @@
       function renderBottomPanel(metrics = null) {
         const openSyms = Object.keys(state.positions);
         document.getElementById('cnt-pos').textContent = openSyms.length;
+        document.getElementById('cnt-pending').textContent = state.pendingOrders.length;
         document.getElementById('cnt-hist').textContent = state.history.length;
         syncCsvExportButtons();
 
@@ -5770,13 +6237,79 @@
         if (bottomTablist) bottomTablist.sync(state.bottomTab);
 
         document.getElementById('tab-positions').classList.toggle('hidden', state.bottomTab !== 'positions');
+        document.getElementById('tab-pending').classList.toggle('hidden', state.bottomTab !== 'pending');
         document.getElementById('tab-history').classList.toggle('hidden', state.bottomTab !== 'history');
         document.getElementById('tab-analytics').classList.toggle('hidden', state.bottomTab !== 'analytics');
         document.getElementById('btn-close-all').classList.toggle('hidden', !(state.bottomTab === 'positions' && openSyms.length > 0));
+        document.getElementById('btn-cancel-all-pending').classList.toggle('hidden', !(state.bottomTab === 'pending' && state.pendingOrders.length > 0));
 
         if (state.bottomTab === 'positions') renderPositionsList(openSyms);
+        else if (state.bottomTab === 'pending') renderPendingOrdersList();
         else if (state.bottomTab === 'history') renderHistoryList();
         else renderAnalytics(metrics);
+      }
+
+      function renderPendingOrdersList() {
+        const emptyEl = document.getElementById('pending-empty');
+        const listEl = document.getElementById('pending-list');
+        if (!state.pendingOrders.length) {
+          emptyEl.classList.remove('hidden');
+          listEl.dataset.key = '';
+          listEl.innerHTML = '';
+          return;
+        }
+        emptyEl.classList.add('hidden');
+        const key = state.pendingOrders.map(o => o.id).join(',');
+        if (listEl.dataset.key !== key) {
+          listEl.dataset.key = key;
+          listEl.innerHTML = state.pendingOrders.map(o => `
+            <div data-oid="${o.id}" class="subcard col" style="gap: 8px;">
+              <div class="row-wrap">
+                <div class="row" style="gap: 6px;">
+                  <span class="bold">${o.symbol}</span>
+                  <span class="po-type tag"></span>
+                </div>
+                <span class="po-dist mono text-xs muted"></span>
+              </div>
+              <div class="grid-4 text-xs mono">
+                <div><span class="muted" style="display: block;">触发价</span><span class="po-trig bold"></span></div>
+                <div><span class="muted" style="display: block;">参考现价</span><span class="po-ref"></span></div>
+                <div><span class="muted" style="display: block;">保证金比例</span><span class="po-alloc"></span></div>
+                <div><span class="muted" style="display: block;">止损/止盈</span><span class="po-sltp"></span></div>
+              </div>
+              <div class="row" style="gap: 6px;">
+                <button type="button" data-act="focus" data-sym="${o.symbol}" class="btn pending-btn">切到此图</button>
+                <button type="button" data-act="cancel" data-oid="${o.id}" class="btn btn-secondary pending-btn">撤单</button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        for (const o of state.pendingOrders) {
+          const card = listEl.querySelector(`[data-oid="${o.id}"]`);
+          if (!card) continue;
+          const q = getQuote(o.symbol);
+          const refPx = o.dir === 1 ? q.ask : q.bid;
+          const diffPct = ((o.triggerPrice - refPx) / refPx) * 100;
+          const typeEl = card.querySelector('.po-type');
+          typeEl.textContent = `${getOrderTypeLabel(o.orderType, o.dir)} ${o.leverage}x`;
+          typeEl.style.color = o.dir === 1 ? 'var(--up)' : 'var(--down)';
+          card.querySelector('.po-dist').textContent = `距触发 ${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(2)}%`;
+          card.querySelector('.po-trig').textContent = formatPrice(o.symbol, o.triggerPrice);
+          card.querySelector('.po-ref').textContent = formatPrice(o.symbol, refPx);
+          card.querySelector('.po-alloc').textContent = `${Math.round(o.allocPct * 100)}%`;
+          let sltpStr = '- / -';
+          if (o.sltpMode === 'pct') {
+            const slS = o.slPct > 0 ? `${(o.slPct * 100).toFixed(1)}%` : '-';
+            const tpS = o.tpPct > 0 ? `${(o.tpPct * 100).toFixed(1)}%` : '-';
+            sltpStr = `${slS} / ${tpS}`;
+          } else {
+            const slS = o.customSl !== null ? formatPrice(o.symbol, o.customSl) : '-';
+            const tpS = o.customTp !== null ? formatPrice(o.symbol, o.customTp) : '-';
+            sltpStr = `${slS} / ${tpS}`;
+          }
+          card.querySelector('.po-sltp').textContent = sltpStr;
+        }
       }
 
       function renderPositionsList(openSyms) {
@@ -6296,6 +6829,16 @@
         canvas.addEventListener('touchend', () => { state.crosshair = null; drawKlineChart(); });
 
         // Order Ticket Controls
+        document.getElementById('order-type-pills').addEventListener('click', (e) => {
+          const btn = e.target.closest('.order-type-btn');
+          if (!btn) return;
+          state.orderType = btn.dataset.orderType;
+          saveRunSnapshot(true);
+          renderOrderPanel();
+        });
+        document.getElementById('inp-trigger-price').addEventListener('input', () => {
+          renderOrderPanel();
+        });
         document.getElementById('lev-pills').addEventListener('click', (e) => {
           const btn = e.target.closest('.lev-btn');
           if (!btn || btn.disabled) return;
@@ -6371,8 +6914,8 @@
           if (inp) inp.addEventListener('input', () => clearFieldError(inp));
         });
 
-        document.getElementById('btn-long').addEventListener('click', () => openPosition(1));
-        document.getElementById('btn-short').addEventListener('click', () => openPosition(-1));
+        document.getElementById('btn-long').addEventListener('click', () => submitOrder(1));
+        document.getElementById('btn-short').addEventListener('click', () => submitOrder(-1));
 
         // Position Craft Controls
         document.getElementById('btn-close-full').addEventListener('click', () => closePosition(state.activeSymbol, 1.0, '手动平仓'));
@@ -6410,6 +6953,9 @@
           saveRunSnapshot(true);
           renderAll();
         });
+        document.getElementById('btn-cancel-all-pending').addEventListener('click', () => {
+          cancelAllPendingOrders();
+        });
         document.getElementById('pos-list').addEventListener('click', (e) => {
           const btn = e.target.closest('.pos-btn');
           if (!btn || btn.disabled) return;
@@ -6418,6 +6964,24 @@
           if (act === 'focus') { switchActiveSymbol(sym); }
           else if (act === 'half') closePosition(sym, 0.5, '分批减仓50%');
           else if (act === 'close') closePosition(sym, 1.0, '手动平仓');
+        });
+        document.getElementById('pending-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('.pending-btn');
+          if (!btn || btn.disabled) return;
+          const act = btn.dataset.act;
+          if (act === 'focus') {
+            const sym = btn.dataset.sym;
+            if (state.activeSymbol !== sym) {
+              state.activeSymbol = sym;
+              const trigInp = document.getElementById('inp-trigger-price');
+              if (trigInp) trigInp.value = '';
+            }
+            savePreferences();
+            saveRunSnapshot(true);
+            renderAll();
+          } else if (act === 'cancel') {
+            cancelPendingOrder(Number(btn.dataset.oid));
+          }
         });
 
         // Overnight Modal
@@ -6503,9 +7067,9 @@
             saveRunSnapshot(true);
             renderAll();
           } else if (e.key === 'b' || e.key === 'B') {
-            openPosition(1);
+            submitOrder(1);
           } else if (e.key === 's' || e.key === 'S') {
-            openPosition(-1);
+            submitOrder(-1);
           } else if (e.key === 'c' || e.key === 'C') {
             if (state.positions[state.activeSymbol]) closePosition(state.activeSymbol, 1.0, '手动平仓');
           }
