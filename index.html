@@ -560,9 +560,14 @@
     }
 
     .field { display: flex; flex-direction: column; gap: 6px; }
-    .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .field-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; }
     .field-head .hint { font-size: 12px; color: var(--muted-foreground); }
     .field-head .hint.warn { color: var(--warning); }
+    .lev-wrap { display: flex; min-width: 0; border-radius: 7px; }
+    .lev-wrap > .lev-btn { width: 100%; }
+    .lev-wrap.is-locked { cursor: not-allowed; }
+    .lev-wrap.is-locked > .lev-btn:disabled { pointer-events: none; }
+    .lev-wrap:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent); outline-offset: 2px; }
 
     .risk-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
     .link-btn {
@@ -691,6 +696,69 @@
       font-size: 12px; color: var(--foreground); line-height: 1.5;
       margin-top: 2px;
     }
+
+    /* Quick-start presets & 6-stage checkpoint preview */
+    .preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 520px) { .preset-grid { grid-template-columns: minmax(0, 1fr); } }
+    .preset-opt { padding: 9px 10px; gap: 2px; }
+    .cp-schedule-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 479px) { .cp-schedule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .cp-cell {
+      display: flex; flex-direction: column; gap: 2px;
+      padding: 7px 9px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--card-border);
+      font-size: 11.5px; line-height: 1.35;
+    }
+    .cp-cell .cp-day { color: var(--primary-text); font-weight: 600; }
+    .cp-cell .cp-target { color: var(--foreground); font-weight: 600; }
+    .cp-cell .cp-fee { color: var(--muted-foreground); font-size: 11px; }
+
+    /* Help & Hotkeys modal */
+    .hotkey-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 520px) { .hotkey-list { grid-template-columns: minmax(0, 1fr); } }
+    .hotkey-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 8px;
+      background: var(--content); border: 1px solid var(--card-border);
+      font-size: 12.5px;
+    }
+    .glossary-list { display: flex; flex-direction: column; gap: 8px; }
+    .glossary-item {
+      padding: 9px 11px; border-radius: 9px;
+      background: var(--content); border: 1px solid var(--card-border);
+      font-size: 12px; line-height: 1.55;
+    }
+    .glossary-item strong { display: block; color: var(--foreground); margin-bottom: 2px; font-size: 12.5px; }
+
+    /* Accessible hover & focus tooltips */
+    .tip-term {
+      border-bottom: 1px dashed color-mix(in srgb, var(--muted-foreground) 65%, transparent);
+      cursor: help;
+      border-radius: 2px;
+    }
+    .tip-term:hover, .tip-term:focus-visible {
+      border-bottom-color: var(--primary);
+      color: var(--foreground);
+    }
+    .tip-term:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+      outline-offset: 2px;
+    }
+    .app-tooltip {
+      position: fixed; z-index: 90;
+      margin: 0;
+      max-width: min(290px, calc(100vw - 24px));
+      padding: 8px 11px;
+      border-radius: 9px;
+      background-color: var(--elevated);
+      color: var(--foreground);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+      font-size: 12px; line-height: 1.5; font-weight: 400;
+      pointer-events: none;
+      white-space: normal;
+      word-break: break-word;
+    }
     @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 
@@ -737,6 +805,9 @@
           <button id="btn-theme-offline" type="button" class="btn btn-ghost icon-btn" title="切换明暗主题" aria-label="切换明暗主题">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
           </button>
+          <button id="btn-help" type="button" class="btn btn-ghost icon-btn" title="帮助与快捷键 (? / F1)" aria-label="帮助与快捷键">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.1-2.3 3.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+          </button>
           <button id="btn-new-run" type="button" class="btn btn-secondary" title="新建或重置一局">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
             新建/重置
@@ -755,7 +826,7 @@
           <div class="row-wrap">
             <span class="section-label">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
-              阶段目标 <span id="goal-target-label" class="mono" style="color: var(--primary-text);">¥360,000</span>
+              <span class="tip-term" tabindex="0" data-tooltip="当前阶段的净值目标；30日挑战模式下每5日考核一次，达标后推进至下一阶段。">阶段目标</span> <span id="goal-target-label" class="mono" style="color: var(--primary-text);">¥360,000</span>
             </span>
             <span id="goal-pct-text" class="mono bold text-sm">83.3%</span>
           </div>
@@ -763,7 +834,7 @@
             <div id="goal-bar" class="bar-fill" style="width: 83.3%; background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 55%, var(--success)), var(--primary));"></div>
           </div>
           <div class="row-wrap text-xs muted">
-            <span id="checkpoint-info">下期考核：第 5 日 · 未达标扣费 ¥15,000</span>
+            <span id="checkpoint-info" class="tip-term" tabindex="0" data-tooltip="阶段考核（每5日）：第5/10/15/20/25/30日收盘考核净值；达标免运营费并获5日VIP点差-25%，未达标扣除运营费并降低10点专注度。">下期考核：第 5 日 · 未达标扣费 ¥15,000</span>
             <span class="mono">终极参考 ¥20,000,000</span>
           </div>
         </div>
@@ -813,7 +884,7 @@
       </div>
       <div class="card kpi">
         <div class="kpi-label">
-          <span>专注度</span>
+          <span class="tip-term" tabindex="0" data-tooltip="专注度反映交易纪律（0-100）。连亏、强平或重仓扛单会降低专注度并放大滑点；低于40将锁定50x/100x杠杆，空仓点击「结束本日」可恢复+18点。">专注度</span>
           <span id="kpi-comp-status" class="mono bold" style="color: var(--success);">100 · 平稳</span>
         </div>
         <div class="bar-track" style="margin-top: 8px;">
@@ -833,7 +904,7 @@
               <span class="row" style="gap: 3px;"><i class="dot" style="background: var(--chart-1);"></i><i class="dot" style="background: var(--chart-2);"></i></span>
               MA 10/30
             </button>
-            <button id="btn-donchian" type="button" class="btn"><i class="dash"></i>20周期通道</button>
+            <button id="btn-donchian" type="button" class="btn" data-tooltip="20周期通道（唐奇安通道）：显示最近20根K线的最高价与最低价区间，用于辅助识别突破与震荡边界。"><i class="dash"></i>20周期通道</button>
           </div>
         </div>
 
@@ -844,7 +915,7 @@
               <span id="chart-mid-price" class="mid-price mono">152.000</span>
             </div>
             <span id="chart-tech-tag" class="tag tech-tag">均线粘合 · 波动平稳</span>
-            <span id="chart-spread-label" class="mono muted text-xs">点差 1.2 bps</span>
+            <span id="chart-spread-label" class="mono muted text-xs tip-term" tabindex="0" data-tooltip="点差（bps，万分之几）：买入价与卖出价之差，即开仓时的交易成本。VIP费率可减免25%，专注度下降会放大点差滑点。">点差 1.2 bps</span>
           </div>
           <div id="chart-ohlc" class="ohlc mono text-xs">
             <span><em>O</em><span id="ohlc-o">-</span></span><span><em>H</em><span id="ohlc-h">-</span></span><span><em>L</em><span id="ohlc-l">-</span></span><span><em>C</em><b id="ohlc-c" style="font-weight: 600;">-</b></span>
@@ -866,6 +937,7 @@
             <span><kbd>B</kbd>做多</span>
             <span><kbd>S</kbd>做空</span>
             <span><kbd>C</kbd>平仓</span>
+            <span><kbd>?</kbd>帮助</span>
           </div>
           <span id="chart-tick-label" class="mono">Tick #0</span>
         </div>
@@ -888,7 +960,7 @@
             <div class="quote-label">买入价 Ask</div>
             <div id="quote-ask" class="quote-px mono" style="color: var(--up);">152.009</div>
           </div>
-          <span id="quote-spread" class="quote-spread mono">1.2 bps</span>
+          <span id="quote-spread" class="quote-spread mono" tabindex="0" data-tooltip="点差（bps）：买入价 Ask 与卖出价 Bid 之差，构成开仓时的即时交易成本。">1.2 bps</span>
         </div>
 
         <!-- Mandate Hint Line -->
@@ -902,11 +974,11 @@
               <span id="lev-dist-label" class="hint mono">反向 3.68% 强平</span>
             </div>
             <div id="lev-pills" class="seg grid-5">
-              <button type="button" data-lev="5" class="btn lev-btn">5x</button>
-              <button type="button" data-lev="10" class="btn lev-btn">10x</button>
-              <button type="button" data-lev="25" class="btn lev-btn">25x</button>
-              <button type="button" data-lev="50" class="btn lev-btn">50x</button>
-              <button type="button" data-lev="100" class="btn lev-btn">100x</button>
+              <span class="lev-wrap"><button type="button" data-lev="5" class="btn lev-btn">5x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="10" class="btn lev-btn">10x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="25" class="btn lev-btn">25x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="50" class="btn lev-btn">50x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="100" class="btn lev-btn">100x</button></span>
             </div>
           </div>
 
@@ -965,9 +1037,9 @@
             </div>
 
             <div class="stat-grid mono">
-              <div class="stat"><span class="k">风险额 (-1R)</span><span id="est-risk" class="v" style="color: var(--down);">-</span></div>
+              <div class="stat"><span class="k"><span class="tip-term" tabindex="0" data-tooltip="风险额 (-1R)：按当前止损设置测算的单笔最大计划亏损，作为衡量后续盈亏 R 倍数的基准单位。">风险额 (-1R)</span></span><span id="est-risk" class="v" style="color: var(--down);">-</span></div>
               <div class="stat"><span class="k">预期回报</span><span id="est-reward" class="v" style="color: var(--up);">-</span></div>
-              <div class="stat"><span class="k">盈亏比</span><span id="est-rr" class="v">-</span></div>
+              <div class="stat"><span class="k"><span class="tip-term" tabindex="0" data-tooltip="盈亏比：预期止盈回报与初始止损风险额（1R）的比值；例如 1 : 2.0 表示盈利空间是止损风险的 2 倍。">盈亏比</span></span><span id="est-rr" class="v">-</span></div>
             </div>
           </div>
 
@@ -1132,8 +1204,29 @@
     <dialog id="modal-setup" class="modal-dialog" aria-labelledby="setup-title">
       <div class="modal-panel">
         <div class="divider-b">
-          <div class="modal-eyebrow">新建模拟局</div>
+          <div id="setup-eyebrow" class="modal-eyebrow">新建模拟局</div>
           <h2 id="setup-title" class="text-lg bold" style="margin: 4px 0 0 0;">选择模式与交易流派</h2>
+          <p id="setup-subtitle" class="text-xs muted hidden" style="margin: 6px 0 0 0;">
+            行情已暂停，可先选快捷预设并了解 5 日考核规则，确认后开始第 1 个交易日（45秒/日）。
+          </p>
+        </div>
+
+        <div class="col" style="gap: 6px;">
+          <span class="text-xs muted bold">快捷开局预设</span>
+          <div class="preset-grid">
+            <button type="button" data-preset-mode="practice" data-preset-mandate="standard" class="mandate-opt preset-opt setup-preset-opt">
+              <span class="bold text-xs">新手练习</span>
+              <span class="text-xs muted">自由练习 · 标准账户</span>
+            </button>
+            <button type="button" data-preset-mode="challenge" data-preset-mandate="standard" class="mandate-opt preset-opt setup-preset-opt is-selected">
+              <span class="bold text-xs">标准30日挑战</span>
+              <span class="text-xs muted">30日挑战 · 标准账户</span>
+            </button>
+            <button type="button" data-preset-mode="challenge" data-preset-mandate="swing" class="mandate-opt preset-opt setup-preset-opt">
+              <span class="bold text-xs">纪律波段</span>
+              <span class="text-xs muted">30日挑战 · 趋势波段</span>
+            </button>
+          </div>
         </div>
 
         <div id="setup-reset-warning" class="setup-warning hidden" role="alert">
@@ -1156,6 +1249,14 @@
               <span class="text-xs muted">无天数上限与考核扣费，专注磨练盘感与仓位技巧。</span>
             </button>
           </div>
+        </div>
+
+        <div id="setup-checkpoints" class="subcard col" style="gap: 8px;">
+          <div class="row-wrap">
+            <span class="text-xs bold">6 阶段考核时间表（每 5 日）</span>
+            <span class="text-xs muted">达标免扣费 + 5日 VIP 点差 -25%</span>
+          </div>
+          <div id="setup-checkpoints-grid" class="cp-schedule-grid mono"></div>
         </div>
 
         <div class="col" style="gap: 6px;">
@@ -1247,6 +1348,60 @@
       </div>
     </dialog>
 
+    <!-- E. Help & Hotkeys Modal -->
+    <dialog id="modal-help" class="modal-dialog" aria-labelledby="help-title">
+      <div class="modal-panel">
+        <div class="row-wrap divider-b" style="align-items: flex-start;">
+          <div>
+            <div class="modal-eyebrow">操作指南与快捷键</div>
+            <h2 id="help-title" class="text-lg bold" style="margin: 4px 0 0 0;">帮助与快捷键速查</h2>
+          </div>
+          <button id="btn-help-close" type="button" class="btn btn-ghost icon-btn" aria-label="关闭帮助窗口">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="col" style="gap: 6px;">
+          <span class="text-xs muted bold">快捷键一览</span>
+          <div class="hotkey-list">
+            <div class="hotkey-row"><span>暂停 / 继续行情</span><kbd>Space</kbd></div>
+            <div class="hotkey-row"><span>做多（Long）</span><kbd>B</kbd></div>
+            <div class="hotkey-row"><span>做空（Short）</span><kbd>S</kbd></div>
+            <div class="hotkey-row"><span>平仓当前品种</span><kbd>C</kbd></div>
+            <div class="hotkey-row"><span>打开 / 关闭帮助</span><span><kbd>?</kbd><kbd>F1</kbd></span></div>
+            <div class="hotkey-row"><span>关闭帮助并恢复</span><kbd>Esc</kbd></div>
+          </div>
+        </div>
+
+        <div class="col" style="gap: 6px;">
+          <span class="text-xs muted bold">核心机制速览</span>
+          <div class="glossary-list">
+            <div class="glossary-item">
+              <strong>专注度（交易纪律）</strong>
+              <span class="muted">连续亏损、强平或重仓扛单会降低专注度并放大点差滑点；低于 40 时将进入过热锁定，暂时限制 50x/100x 杠杆。盈利平仓、触发预设止损止盈，或空仓点击「结束本日」休整（+18 专注度）可恢复。</span>
+            </div>
+            <div class="glossary-item">
+              <strong>5日阶段考核</strong>
+              <span class="muted">30日挑战模式下，第 5、10、15、20、25、30 日收盘考核净值目标。达标免除当期运营费并获得 5 日 VIP 点差 -25%；未达标扣除运营费并降低 10 点专注度。</span>
+            </div>
+            <div class="glossary-item">
+              <strong>隔夜息</strong>
+              <span class="muted">日终保留持仓过夜需支付隔夜利息（名义仓位 × 0.008%，趋势波段流派减半），并承担次日开盘跳空波动风险。</span>
+            </div>
+            <div class="glossary-item">
+              <strong>R 倍数（-1R 与盈亏比）</strong>
+              <span class="muted">1R 代表开仓前设定的单笔初始止损风险额；盈亏比 = 预期回报 / 1R 风险额。复盘时用 R 倍数可客观衡量每笔交易的风险回报质量。</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-help-ok" type="button" class="btn btn-primary btn-lg">知道了（按 Esc 返回）</button>
+      </div>
+    </dialog>
+
+    <!-- Floating accessible tooltip -->
+    <div id="app-tooltip" class="app-tooltip hidden" popover="manual" role="tooltip"></div>
+
   </div>
 
   <script>
@@ -1267,6 +1422,7 @@
       const LIQ_BUFFER_FACTOR = 0.92;
       const STORAGE_KEY = 'fx_minimal_sim_v2';
       const SHORTCUTS_KEY = 'fx_minimal_sim_v2_shortcuts';
+      const ONBOARDING_KEY = `${STORAGE_KEY}_onboarded`;
 
       const INSTRUMENTS = {
         'USD/JPY': {
@@ -1413,6 +1569,20 @@
         } catch (_) {}
       }
 
+      function hasCompletedOnboarding() {
+        try {
+          return localStorage.getItem(ONBOARDING_KEY) === '1';
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function markOnboardingComplete() {
+        try {
+          localStorage.setItem(ONBOARDING_KEY, '1');
+        } catch (_) {}
+      }
+
       const state = {
         record: loadRecord(),
         shortcutsEnabled: loadShortcutsEnabled(),
@@ -1488,7 +1658,8 @@
         'modal-setup': { dismissible: true },
         'modal-overnight': { dismissible: () => overnightCancellable },
         'modal-checkpoint': { dismissible: false },
-        'modal-report': { dismissible: false }
+        'modal-report': { dismissible: false },
+        'modal-help': { dismissible: true }
       };
 
       function isModalDismissible(id) {
@@ -2452,7 +2623,7 @@
             const pnl = calcPositionPnl(pos);
             const swap = calcOvernightSwap(pos);
             totalSwap += swap;
-            return `<div class="row-wrap"><span>${sym} (${pos.dir === 1 ? '多' : '空'} ${pos.leverage}x)</span><span>浮盈亏 ${formatJpy(pnl, true)} · 隔夜息 -${formatJpy(swap)}</span></div>`;
+            return `<div class="row-wrap"><span>${sym} (${pos.dir === 1 ? '多' : '空'} ${pos.leverage}x)</span><span>浮盈亏 ${formatJpy(pnl, true)} · <span class="tip-term" tabindex="0" data-tooltip="隔夜息：持仓过夜需支付的融资持仓成本（名义仓位 × 0.008%，趋势波段流派减半），且次日开盘可能出现跳空波动。">隔夜息</span> -${formatJpy(swap)}</span></div>`;
           });
           lines.push(`<div class="row-wrap bold" style="border-top: 1px solid var(--card-border); padding-top: 4px;"><span>合计预估隔夜成本${state.mandate === 'swing' ? ' (波段减半)' : ''}</span><span>-${formatJpy(totalSwap)}</span></div>`);
           document.getElementById('ov-summary').innerHTML = lines.join('');
@@ -3561,16 +3732,46 @@
           const maxLev = getMaxAllowedLeverage();
           if (state.leverage > maxLev) state.leverage = maxLev;
 
+          const isOverheated = state.composure < 40;
+          const isInstitutional = state.mandate === 'institutional';
+          const capTooltip = isOverheated && isInstitutional
+            ? '机构风控流派上限 25x，且专注度低于 40（过热锁定）；空仓点击「结束本日」休整可恢复 +18 专注度'
+            : isOverheated
+              ? '专注度低于 40 进入过热锁定，暂限 25x；空仓点击「结束本日」休整可恢复 +18 专注度'
+              : isInstitutional
+                ? '机构风控流派固定杠杆上限为 25x，如需更高杠杆可在「新建/重置」切换流派'
+                : '';
+
           document.querySelectorAll('.lev-btn').forEach(btn => {
             const lv = Number(btn.dataset.lev);
-            btn.disabled = lv > maxLev;
+            const locked = lv > maxLev;
+            btn.disabled = locked;
             btn.className = lv === state.leverage ? 'btn lev-btn btn-primary' : 'btn lev-btn';
+            const wrap = btn.parentElement;
+            if (wrap && wrap.classList.contains('lev-wrap')) {
+              wrap.classList.toggle('is-locked', locked);
+              if (locked && capTooltip) {
+                wrap.dataset.tooltip = capTooltip;
+                wrap.tabIndex = 0;
+                wrap.setAttribute('aria-label', `${lv}x 杠杆已锁定：${capTooltip}`);
+              } else {
+                delete wrap.dataset.tooltip;
+                wrap.removeAttribute('tabindex');
+                wrap.removeAttribute('aria-label');
+              }
+            }
           });
-          const liqDistPct = calcLiqDistancePct(state.leverage).toFixed(2);
-          document.getElementById('lev-dist-label').textContent = state.composure < 40
-            ? `过热锁定上限 25x · 反向 ${liqDistPct}% 强平`
-            : `反向 ${liqDistPct}% 强平`;
-          document.getElementById('lev-dist-label').classList.toggle('warn', state.leverage >= 50 || state.composure < 40);
+          const liqPctStr = calcLiqDistancePct(state.leverage).toFixed(2);
+          const levDistEl = document.getElementById('lev-dist-label');
+          if (isOverheated) {
+            const capPrefix = isInstitutional ? '机构/过热限 25x' : '过热锁定上限 25x';
+            levDistEl.textContent = `${capPrefix}（空仓点「结束本日」+18 专注度）· 反向 ${liqPctStr}% 强平`;
+          } else if (isInstitutional) {
+            levDistEl.textContent = `机构风控上限 25x · 反向 ${liqPctStr}% 强平`;
+          } else {
+            levDistEl.textContent = `反向 ${liqPctStr}% 强平`;
+          }
+          levDistEl.classList.toggle('warn', state.leverage >= 50 || isOverheated);
 
           document.getElementById('btn-long-px').textContent = `@ ${formatPrice(sym, q.ask)}`;
           document.getElementById('btn-short-px').textContent = `@ ${formatPrice(sym, q.bid)}`;
@@ -3799,18 +4000,80 @@
       }
 
       // ============================================================
-      // 9. Timer, Setup Modal & Events
+      // 9. Timer, Setup Modal, Help Modal, Tooltips & Events
       // ============================================================
+      let activeTooltipTarget = null;
+
+      function hideTooltip() {
+        const tip = document.getElementById('app-tooltip');
+        if (tip) {
+          if (typeof tip.hidePopover === 'function' && tip.matches(':popover-open')) {
+            try { tip.hidePopover(); } catch (_) {}
+          }
+          tip.classList.add('hidden');
+        }
+        if (activeTooltipTarget) {
+          activeTooltipTarget.removeAttribute('aria-describedby');
+          activeTooltipTarget = null;
+        }
+      }
+
+      function showTooltip(target) {
+        if (!target || !target.dataset || !target.dataset.tooltip) return;
+        const tip = document.getElementById('app-tooltip');
+        if (!tip) return;
+        if (activeTooltipTarget && activeTooltipTarget !== target) {
+          activeTooltipTarget.removeAttribute('aria-describedby');
+        }
+        activeTooltipTarget = target;
+        target.setAttribute('aria-describedby', 'app-tooltip');
+        tip.textContent = target.dataset.tooltip;
+        tip.classList.remove('hidden');
+        if (typeof tip.showPopover === 'function' && !tip.matches(':popover-open')) {
+          try { tip.showPopover(); } catch (_) {}
+        }
+
+        const rect = target.getBoundingClientRect();
+        const tipRect = tip.getBoundingClientRect();
+        const pad = 10;
+        let top = rect.top - tipRect.height - 8;
+        if (top < pad) top = rect.bottom + 8;
+        if (top + tipRect.height > window.innerHeight - pad) {
+          top = Math.max(pad, window.innerHeight - tipRect.height - pad);
+        }
+        let left = rect.left + (rect.width - tipRect.width) / 2;
+        left = Math.max(pad, Math.min(window.innerWidth - tipRect.width - pad, left));
+        tip.style.top = `${Math.round(top)}px`;
+        tip.style.left = `${Math.round(left)}px`;
+      }
+
+      function renderSetupCheckpoints() {
+        const grid = document.getElementById('setup-checkpoints-grid');
+        if (!grid) return;
+        grid.innerHTML = CHECKPOINTS.map(cp => `
+          <div class="cp-cell">
+            <span class="cp-day">第 ${cp.day} 日</span>
+            <span class="cp-target">${formatJpy(cp.target)}</span>
+            <span class="cp-fee">未达标 -${formatJpy(cp.fee)}</span>
+          </div>
+        `).join('');
+      }
+
       function hasActiveRunProgress() {
         return state.day > 1 || Object.keys(state.positions).length > 0 || state.history.length > 0;
       }
 
-      function openSetupModal(fromReport = false) {
+      function openSetupModal(fromReport = false, isFirstVisit = false) {
+        hideTooltip();
         setupFromReport = fromReport;
         state.pendingSetupMode = state.mode;
         state.pendingSetupMandate = state.mandate;
+        document.getElementById('setup-eyebrow').textContent = isFirstVisit ? '欢迎来到 FX 30 · 首次开局引导' : '新建模拟局';
+        document.getElementById('setup-subtitle').classList.toggle('hidden', !isFirstVisit);
+        renderSetupCheckpoints();
         syncSetupModalSelection();
-        const showResetWarning = !fromReport && hasActiveRunProgress();
+
+        const showResetWarning = !fromReport && !isFirstVisit && hasActiveRunProgress();
         const warningEl = document.getElementById('setup-reset-warning');
         const warningTextEl = document.getElementById('setup-reset-warning-text');
         const startBtn = document.getElementById('btn-setup-start');
@@ -3825,6 +4088,9 @@
         const triggerEl = fromReport
           ? document.getElementById('btn-rep-restart')
           : (document.activeElement instanceof HTMLElement ? document.activeElement : document.getElementById('btn-new-run'));
+        if (isHelpModalOpen()) {
+          closeModal('modal-help', { restoreFocus: false });
+        }
         if (fromReport) {
           closeModal('modal-report', { restoreFocus: false });
         }
@@ -3833,6 +4099,8 @@
       }
 
       function cancelSetupModal() {
+        markOnboardingComplete();
+        hideTooltip();
         if (setupFromReport) {
           setupFromReport = false;
           closeModal('modal-setup', { restoreFocus: false });
@@ -3849,6 +4117,7 @@
       function cancelOvernightModal() {
         if (!overnightCancellable) return;
         overnightCancellable = false;
+        hideTooltip();
         document.getElementById('btn-ov-cancel').classList.add('hidden');
         closeModal('modal-overnight');
         renderAll();
@@ -3861,6 +4130,38 @@
         document.querySelectorAll('.setup-mandate-opt').forEach(btn => {
           btn.classList.toggle('is-selected', btn.dataset.setupMandate === state.pendingSetupMandate);
         });
+        document.querySelectorAll('.setup-preset-opt').forEach(btn => {
+          const match = btn.dataset.presetMode === state.pendingSetupMode && btn.dataset.presetMandate === state.pendingSetupMandate;
+          btn.classList.toggle('is-selected', match);
+        });
+        document.getElementById('setup-checkpoints').classList.toggle('hidden', state.pendingSetupMode !== 'challenge');
+      }
+
+      function isHelpModalOpen() {
+        return Boolean(document.getElementById('modal-help')?.open);
+      }
+
+      function isAnyBlockingModalOpen() {
+        return ['modal-setup', 'modal-overnight', 'modal-checkpoint', 'modal-report'].some(
+          id => Boolean(document.getElementById(id)?.open)
+        );
+      }
+
+      function openHelpModal() {
+        if (isAnyBlockingModalOpen()) return;
+        hideTooltip();
+        const triggerEl = document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : document.getElementById('btn-help');
+        openModal('modal-help', { returnFocusTo: triggerEl });
+        renderHeader(getAccountMetrics());
+      }
+
+      function closeHelpModal() {
+        if (!isHelpModalOpen()) return;
+        hideTooltip();
+        closeModal('modal-help');
+        renderHeader(getAccountMetrics());
       }
 
       function restartTimer() {
@@ -3893,8 +4194,45 @@
           renderAll();
         });
         document.getElementById('btn-new-run').addEventListener('click', () => openSetupModal(false));
+        document.getElementById('btn-help').addEventListener('click', () => {
+          if (isHelpModalOpen()) closeHelpModal();
+          else openHelpModal();
+        });
+        document.getElementById('btn-help-close').addEventListener('click', closeHelpModal);
+        document.getElementById('btn-help-ok').addEventListener('click', closeHelpModal);
+        document.getElementById('modal-help').addEventListener('click', (e) => {
+          if (e.target.id === 'modal-help') closeHelpModal();
+        });
+
+        // Accessible hover & keyboard-focus tooltips
+        document.addEventListener('mouseover', (e) => {
+          const t = e.target && e.target.closest ? e.target.closest('[data-tooltip]') : null;
+          if (t) showTooltip(t);
+        });
+        document.addEventListener('mouseout', (e) => {
+          if (!activeTooltipTarget) return;
+          const next = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-tooltip]') : null;
+          if (next !== activeTooltipTarget) hideTooltip();
+        });
+        document.addEventListener('focusin', (e) => {
+          const t = e.target && e.target.closest ? e.target.closest('[data-tooltip]') : null;
+          if (t) showTooltip(t);
+          else hideTooltip();
+        });
+        document.addEventListener('focusout', () => {
+          hideTooltip();
+        });
+        window.addEventListener('scroll', hideTooltip, true);
+        window.addEventListener('resize', hideTooltip);
 
         // Setup Modal
+        document.querySelectorAll('.setup-preset-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.pendingSetupMode = btn.dataset.presetMode;
+            state.pendingSetupMandate = btn.dataset.presetMandate;
+            syncSetupModalSelection();
+          });
+        });
         document.querySelectorAll('.setup-mode-opt').forEach(btn => {
           btn.addEventListener('click', () => {
             state.pendingSetupMode = btn.dataset.setupMode;
@@ -3911,6 +4249,7 @@
           cancelSetupModal();
         });
         document.getElementById('btn-setup-start').addEventListener('click', () => {
+          markOnboardingComplete();
           startNewRun(state.pendingSetupMode, state.pendingSetupMandate);
         });
 
@@ -3920,17 +4259,33 @@
           if (!dialog) return;
           dialog.addEventListener('cancel', (e) => {
             e.preventDefault();
+            hideTooltip();
             if (!isModalDismissible(id)) return;
             if (id === 'modal-setup') {
               cancelSetupModal();
             } else if (id === 'modal-overnight') {
               cancelOvernightModal();
+            } else if (id === 'modal-help') {
+              closeHelpModal();
             }
           });
           dialog.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !isModalDismissible(id)) {
-              e.preventDefault();
-              return;
+            if (e.key === 'Escape') {
+              hideTooltip();
+              if (!isModalDismissible(id)) {
+                e.preventDefault();
+                return;
+              }
+            }
+            if ((e.key === 'F1' || (e.key === '?' && state.shortcutsEnabled && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing)) && id === 'modal-help') {
+              const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+              const isEditable = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable);
+              if (!isEditable && !e.repeat) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeHelpModal();
+                return;
+              }
             }
             if (e.key === 'Tab') {
               const focusables = getFocusableElements(dialog);
@@ -4111,6 +4466,31 @@
         // Keyboard shortcuts
         const INTERACTIVE_KEY_TARGET_SELECTOR = 'button, a[href], input, select, textarea, [contenteditable=""], [contenteditable="true"], [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"]';
         document.addEventListener('keydown', (e) => {
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+          const isEditable = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable);
+
+          if (e.key === 'Escape') {
+            hideTooltip();
+            if (isHelpModalOpen()) {
+              e.preventDefault();
+              closeHelpModal();
+            }
+            return;
+          }
+
+          if (isEditable) return;
+
+          if (e.key === 'F1' || (e.key === '?' && state.shortcutsEnabled && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing)) {
+            if (e.repeat) return;
+            e.preventDefault();
+            if (isHelpModalOpen()) {
+              closeHelpModal();
+            } else if (!isAnyBlockingModalOpen()) {
+              openHelpModal();
+            }
+            return;
+          }
+
           if (state.modalOpen) return;
           if (!state.shortcutsEnabled) return;
           if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
@@ -4144,6 +4524,9 @@
       // Boot
       initMarkets();
       bindEvents();
+      if (!hasCompletedOnboarding()) {
+        openSetupModal(false, true);
+      }
       renderAll();
       restartTimer();
     })();
