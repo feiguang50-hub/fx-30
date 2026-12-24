@@ -465,7 +465,14 @@
       backdrop-filter: blur(6px);
       pointer-events: none;
     }
-    .kbd-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .kbd-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+    .kbd-row.shortcuts-off > span { opacity: 0.45; }
+    #btn-shortcuts-toggle { padding: 3px 8px; font-size: 12px; }
+    #btn-shortcuts-toggle[aria-pressed="true"] {
+      color: var(--primary-text);
+      border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+      background-color: color-mix(in srgb, var(--primary) 12%, transparent);
+    }
 
     .equity-box {
       position: relative; width: 100%; height: 190px;
@@ -768,12 +775,13 @@
           <canvas id="kline-canvas" style="cursor: crosshair;"></canvas>
           <div id="chart-paused" class="chart-paused hidden">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
-            已暂停 · 按 Space 继续
+            <span id="chart-paused-text">已暂停 · 点击「继续」恢复</span>
           </div>
         </div>
 
         <div class="row-wrap text-xs muted">
-          <div class="kbd-row">
+          <div id="kbd-row" class="kbd-row shortcuts-off">
+            <button id="btn-shortcuts-toggle" type="button" class="btn btn-ghost" aria-pressed="false">快捷键：关</button>
             <span><kbd>Space</kbd>暂停</span>
             <span><kbd>B</kbd>做多</span>
             <span><kbd>S</kbd>做空</span>
@@ -1154,6 +1162,7 @@
       const MAX_CANDLES = 120;
       const VISIBLE_CANDLES = 65;
       const STORAGE_KEY = 'fx_minimal_sim_v2';
+      const SHORTCUTS_KEY = 'fx_minimal_sim_v2_shortcuts';
 
       const INSTRUMENTS = {
         'USD/JPY': {
@@ -1262,8 +1271,22 @@
         } catch (_) {}
       }
 
+      function loadShortcutsEnabled() {
+        try {
+          return localStorage.getItem(SHORTCUTS_KEY) === 'true';
+        } catch (_) {}
+        return false;
+      }
+
+      function saveShortcutsEnabled(enabled) {
+        try {
+          localStorage.setItem(SHORTCUTS_KEY, enabled ? 'true' : 'false');
+        } catch (_) {}
+      }
+
       const state = {
         record: loadRecord(),
+        shortcutsEnabled: loadShortcutsEnabled(),
         mode: 'challenge', // 'challenge' | 'practice'
         mandate: 'standard', // 'standard' | 'swing' | 'institutional'
         day: 1,
@@ -3055,6 +3078,12 @@
         techEl.dataset.bias = tech.bias;
 
         document.getElementById('chart-paused').classList.toggle('hidden', !state.paused);
+        document.getElementById('chart-paused-text').textContent =
+          state.shortcutsEnabled ? '已暂停 · 按 Space 继续' : '已暂停 · 点击「继续」恢复';
+        document.getElementById('kbd-row').classList.toggle('shortcuts-off', !state.shortcutsEnabled);
+        const shortcutsToggleBtn = document.getElementById('btn-shortcuts-toggle');
+        shortcutsToggleBtn.setAttribute('aria-pressed', String(state.shortcutsEnabled));
+        shortcutsToggleBtn.textContent = state.shortcutsEnabled ? '快捷键：开' : '快捷键：关';
         document.getElementById('chart-tick-label').textContent = `Tick #${state.tickCount}${state.paused ? ' (已暂停)' : ''}`;
         document.getElementById('btn-ma').className = state.showMa ? 'btn btn-primary' : 'btn';
         document.getElementById('btn-donchian').className = state.showDonchian ? 'btn btn-primary' : 'btn';
@@ -3513,11 +3542,19 @@
         });
         document.getElementById('btn-rep-restart').addEventListener('click', () => openSetupModal(true));
 
+        document.getElementById('btn-shortcuts-toggle').addEventListener('click', () => {
+          state.shortcutsEnabled = !state.shortcutsEnabled;
+          saveShortcutsEnabled(state.shortcutsEnabled);
+          renderAll();
+        });
+
         // Keyboard shortcuts
+        const INTERACTIVE_KEY_TARGET_SELECTOR = 'button, a[href], input, select, textarea, [contenteditable=""], [contenteditable="true"], [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"]';
         document.addEventListener('keydown', (e) => {
-          const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-          if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
           if (state.modalOpen) return;
+          if (!state.shortcutsEnabled) return;
+          if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+          if (e.target instanceof Element && e.target.closest(INTERACTIVE_KEY_TARGET_SELECTOR)) return;
           if (e.code === 'Space') {
             e.preventDefault();
             state.paused = !state.paused;
