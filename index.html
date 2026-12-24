@@ -220,7 +220,7 @@
       border: 1px solid var(--card-border);
       border-radius: 10px;
     }
-    .seg:not(.grid-5):not(.grid-4) { display: inline-flex; }
+    .seg:not(.grid-5):not(.grid-4):not(.grid-3) { display: inline-flex; }
     .seg .btn {
       background-color: transparent; border-color: transparent; color: var(--muted-foreground);
       padding: 6px 9px; border-radius: 7px; box-shadow: none; font-weight: 500;
@@ -511,6 +511,30 @@
     .field-head .hint.warn { color: var(--warning); }
 
     .risk-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+    .risk-msg {
+      font-size: 12px; line-height: 1.45; padding: 6px 9px; border-radius: 8px;
+      border: 1px solid var(--card-border); background: var(--card); color: var(--muted-foreground);
+    }
+    .risk-msg.is-info {
+      color: var(--primary-text);
+      border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+    }
+    .risk-msg.is-warn {
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+      background: color-mix(in srgb, var(--warning) 10%, transparent);
+    }
+    .risk-msg.is-err {
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 45%, transparent);
+      background: color-mix(in srgb, var(--error) 10%, transparent);
+    }
+    .sizing-hint {
+      font-size: 12px; line-height: 1.4; color: var(--muted-foreground);
+    }
+    .sizing-hint.is-warn { color: var(--warning); }
+    .sizing-hint.is-err { color: var(--error); }
     .link-btn {
       font: inherit; font-size: 12px; font-weight: 600;
       padding: 3px 9px; border-radius: 999px; cursor: pointer;
@@ -824,7 +848,10 @@
 
           <div class="field">
             <div class="field-head">
-              <span class="field-label">保证金投入比例</span>
+              <div class="row" style="gap: 6px;">
+                <span id="sizing-field-label" class="field-label">保证金投入比例</span>
+                <button id="btn-sizing-mode" type="button" class="link-btn">按资金比例</button>
+              </div>
               <span id="alloc-amount-label" class="mono bold">¥75,000</span>
             </div>
             <div id="alloc-pills" class="seg grid-4">
@@ -833,6 +860,12 @@
               <button type="button" data-alloc="0.5" class="btn alloc-btn">50%</button>
               <button type="button" data-alloc="1" class="btn alloc-btn">100%</button>
             </div>
+            <div id="risk-pills" class="seg grid-3 hidden">
+              <button type="button" data-risk="0.005" class="btn risk-btn">0.5%</button>
+              <button type="button" data-risk="0.01" class="btn risk-btn">1.0%</button>
+              <button type="button" data-risk="0.02" class="btn risk-btn">2.0%</button>
+            </div>
+            <div id="sizing-hint" class="sizing-hint hidden"></div>
           </div>
 
           <div class="subcard risk-box">
@@ -875,6 +908,8 @@
                 <input id="inp-custom-tp" type="number" step="any" class="input mono" placeholder="留空不设" />
               </div>
             </div>
+
+            <div id="risk-box-msg" class="risk-msg hidden"></div>
 
             <div class="stat-grid mono">
               <div class="stat"><span class="k">风险额 (-1R)</span><span id="est-risk" class="v" style="color: var(--down);">-</span></div>
@@ -1279,7 +1314,9 @@
         heavyDrawdownTicks: 0,
         activeSymbol: 'USD/JPY',
         leverage: 25,
+        sizingMode: 'cash', // 'cash' | 'risk'
         allocPct: 0.25,
+        riskPct: 0.01,
         sltpMode: 'pct',
         slPct: 0.01,
         tpPct: 0.02,
@@ -1762,6 +1799,140 @@
       // ============================================================
       // 5. Order & Position Craft Operations
       // ============================================================
+      const SL_PRESETS = [0.005, 0.01, 0.02];
+
+      function getSafeSlPct(slPct, lev) {
+        const liqDistPct = 0.92 / lev;
+        if (slPct <= 0 || slPct < liqDistPct) return slPct;
+        const safe = SL_PRESETS.filter(v => v < liqDistPct);
+        return safe.length ? safe[safe.length - 1] : 0;
+      }
+
+      function clearCustomSlTpInputs() {
+        const slEl = document.getElementById('inp-custom-sl');
+        const tpEl = document.getElementById('inp-custom-tp');
+        if (slEl) slEl.value = '';
+        if (tpEl) tpEl.value = '';
+      }
+
+      function switchActiveSymbol(sym) {
+        if (!INSTRUMENTS[sym]) return;
+        if (state.activeSymbol !== sym) {
+          state.activeSymbol = sym;
+          clearCustomSlTpInputs();
+        }
+        renderAll();
+      }
+
+      function parseCustomSlTp(sym, forcedDir = null) {
+        const q = getQuote(sym);
+        const slRaw = (document.getElementById('inp-custom-sl')?.value || '').trim();
+        const tpRaw = (document.getElementById('inp-custom-tp')?.value || '').trim();
+        const sl = slRaw !== '' ? parseFloat(slRaw) : null;
+        const tp = tpRaw !== '' ? parseFloat(tpRaw) : null;
+
+        if (sl === null && tp === null) {
+          return { sl: null, tp: null, dir: forcedDir, entry: forcedDir === -1 ? q.bid : q.ask, slDistPct: 0, tpDistPct: 0, error: null, exceedsLiq: false };
+        }
+        if (sl !== null && (!Number.isFinite(sl) || sl <= 0)) {
+          return { sl: null, tp, dir: null, entry: q.mid, slDistPct: 0, tpDistPct: 0, error: '止损价格无效，请输入大于 0 的数值', exceedsLiq: false };
+        }
+        if (tp !== null && (!Number.isFinite(tp) || tp <= 0)) {
+          return { sl, tp: null, dir: null, entry: q.mid, slDistPct: 0, tpDistPct: 0, error: '止盈价格无效，请输入大于 0 的数值', exceedsLiq: false };
+        }
+
+        if (forcedDir !== null) {
+          const entry = forcedDir === 1 ? q.ask : q.bid;
+          if (sl !== null && (forcedDir === 1 ? sl >= entry : sl <= entry)) {
+            return { sl, tp, dir: forcedDir, entry, slDistPct: 0, tpDistPct: 0, error: '自定义止损价格方向或数值无效', exceedsLiq: false };
+          }
+          if (tp !== null && (forcedDir === 1 ? tp <= entry : tp >= entry)) {
+            return { sl, tp, dir: forcedDir, entry, slDistPct: 0, tpDistPct: 0, error: '自定义止盈价格方向或数值无效', exceedsLiq: false };
+          }
+          const slDistPct = sl !== null ? Math.abs(entry - sl) / entry : 0;
+          const tpDistPct = tp !== null ? Math.abs(tp - entry) / entry : 0;
+          const liqDistPct = 0.92 / state.leverage;
+          return { sl, tp, dir: forcedDir, entry, slDistPct, tpDistPct, error: null, exceedsLiq: sl !== null && slDistPct >= liqDistPct };
+        }
+
+        const eps = Math.pow(10, -INSTRUMENTS[sym].decimals) * 0.5;
+        if (sl !== null && sl >= q.bid - eps && sl <= q.ask + eps) {
+          return { sl, tp, dir: null, entry: q.mid, slDistPct: 0, tpDistPct: 0, error: '止损价格不能等于当前报价或在点差区间内', exceedsLiq: false };
+        }
+        if (tp !== null && tp >= q.bid - eps && tp <= q.ask + eps) {
+          return { sl, tp, dir: null, entry: q.mid, slDistPct: 0, tpDistPct: 0, error: '止盈价格不能等于当前报价或在点差区间内', exceedsLiq: false };
+        }
+
+        const slDir = sl !== null ? (sl < q.bid ? 1 : -1) : null;
+        const tpDir = tp !== null ? (tp > q.ask ? 1 : -1) : null;
+        if (slDir !== null && tpDir !== null && slDir !== tpDir) {
+          return { sl, tp, dir: null, entry: q.mid, slDistPct: 0, tpDistPct: 0, error: '止损与止盈隐含方向冲突，请同为做多或做空价位', exceedsLiq: false };
+        }
+
+        const dir = slDir !== null ? slDir : tpDir;
+        const entry = dir === 1 ? q.ask : q.bid;
+        const slDistPct = sl !== null ? Math.abs(entry - sl) / entry : 0;
+        const tpDistPct = tp !== null ? Math.abs(tp - entry) / entry : 0;
+        const liqDistPct = 0.92 / state.leverage;
+        return { sl, tp, dir, entry, slDistPct, tpDistPct, error: null, exceedsLiq: sl !== null && slDistPct >= liqDistPct };
+      }
+
+      function calcOrderMargin(sym, dir = null) {
+        const cashMargin = state.allocPct >= 1 ? Math.floor(state.cash) : Math.floor(state.cash * state.allocPct);
+        if (state.sizingMode !== 'risk') {
+          return {
+            margin: cashMargin,
+            rawMargin: cashMargin,
+            targetRisk: 0,
+            slDistPct: state.sltpMode === 'pct' ? state.slPct : parseCustomSlTp(sym, dir).slDistPct,
+            mode: 'cash',
+            fallbackNoSl: false,
+            capped: false,
+            belowMin: cashMargin < 1000
+          };
+        }
+
+        let slDistPct = 0;
+        if (state.sltpMode === 'pct') {
+          slDistPct = state.slPct > 0 ? state.slPct : 0;
+        } else {
+          const parsed = parseCustomSlTp(sym, dir);
+          if (!parsed.error && parsed.sl !== null && parsed.slDistPct > 0) {
+            slDistPct = parsed.slDistPct;
+          }
+        }
+
+        if (slDistPct <= 0) {
+          return {
+            margin: cashMargin,
+            rawMargin: cashMargin,
+            targetRisk: 0,
+            slDistPct: 0,
+            mode: 'risk',
+            fallbackNoSl: true,
+            capped: false,
+            belowMin: cashMargin < 1000
+          };
+        }
+
+        const equity = getAccountMetrics().equity;
+        const targetRisk = equity * state.riskPct;
+        const rawMargin = targetRisk / (state.leverage * slDistPct);
+        const maxCash = Math.floor(state.cash);
+        const capped = rawMargin > maxCash;
+        const margin = Math.floor(Math.min(rawMargin, maxCash));
+        return {
+          margin,
+          rawMargin: Math.round(rawMargin),
+          targetRisk,
+          slDistPct,
+          mode: 'risk',
+          fallbackNoSl: false,
+          capped,
+          belowMin: margin < 1000
+        };
+      }
+
       function openPosition(dir) {
         if (state.modalOpen) return;
         const sym = state.activeSymbol;
@@ -1782,39 +1953,50 @@
           showToast(`当前杠杆上限为 ${maxLev}x，已自动调整`, 'warning');
         }
 
-        const margin = state.allocPct >= 1 ? Math.floor(state.cash) : Math.floor(state.cash * state.allocPct);
-        if (margin < 1000) {
-          showToast('可用资金不足 ¥1,000，无法开仓', 'error');
-          return;
-        }
-
         const q = getQuote(sym);
         const entry = dir === 1 ? q.ask : q.bid;
         const lev = state.leverage;
-        const liq = dir === 1 ? entry * (1 - 0.92 / lev) : entry * (1 + 0.92 / lev);
+        const liqDistPct = 0.92 / lev;
+        const liq = dir === 1 ? entry * (1 - liqDistPct) : entry * (1 + liqDistPct);
 
         let sl = null;
         let tp = null;
         if (state.sltpMode === 'pct') {
+          const safeSlPct = getSafeSlPct(state.slPct, lev);
+          if (safeSlPct !== state.slPct) {
+            state.slPct = safeSlPct;
+          }
           if (state.slPct > 0) sl = dir === 1 ? entry * (1 - state.slPct) : entry * (1 + state.slPct);
           if (state.tpPct > 0) tp = dir === 1 ? entry * (1 + state.tpPct) : entry * (1 - state.tpPct);
         } else {
-          const slRaw = document.getElementById('inp-custom-sl').value.trim();
-          const tpRaw = document.getElementById('inp-custom-tp').value.trim();
-          sl = slRaw ? parseFloat(slRaw) : null;
-          tp = tpRaw ? parseFloat(tpRaw) : null;
-          if (sl !== null && (!Number.isFinite(sl) || sl <= 0 || (dir === 1 ? sl >= entry : sl <= entry))) {
-            showToast('自定义止损价格方向或数值无效', 'error');
+          const parsed = parseCustomSlTp(sym, dir);
+          if (parsed.error) {
+            showToast(parsed.error, 'error');
             return;
           }
-          if (tp !== null && (!Number.isFinite(tp) || tp <= 0 || (dir === 1 ? tp <= entry : tp >= entry))) {
-            showToast('自定义止盈价格方向或数值无效', 'error');
-            return;
-          }
+          sl = parsed.sl;
+          tp = parsed.tp;
         }
 
         if (mandate.requireSl && sl === null) {
           showToast('机构风控账户要求开仓前必须设置止损', 'error');
+          return;
+        }
+
+        if (sl !== null) {
+          const slDistPct = Math.abs(entry - sl) / entry;
+          if (slDistPct >= liqDistPct) {
+            showToast(`止损距离 (${(slDistPct * 100).toFixed(2)}%) 超出 ${lev}x 强平线 (${(liqDistPct * 100).toFixed(2)}%)，将先触发强平，请收紧止损或降低杠杆`, 'error');
+            return;
+          }
+        }
+
+        const sizing = calcOrderMargin(sym, dir);
+        const margin = sizing.margin;
+        if (margin < 1000) {
+          showToast(sizing.mode === 'risk' && !sizing.fallbackNoSl
+            ? `按风险测算保证金为 ${formatJpy(sizing.rawMargin)}，低于最低开仓门槛 ¥1,000`
+            : '可用资金不足 ¥1,000，无法开仓', 'error');
           return;
         }
 
@@ -2334,6 +2516,8 @@
         state.heavyDrawdownTicks = 0;
         state.leverage = Math.min(25, MANDATES[mandate].maxLev);
         if (mandate === 'institutional' && state.slPct === 0) state.slPct = 0.01;
+        state.slPct = getSafeSlPct(state.slPct, state.leverage);
+        clearCustomSlTpInputs();
         state.positions = {};
         state.history = [];
         state.equityCurve = [{ label: '初始', equity: INITIAL_CASH }];
@@ -3086,6 +3270,11 @@
           const maxLev = getMaxAllowedLeverage();
           if (state.leverage > maxLev) state.leverage = maxLev;
 
+          const liqDistPct = 0.92 / state.leverage;
+          if (state.sltpMode === 'pct' && state.slPct > 0 && state.slPct >= liqDistPct) {
+            state.slPct = getSafeSlPct(state.slPct, state.leverage);
+          }
+
           document.querySelectorAll('.lev-btn').forEach(btn => {
             const lv = Number(btn.dataset.lev);
             btn.disabled = lv > maxLev;
@@ -3099,11 +3288,42 @@
           document.getElementById('btn-long-px').textContent = `@ ${formatPrice(sym, q.ask)}`;
           document.getElementById('btn-short-px').textContent = `@ ${formatPrice(sym, q.bid)}`;
 
+          const isRiskMode = state.sizingMode === 'risk';
+          document.getElementById('sizing-field-label').textContent = isRiskMode ? '单笔净值风险' : '保证金投入比例';
+          document.getElementById('btn-sizing-mode').textContent = isRiskMode ? '% 净值风险' : '按资金比例';
+          document.getElementById('alloc-pills').classList.toggle('hidden', isRiskMode);
+          document.getElementById('risk-pills').classList.toggle('hidden', !isRiskMode);
+
           document.querySelectorAll('.alloc-btn').forEach(btn => {
             btn.className = Number(btn.dataset.alloc) === state.allocPct ? 'btn alloc-btn btn-primary' : 'btn alloc-btn';
           });
-          const margin = state.allocPct >= 1 ? Math.floor(state.cash) : Math.floor(state.cash * state.allocPct);
+          document.querySelectorAll('.risk-btn').forEach(btn => {
+            btn.className = Number(btn.dataset.risk) === state.riskPct ? 'btn risk-btn btn-primary' : 'btn risk-btn';
+          });
+
+          const sizing = calcOrderMargin(sym);
+          const margin = sizing.margin;
           document.getElementById('alloc-amount-label').textContent = formatJpy(margin);
+
+          const sizingHintEl = document.getElementById('sizing-hint');
+          if (isRiskMode) {
+            sizingHintEl.classList.remove('hidden', 'is-warn', 'is-err');
+            if (sizing.fallbackNoSl) {
+              sizingHintEl.textContent = `未设有效止损，暂按资金比例 (${Math.round(state.allocPct * 100)}%) 估算保证金`;
+              sizingHintEl.classList.add('is-warn');
+            } else if (sizing.belowMin) {
+              sizingHintEl.textContent = `按 ${(state.riskPct * 100).toFixed(1)}% 净值风险测算保证金 ${formatJpy(sizing.rawMargin)}，低于最低 ¥1,000 门槛`;
+              sizingHintEl.classList.add('is-err');
+            } else if (sizing.capped) {
+              sizingHintEl.textContent = `目标风险需 ${formatJpy(sizing.rawMargin)}，已按可用资金上限封顶至 ${formatJpy(margin)}`;
+              sizingHintEl.classList.add('is-warn');
+            } else {
+              sizingHintEl.textContent = `目标风险 ${formatJpy(sizing.targetRisk)} (${(state.riskPct * 100).toFixed(1)}% 净值) · 自动保证金`;
+            }
+          } else {
+            sizingHintEl.classList.add('hidden');
+            sizingHintEl.textContent = '';
+          }
 
           document.getElementById('btn-sltp-mode').textContent = state.sltpMode === 'pct' ? '按百分比' : '自定义价格';
           document.getElementById('sltp-pct-box').classList.toggle('hidden', state.sltpMode !== 'pct');
@@ -3111,12 +3331,18 @@
 
           document.querySelectorAll('.sl-btn').forEach(btn => {
             const slVal = Number(btn.dataset.sl);
-            btn.disabled = mandate.requireSl && slVal === 0;
+            const exceedsLiq = slVal > 0 && slVal >= liqDistPct;
+            btn.disabled = (mandate.requireSl && slVal === 0) || exceedsLiq;
+            btn.title = exceedsLiq ? `止损 ${(slVal * 100).toFixed(1)}% ≥ ${state.leverage}x 强平距离 ${(liqDistPct * 100).toFixed(2)}%` : '';
             btn.className = slVal === state.slPct ? 'btn sl-btn btn-primary' : 'btn sl-btn';
           });
           document.querySelectorAll('.tp-btn').forEach(btn => {
             btn.className = Number(btn.dataset.tp) === state.tpPct ? 'btn tp-btn btn-primary' : 'btn tp-btn';
           });
+
+          const riskMsgEl = document.getElementById('risk-box-msg');
+          riskMsgEl.className = 'risk-msg hidden';
+          riskMsgEl.textContent = '';
 
           if (state.sltpMode === 'pct') {
             const risk = state.slPct > 0 ? margin * state.leverage * state.slPct : 0;
@@ -3125,9 +3351,28 @@
             document.getElementById('est-reward').textContent = reward > 0 ? `+${formatJpy(reward)}` : '未设';
             document.getElementById('est-rr').textContent = (risk > 0 && reward > 0) ? `1 : ${(reward / risk).toFixed(1)}` : '-';
           } else {
-            document.getElementById('est-risk').textContent = '按开仓价';
-            document.getElementById('est-reward').textContent = '按开仓价';
-            document.getElementById('est-rr').textContent = '自定义';
+            const custom = parseCustomSlTp(sym);
+            if (custom.error) {
+              riskMsgEl.textContent = custom.error;
+              riskMsgEl.className = 'risk-msg is-err';
+              document.getElementById('est-risk').textContent = '-';
+              document.getElementById('est-reward').textContent = '-';
+              document.getElementById('est-rr').textContent = '-';
+            } else {
+              const risk = custom.sl !== null ? margin * state.leverage * custom.slDistPct : 0;
+              const reward = custom.tp !== null ? margin * state.leverage * custom.tpDistPct : 0;
+              document.getElementById('est-risk').textContent = risk > 0 ? `-${formatJpy(risk)}` : '未设';
+              document.getElementById('est-reward').textContent = reward > 0 ? `+${formatJpy(reward)}` : '未设';
+              document.getElementById('est-rr').textContent = (risk > 0 && reward > 0) ? `1 : ${(reward / risk).toFixed(1)}` : '-';
+              if (custom.exceedsLiq) {
+                riskMsgEl.textContent = `强平警告：自定义止损距离 ${(custom.slDistPct * 100).toFixed(2)}% ≥ ${state.leverage}x 强平线 ${(liqDistPct * 100).toFixed(2)}%，将先于止损强平`;
+                riskMsgEl.className = 'risk-msg is-warn';
+              } else if (custom.dir !== null) {
+                const dirTxt = custom.dir === 1 ? '做多 Long' : '做空 Short';
+                riskMsgEl.textContent = `按${dirTxt} 估算 (@ ${formatPrice(sym, custom.entry)})`;
+                riskMsgEl.className = 'risk-msg is-info';
+              }
+            }
           }
         } else {
           const pnl = calcPositionPnl(pos);
@@ -3397,8 +3642,7 @@
         document.getElementById('inst-tabs').addEventListener('click', (e) => {
           const btn = e.target.closest('.inst-tab');
           if (!btn) return;
-          state.activeSymbol = btn.dataset.sym;
-          renderAll();
+          switchActiveSymbol(btn.dataset.sym);
         });
         document.getElementById('btn-ma').addEventListener('click', () => {
           state.showMa = !state.showMa;
@@ -3428,6 +3672,17 @@
           const btn = e.target.closest('.lev-btn');
           if (!btn || btn.disabled) return;
           state.leverage = Number(btn.dataset.lev);
+          if (state.sltpMode === 'pct') {
+            const safeSl = getSafeSlPct(state.slPct, state.leverage);
+            if (safeSl !== state.slPct) {
+              state.slPct = safeSl;
+              showToast(`${state.leverage}x 强平距离 ${(92 / state.leverage).toFixed(2)}%，止损已自动收紧至 ${(safeSl * 100).toFixed(1)}%`, 'warning');
+            }
+          }
+          renderOrderPanel();
+        });
+        document.getElementById('btn-sizing-mode').addEventListener('click', () => {
+          state.sizingMode = state.sizingMode === 'cash' ? 'risk' : 'cash';
           renderOrderPanel();
         });
         document.getElementById('alloc-pills').addEventListener('click', (e) => {
@@ -3436,10 +3691,18 @@
           state.allocPct = Number(btn.dataset.alloc);
           renderOrderPanel();
         });
+        document.getElementById('risk-pills').addEventListener('click', (e) => {
+          const btn = e.target.closest('.risk-btn');
+          if (!btn) return;
+          state.riskPct = Number(btn.dataset.risk);
+          renderOrderPanel();
+        });
         document.getElementById('btn-sltp-mode').addEventListener('click', () => {
           state.sltpMode = state.sltpMode === 'pct' ? 'custom' : 'pct';
           renderOrderPanel();
         });
+        document.getElementById('inp-custom-sl').addEventListener('input', () => renderOrderPanel());
+        document.getElementById('inp-custom-tp').addEventListener('input', () => renderOrderPanel());
         document.querySelectorAll('.sl-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             if (btn.disabled) return;
@@ -3478,7 +3741,7 @@
           if (!btn || btn.disabled) return;
           const sym = btn.dataset.sym;
           const act = btn.dataset.act;
-          if (act === 'focus') { state.activeSymbol = sym; renderAll(); }
+          if (act === 'focus') { switchActiveSymbol(sym); }
           else if (act === 'half') closePosition(sym, 0.5, '分批减仓50%');
           else if (act === 'close') closePosition(sym, 1.0, '手动平仓');
         });
