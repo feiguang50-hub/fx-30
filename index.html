@@ -3071,6 +3071,7 @@
         historyRev += 1;
         equityRev += 1;
         perfStatsCacheRev = -1;
+        invalidateThemeCache();
         lastEquityKey = '';
         lastAnalyticsKey = '';
         closeAllModals({ restoreFocus: false });
@@ -5168,12 +5169,18 @@
       // ============================================================
       // 7. Canvas Rendering (Candlestick + Label Collision Avoidance + Dynamic Equity)
       // ============================================================
+      let cachedTheme = null;
+      function invalidateThemeCache() {
+        cachedTheme = null;
+      }
+
       function readTheme() {
+        if (cachedTheme) return cachedTheme;
         const cs = getComputedStyle(document.documentElement);
         const get = (k, fb) => cs.getPropertyValue(k).trim() || fb;
         const success = get('--success', '#16a34a');
         const error = get('--error', '#dc2626');
-        return {
+        cachedTheme = {
           bg: get('--chart-bg', '#0c1018'),
           grid: get('--grid', '#171e29'),
           card: get('--card', '#11161f'),
@@ -5188,11 +5195,218 @@
           up: state.cnColors ? error : success,
           down: state.cnColors ? success : error
         };
+        return cachedTheme;
       }
 
       function pillPath(ctx, x, y, w, h, r) {
         ctx.beginPath();
         ctx.roundRect(x, y, w, h, r);
+      }
+
+      function prepareCanvas(canvasId, wrapId, sizeKey) {
+        const canvas = document.getElementById(canvasId);
+        const wrap = document.getElementById(wrapId);
+        if (!canvas || !wrap) return null;
+        const sizeCache = sizeKey ? canvasSizes[sizeKey] : null;
+        let w = sizeCache ? sizeCache.w : 0;
+        let h = sizeCache ? sizeCache.h : 0;
+        if (w <= 0 || h <= 0) {
+          const rect = wrap.getBoundingClientRect();
+          w = rect.width;
+          h = rect.height;
+          if (sizeCache && w > 0 && h > 0) {
+            sizeCache.w = w;
+            sizeCache.h = h;
+          }
+        }
+        if (w <= 0 || h <= 0) return null;
+
+        const dpr = window.devicePixelRatio || 1;
+        const pw = Math.round(w * dpr);
+        const ph = Math.round(h * dpr);
+        if (canvas.width !== pw || canvas.height !== ph) {
+          canvas.width = pw;
+          canvas.height = ph;
+        }
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const c = readTheme();
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        return { canvas, ctx, w, h, pw, ph, dpr, c };
+      }
+
+      function drawAxisPill(ctx, x, y, width, text, bgColor, textColor, textOffsetX = 5) {
+        ctx.save();
+        pillPath(ctx, x, y - 10, width, 20, 5);
+        ctx.fillStyle = bgColor;
+        ctx.fill();
+        ctx.fillStyle = textColor;
+        ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x + textOffsetX, y + 0.5);
+        ctx.restore();
+      }
+
+      const chartBaseCanvas = document.createElement('canvas');
+      const chartGeom = {
+        wrapW: 0,
+        wrapH: 0,
+        canvasLeft: 0,
+        canvasTop: 0,
+        dpr: 0,
+        valid: false,
+        rectDirty: true
+      };
+      const chartLayout = {
+        valid: false,
+        w: 0,
+        h: 0,
+        dpr: 1,
+        padL: 0,
+        padR: 0,
+        padT: 0,
+        plotH: 0,
+        priceH: 0,
+        slotW: 0,
+        minP: 0,
+        maxP: 0,
+        totalSpan: 1,
+        visible: [],
+        decimals: 2
+      };
+      let chartCanvasEl = null;
+      let chartWrapEl = null;
+      let pendingCrosshair = null;
+      let crosshairRafId = null;
+      const ohlcCache = {
+        lastCandle: null,
+        lastDecimals: -1,
+        lastRawO: NaN,
+        lastRawH: NaN,
+        lastRawL: NaN,
+        lastRawC: NaN,
+        lastCol: ''
+      };
+
+      function getChartElements() {
+        if (!chartCanvasEl) chartCanvasEl = document.getElementById('kline-canvas');
+        if (!chartWrapEl) chartWrapEl = document.getElementById('chart-wrap');
+        return { canvas: chartCanvasEl, wrap: chartWrapEl };
+      }
+
+      function refreshChartGeom() {
+        const { canvas, wrap } = getChartElements();
+        if (!canvas || !wrap) {
+          chartGeom.valid = false;
+          return chartGeom;
+        }
+        const wrapRect = wrap.getBoundingClientRect();
+        const canvasRect = canvas.getBoundingClientRect();
+        chartGeom.wrapW = wrapRect.width;
+        chartGeom.wrapH = wrapRect.height;
+        chartGeom.canvasLeft = canvasRect.left;
+        chartGeom.canvasTop = canvasRect.top;
+        chartGeom.dpr = window.devicePixelRatio || 1;
+        chartGeom.valid = chartGeom.wrapW > 0 && chartGeom.wrapH > 0;
+        chartGeom.rectDirty = false;
+        if (chartGeom.valid) {
+          canvasSizes.chart.w = chartGeom.wrapW;
+          canvasSizes.chart.h = chartGeom.wrapH;
+        }
+        return chartGeom;
+      }
+
+      function updateOhlcDisplay(displayCandle, decimals) {
+        if (!displayCandle) return;
+        if (
+          displayCandle === ohlcCache.lastCandle &&
+          decimals === ohlcCache.lastDecimals &&
+          displayCandle.open === ohlcCache.lastRawO &&
+          displayCandle.high === ohlcCache.lastRawH &&
+          displayCandle.low === ohlcCache.lastRawL &&
+          displayCandle.close === ohlcCache.lastRawC
+        ) {
+          return;
+        }
+        ohlcCache.lastCandle = displayCandle;
+        ohlcCache.lastDecimals = decimals;
+        ohlcCache.lastRawO = displayCandle.open;
+        ohlcCache.lastRawH = displayCandle.high;
+        ohlcCache.lastRawL = displayCandle.low;
+        ohlcCache.lastRawC = displayCandle.close;
+
+        ohlcEls.o.textContent = displayCandle.open.toFixed(decimals);
+        ohlcEls.h.textContent = displayCandle.high.toFixed(decimals);
+        ohlcEls.l.textContent = displayCandle.low.toFixed(decimals);
+        ohlcEls.c.textContent = displayCandle.close.toFixed(decimals);
+        const col = displayCandle.close >= displayCandle.open ? 'var(--up)' : 'var(--down)';
+        if (col !== ohlcCache.lastCol) {
+          ohlcEls.c.style.color = col;
+          ohlcCache.lastCol = col;
+        }
+      }
+
+      function drawKlineOverlay() {
+        if (!chartLayout.valid) return;
+        const { canvas } = getChartElements();
+        if (!canvas) return;
+
+        if (pendingCrosshair) {
+          state.crosshair = pendingCrosshair;
+          pendingCrosshair = null;
+        }
+
+        const ctx = canvas.getContext('2d');
+        const c = readTheme();
+        const {
+          w, dpr, padL, padR, padT, plotH, priceH, slotW,
+          maxP, totalSpan, visible, decimals
+        } = chartLayout;
+
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(chartBaseCanvas, 0, 0);
+        ctx.scale(dpr, dpr);
+
+        let displayCandle = visible[visible.length - 1];
+        if (state.crosshair) {
+          const { x, y } = state.crosshair;
+          if (x >= padL && x <= w - padR && y >= padT && y <= padT + priceH) {
+            ctx.save();
+            ctx.strokeStyle = c.muted;
+            ctx.globalAlpha = 0.7;
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(x, padT);
+            ctx.lineTo(x, padT + plotH);
+            ctx.moveTo(padL, y);
+            ctx.lineTo(w - padR, y);
+            ctx.stroke();
+            ctx.restore();
+
+            const idx = Math.max(0, Math.min(visible.length - 1, Math.floor((x - padL) / slotW)));
+            displayCandle = visible[idx];
+            const hoverP = maxP - ((y - padT) / priceH) * totalSpan;
+            drawAxisPill(ctx, w - padR + 3, y, padR - 6, hoverP.toFixed(decimals), c.fg, c.bg, 5);
+
+            ctx.save();
+            ctx.globalAlpha = 0.06;
+            ctx.fillStyle = c.fg;
+            ctx.fillRect(padL + idx * slotW, padT, slotW, plotH);
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+        updateOhlcDisplay(displayCandle, decimals);
       }
 
       let equityTableSignature = '';
@@ -5301,8 +5515,7 @@
       }
 
       function drawKlineChart() {
-        const canvas = document.getElementById('kline-canvas');
-        const wrap = document.getElementById('chart-wrap');
+        const { canvas, wrap } = getChartElements();
         if (!canvas || !wrap) return;
         const sym = state.activeSymbol;
         const inst = INSTRUMENTS[sym];
@@ -5311,43 +5524,42 @@
         if (!visible.length) return;
 
         if (state.klineTableView) {
+          chartLayout.valid = false;
           renderKlineTable(sym, inst, visible);
-          const latest = visible[visible.length - 1];
-          const ohlcCol = latest.close >= latest.open ? 'var(--up)' : 'var(--down)';
-          ohlcEls.o.textContent = latest.open.toFixed(inst.decimals);
-          ohlcEls.h.textContent = latest.high.toFixed(inst.decimals);
-          ohlcEls.l.textContent = latest.low.toFixed(inst.decimals);
-          ohlcEls.c.textContent = latest.close.toFixed(inst.decimals);
-          ohlcEls.c.style.color = ohlcCol;
+          updateOhlcDisplay(visible[visible.length - 1], inst.decimals);
           return;
         }
 
-        let w = canvasSizes.chart.w;
-        let h = canvasSizes.chart.h;
-        if (w <= 0 || h <= 0) {
-          const rect = wrap.getBoundingClientRect();
-          w = rect.width;
-          h = rect.height;
-          if (w > 0 && h > 0) {
-            canvasSizes.chart.w = w;
-            canvasSizes.chart.h = h;
-          }
+        const curDpr = window.devicePixelRatio || 1;
+        if (!chartGeom.valid || chartGeom.dpr !== curDpr) {
+          refreshChartGeom();
         }
-        if (w <= 0 || h <= 0) return;
-
-        const dpr = window.devicePixelRatio || 1;
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
+        const w = chartGeom.wrapW;
+        const h = chartGeom.wrapH;
+        if (!chartGeom.valid || w <= 0 || h <= 0) {
+          chartLayout.valid = false;
+          return;
         }
 
-        const ctx = canvas.getContext('2d');
-        ctx.save();
-        ctx.scale(dpr, dpr);
+        const dpr = chartGeom.dpr;
+        const targetW = Math.round(w * dpr);
+        const targetH = Math.round(h * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        if (chartBaseCanvas.width !== targetW || chartBaseCanvas.height !== targetH) {
+          chartBaseCanvas.width = targetW;
+          chartBaseCanvas.height = targetH;
+        }
 
+        const ctx = chartBaseCanvas.getContext('2d');
         const c = readTheme();
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = c.bg;
-        ctx.fillRect(0, 0, w, h);
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.scale(dpr, dpr);
 
         const offset = m.candles.length - visible.length;
         const padL = 8;
@@ -5397,7 +5609,6 @@
         maxP += span * 0.08;
         const totalSpan = maxP - minP;
         const toY = (p) => padT + ((maxP - p) / totalSpan) * priceH;
-        const toPrice = (y) => maxP - ((y - padT) / priceH) * totalSpan;
 
         // Watermark
         ctx.save();
@@ -5678,63 +5889,7 @@
         const yBid = Math.round(toY(q.bid)) + 0.5;
         if (yBid >= padT - 6 && yBid <= padT + priceH + 6) {
           drawHorizLine(yBid, c.down, false);
-          ctx.save();
-          pillPath(ctx, w - padR + 3, yBid - 10, padR - 6, 20, 5);
-          ctx.fillStyle = c.down;
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(q.bid.toFixed(inst.decimals), w - padR + 8, yBid + 0.5);
-          ctx.restore();
-        }
-
-        // Crosshair
-        let displayCandle = visible[visible.length - 1];
-        if (state.crosshair) {
-          const { x, y } = state.crosshair;
-          if (x >= padL && x <= w - padR && y >= padT && y <= padT + priceH) {
-            ctx.save();
-            ctx.strokeStyle = c.muted;
-            ctx.globalAlpha = 0.7;
-            ctx.lineWidth = 1;
-            ctx.setLineDash([3, 3]);
-            ctx.beginPath();
-            ctx.moveTo(x, padT);
-            ctx.lineTo(x, padT + plotH);
-            ctx.moveTo(padL, y);
-            ctx.lineTo(w - padR, y);
-            ctx.stroke();
-            ctx.restore();
-
-            const idx = Math.max(0, Math.min(visible.length - 1, Math.floor((x - padL) / slotW)));
-            displayCandle = visible[idx];
-            const hoverP = toPrice(y);
-            pillPath(ctx, w - padR + 3, y - 10, padR - 6, 20, 5);
-            ctx.fillStyle = c.fg;
-            ctx.fill();
-            ctx.fillStyle = c.bg;
-            ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(hoverP.toFixed(inst.decimals), w - padR + 8, y + 0.5);
-
-            ctx.save();
-            ctx.globalAlpha = 0.06;
-            ctx.fillStyle = c.fg;
-            ctx.fillRect(padL + idx * slotW, padT, slotW, plotH);
-            ctx.restore();
-          }
-        }
-
-        if (displayCandle) {
-          const ohlcCol = displayCandle.close >= displayCandle.open ? 'var(--up)' : 'var(--down)';
-          ohlcEls.o.textContent = displayCandle.open.toFixed(inst.decimals);
-          ohlcEls.h.textContent = displayCandle.high.toFixed(inst.decimals);
-          ohlcEls.l.textContent = displayCandle.low.toFixed(inst.decimals);
-          ohlcEls.c.textContent = displayCandle.close.toFixed(inst.decimals);
-          ohlcEls.c.style.color = ohlcCol;
+          drawAxisPill(ctx, w - padR + 3, yBid, padR - 6, q.bid.toFixed(inst.decimals), c.down, '#ffffff', 5);
         }
 
         const latestCandle = visible[visible.length - 1];
@@ -5748,17 +5903,35 @@
         );
 
         ctx.restore();
+
+        chartLayout.valid = true;
+        chartLayout.w = w;
+        chartLayout.h = h;
+        chartLayout.dpr = dpr;
+        chartLayout.padL = padL;
+        chartLayout.padR = padR;
+        chartLayout.padT = padT;
+        chartLayout.plotH = plotH;
+        chartLayout.priceH = priceH;
+        chartLayout.slotW = slotW;
+        chartLayout.minP = minP;
+        chartLayout.maxP = maxP;
+        chartLayout.totalSpan = totalSpan;
+        chartLayout.visible = visible;
+        chartLayout.decimals = inst.decimals;
+
+        drawKlineOverlay();
       }
 
       function drawEquityCurve(force = false) {
-        const canvas = document.getElementById('equity-canvas');
-        const wrap = document.getElementById('equity-wrap');
-        if (!canvas || !wrap || state.bottomTab !== 'analytics') return;
+        if (state.bottomTab !== 'analytics') return;
         if (state.equityTableView) {
           renderEquityTable();
           return;
         }
 
+        const wrap = document.getElementById('equity-wrap');
+        if (!wrap) return;
         let w = canvasSizes.equity.w;
         let h = canvasSizes.equity.h;
         if (w <= 0 || h <= 0) {
@@ -5778,20 +5951,11 @@
         const theme = document.documentElement.getAttribute('data-theme') || 'dark';
         const key = `${equityRev}|${theme}|${state.cnColors ? 1 : 0}|${pw}x${ph}|${state.bottomTab}`;
         if (!force && lastEquityKey === key) return;
+
+        const prepared = prepareCanvas('equity-canvas', 'equity-wrap', 'equity');
+        if (!prepared) return;
         lastEquityKey = key;
-
-        if (canvas.width !== pw || canvas.height !== ph) {
-          canvas.width = pw;
-          canvas.height = ph;
-        }
-
-        const ctx = canvas.getContext('2d');
-        ctx.save();
-        ctx.scale(dpr, dpr);
-
-        const c = readTheme();
-        ctx.fillStyle = c.bg;
-        ctx.fillRect(0, 0, w, h);
+        const { canvas, ctx, c } = prepared;
 
         const pts = state.equityCurve.map(p => p.equity);
         if (pts.length < 2) {
@@ -5887,14 +6051,8 @@
         ctx.beginPath();
         ctx.arc(xs[xs.length - 1], ey, 3.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
         const pillW = Math.ceil(labelTextW) + 14;
-        pillPath(ctx, w - padR + 4, ey - 10, pillW, 20, 5);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(label, w - padR + 11, ey + 0.5);
+        drawAxisPill(ctx, w - padR + 4, ey, pillW, label, curveCol, '#ffffff', 7);
 
         const deltaE = lastE - INITIAL_CASH;
         canvas.setAttribute(
@@ -7212,6 +7370,7 @@
         });
         document.getElementById('btn-color-conv').addEventListener('click', () => {
           state.cnColors = !state.cnColors;
+          invalidateThemeCache();
           lastEquityKey = '';
           savePreferences();
           saveRunSnapshot(true);
@@ -7358,6 +7517,7 @@
           const cur = document.documentElement.getAttribute('data-theme');
           const next = cur === 'light' ? 'dark' : 'light';
           document.documentElement.setAttribute('data-theme', next);
+          invalidateThemeCache();
           syncPressedGroup(themeBtn, next === 'light');
           try { localStorage.setItem('fx_minimal_sim_v2_theme', next); } catch (_) {}
           drawKlineChart();
@@ -7402,17 +7562,41 @@
         bindChartViewToggle('kline', 'btn-kline-table');
         bindChartViewToggle('equity', 'btn-equity-table');
 
-        // Crosshair
+        // Crosshair (rAF-coalesced overlay updates with cached geometry)
         const canvas = document.getElementById('kline-canvas');
-        const setCross = (cx, cy) => {
-          const r = canvas.getBoundingClientRect();
-          state.crosshair = { x: cx - r.left, y: cy - r.top };
-          drawKlineChart();
+        const scheduleCrosshair = (cx, cy) => {
+          if (!chartGeom.valid || chartGeom.rectDirty) refreshChartGeom();
+          pendingCrosshair = { x: cx - chartGeom.canvasLeft, y: cy - chartGeom.canvasTop };
+          if (crosshairRafId === null) {
+            crosshairRafId = requestAnimationFrame(() => {
+              crosshairRafId = null;
+              if (!pendingCrosshair) return;
+              state.crosshair = pendingCrosshair;
+              pendingCrosshair = null;
+              drawKlineOverlay();
+            });
+          }
         };
-        canvas.addEventListener('mousemove', (e) => setCross(e.clientX, e.clientY));
-        canvas.addEventListener('mouseleave', () => { state.crosshair = null; drawKlineChart(); });
-        canvas.addEventListener('touchmove', (e) => { if (e.touches.length) setCross(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-        canvas.addEventListener('touchend', () => { state.crosshair = null; drawKlineChart(); });
+        const clearCrosshair = () => {
+          if (crosshairRafId !== null) {
+            cancelAnimationFrame(crosshairRafId);
+            crosshairRafId = null;
+          }
+          pendingCrosshair = null;
+          if (state.crosshair !== null) {
+            state.crosshair = null;
+            drawKlineOverlay();
+          }
+        };
+        canvas.addEventListener('pointerenter', () => { refreshChartGeom(); });
+        canvas.addEventListener('touchstart', () => { refreshChartGeom(); }, { passive: true });
+        canvas.addEventListener('mousemove', (e) => scheduleCrosshair(e.clientX, e.clientY));
+        canvas.addEventListener('mouseleave', clearCrosshair);
+        canvas.addEventListener('touchmove', (e) => { if (e.touches.length) scheduleCrosshair(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+        canvas.addEventListener('touchend', clearCrosshair);
+        canvas.addEventListener('touchcancel', clearCrosshair);
+        window.addEventListener('scroll', () => { chartGeom.rectDirty = true; }, { passive: true });
+        window.addEventListener('resize', () => { chartGeom.rectDirty = true; }, { passive: true });
 
         // Order Ticket Controls
         document.getElementById('order-type-pills').addEventListener('click', (e) => {
@@ -7730,6 +7914,7 @@
             if (entry.target === chartWrap) {
               canvasSizes.chart.w = width;
               canvasSizes.chart.h = height;
+              chartGeom.rectDirty = true;
               redrawChart = true;
             } else if (entry.target === equityWrap) {
               canvasSizes.equity.w = width;
@@ -7737,7 +7922,10 @@
               redrawEquity = true;
             }
           }
-          if (redrawChart) drawKlineChart();
+          if (redrawChart) {
+            refreshChartGeom();
+            drawKlineChart();
+          }
           if (redrawEquity) drawEquityCurve(true);
         });
         if (chartWrap) ro.observe(chartWrap);
