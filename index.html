@@ -1274,12 +1274,17 @@
       // ============================================================
       // 2. State
       // ============================================================
+      const RECORD_SAVE_DELAY_MS = 3000;
+      let recordDirty = false;
+      let recordSaveTimer = null;
+
       function loadRecord() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const p = JSON.parse(raw);
-            return { bestEquity: Number(p.bestEquity) || INITIAL_CASH };
+            const bestEquity = Number(p.bestEquity);
+            return { bestEquity: Number.isFinite(bestEquity) && bestEquity > 0 ? Math.round(bestEquity) : INITIAL_CASH };
           }
         } catch (_) {}
         return { bestEquity: INITIAL_CASH };
@@ -1289,6 +1294,25 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state.record));
         } catch (_) {}
+      }
+
+      function scheduleSaveRecord() {
+        recordDirty = true;
+        if (recordSaveTimer !== null) return;
+        recordSaveTimer = setTimeout(() => {
+          recordSaveTimer = null;
+          flushRecord();
+        }, RECORD_SAVE_DELAY_MS);
+      }
+
+      function flushRecord() {
+        if (recordSaveTimer !== null) {
+          clearTimeout(recordSaveTimer);
+          recordSaveTimer = null;
+        }
+        if (!recordDirty) return;
+        recordDirty = false;
+        saveRecord();
       }
 
       const state = {
@@ -1434,9 +1458,10 @@
         if (equity > state.peakEquity) state.peakEquity = equity;
         const curDdPct = state.peakEquity > 0 ? Math.max(0, ((state.peakEquity - equity) / state.peakEquity) * 100) : 0;
         if (curDdPct > state.maxDrawdownPct) state.maxDrawdownPct = curDdPct;
-        if (equity > state.record.bestEquity) {
-          state.record.bestEquity = Math.round(equity);
-          saveRecord();
+        const roundedEquity = Math.round(equity);
+        if (roundedEquity > state.record.bestEquity) {
+          state.record.bestEquity = roundedEquity;
+          scheduleSaveRecord();
         }
         return { usedMargin, floatingPnl, equity, curDdPct };
       }
@@ -1994,6 +2019,7 @@
         });
 
         const metrics = getAccountMetrics();
+        flushRecord();
         recordEquityPoint(metrics.equity);
 
         const rebateNote = spreadRebate > 0 ? `（含退还点差 +${formatJpy(spreadRebate)}）` : '';
@@ -2199,7 +2225,9 @@
           if (state.modalOpen) return;
         }
 
-        recordEquityPoint(getAccountMetrics().equity);
+        const metrics = getAccountMetrics();
+        flushRecord();
+        recordEquityPoint(metrics.equity);
 
         // Check Day 30 final end
         if (state.mode === 'challenge' && state.day >= MAX_DAYS) {
@@ -2279,7 +2307,7 @@
         document.getElementById('modal-checkpoint').classList.remove('hidden');
       }
 
-      function computePerfStats() {
+      function computePerfStats(metrics) {
         const total = state.history.length;
         const wins = state.history.filter(h => h.pnl > 0);
         const losses = state.history.filter(h => h.pnl <= 0);
@@ -2288,9 +2316,9 @@
         const grossLoss = Math.abs(losses.reduce((s, h) => s + h.pnl, 0));
         const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? Infinity : null);
         const expectancy = total ? state.history.reduce((s, h) => s + h.pnl, 0) / total : 0;
-        const metrics = getAccountMetrics();
-        const totalRetPct = ((metrics.equity - INITIAL_CASH) / INITIAL_CASH) * 100;
-        return { total, winRate, profitFactor, expectancy, totalRetPct, equity: metrics.equity };
+        const m = metrics || getAccountMetrics();
+        const totalRetPct = ((m.equity - INITIAL_CASH) / INITIAL_CASH) * 100;
+        return { total, winRate, profitFactor, expectancy, totalRetPct, equity: m.equity };
       }
 
       function buildDiagnosis(stats) {
@@ -2363,6 +2391,7 @@
       function openReportModal(isBankrupt, cp30Res = null, cp30 = null) {
         state.modalOpen = true;
         const stats = computePerfStats();
+        flushRecord();
         state.lastReportSummary = buildShareSummary(stats, isBankrupt);
         document.getElementById('rep-tag').textContent = isBankrupt ? '账户净值不足 · 强制结束' : `30日挑战结算 · ${MANDATES[state.mandate].name}`;
         document.getElementById('rep-title').textContent = isBankrupt ? '账户归零复盘报告' : '30日交易复盘报告';
@@ -2972,7 +3001,7 @@
         renderInstTabs();
         renderChartHeader();
         renderOrderPanel();
-        renderBottomPanel();
+        renderBottomPanel(metrics);
         drawKlineChart();
         drawEquityCurve();
       }
@@ -3248,7 +3277,7 @@
         }
       }
 
-      function renderBottomPanel() {
+      function renderBottomPanel(metrics) {
         const openSyms = Object.keys(state.positions);
         document.getElementById('cnt-pos').textContent = openSyms.length;
         document.getElementById('cnt-hist').textContent = state.history.length;
@@ -3264,7 +3293,7 @@
 
         if (state.bottomTab === 'positions') renderPositionsList(openSyms);
         else if (state.bottomTab === 'history') renderHistoryList();
-        else renderAnalytics();
+        else renderAnalytics(metrics);
       }
 
       function renderPositionsList(openSyms) {
@@ -3354,8 +3383,8 @@
         }).join('');
       }
 
-      function renderAnalytics() {
-        const s = computePerfStats();
+      function renderAnalytics(metrics) {
+        const s = computePerfStats(metrics);
         const retEl = document.getElementById('an-ret');
         retEl.textContent = `${s.totalRetPct >= 0 ? '+' : ''}${s.totalRetPct.toFixed(1)}%`;
         retEl.style.color = s.totalRetPct >= 0 ? 'var(--up)' : 'var(--down)';
@@ -3597,6 +3626,12 @@
           } else if (e.key === 'c' || e.key === 'C') {
             if (state.positions[state.activeSymbol]) closePosition(state.activeSymbol, 1.0, '手动平仓');
           }
+        });
+
+        // Lifecycle persistence flushes
+        window.addEventListener('pagehide', flushRecord);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') flushRecord();
         });
 
         // Resize sync
