@@ -1905,6 +1905,34 @@
         renderAll();
       }
 
+      function recordTradeHistory(sym, pos, { margin, exitPrice, pnl, rMult, reason }) {
+        state.history.unshift({
+          day: state.day,
+          symbol: sym,
+          dir: pos.dir,
+          leverage: pos.leverage,
+          margin,
+          entryPrice: pos.entryPrice,
+          exitPrice,
+          pnl,
+          rMult,
+          reason
+        });
+      }
+
+      function recordEquityPoint(equity, cap = 120) {
+        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(equity) });
+        if (cap !== null && state.equityCurve.length > cap) state.equityCurve.shift();
+      }
+
+      function checkBankruptcy(equity) {
+        if (equity < 1000 && Object.keys(state.positions).length === 0) {
+          openReportModal(true);
+          return true;
+        }
+        return false;
+      }
+
       function closePosition(sym, fraction = 1.0, reason = '手动平仓') {
         const pos = state.positions[sym];
         if (!pos) return;
@@ -1957,13 +1985,8 @@
           adjustComposure(penalty + discBonus);
         }
 
-        state.history.unshift({
-          day: state.day,
-          symbol: sym,
-          dir: pos.dir,
-          leverage: pos.leverage,
+        recordTradeHistory(sym, pos, {
           margin: closeMargin,
-          entryPrice: pos.entryPrice,
           exitPrice,
           pnl: realizedPnl,
           rMult,
@@ -1971,15 +1994,12 @@
         });
 
         const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
-        if (state.equityCurve.length > 120) state.equityCurve.shift();
+        recordEquityPoint(metrics.equity);
 
         const rebateNote = spreadRebate > 0 ? `（含退还点差 +${formatJpy(spreadRebate)}）` : '';
         showToast(`${reason}：${sym} ${formatJpy(realizedPnl, true)}${rebateNote}`, realizedPnl >= 0 ? 'success' : 'warning');
 
-        if (metrics.equity < 1000 && Object.keys(state.positions).length === 0) {
-          openReportModal(true);
-        }
+        checkBankruptcy(metrics.equity);
         renderAll();
       }
 
@@ -1994,13 +2014,8 @@
         state.lossStreak += 1;
         adjustComposure(-30);
 
-        state.history.unshift({
-          day: state.day,
-          symbol: sym,
-          dir: pos.dir,
-          leverage: pos.leverage,
+        recordTradeHistory(sym, pos, {
           margin: lostMargin,
-          entryPrice: pos.entryPrice,
           exitPrice,
           pnl: -lostMargin,
           rMult: pos.initialRiskJpy > 0 ? -lostMargin / pos.initialRiskJpy : null,
@@ -2008,12 +2023,10 @@
         });
 
         const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
+        recordEquityPoint(metrics.equity, null);
         showToast(`${sym} 触发强平，损失保证金 ${formatJpy(lostMargin)}，专注度 -30`, 'error');
 
-        if (metrics.equity < 1000 && Object.keys(state.positions).length === 0) {
-          openReportModal(true);
-        }
+        checkBankruptcy(metrics.equity);
       }
 
       function moveToBreakeven(sym) {
@@ -2186,9 +2199,7 @@
           if (state.modalOpen) return;
         }
 
-        const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
-        if (state.equityCurve.length > 120) state.equityCurve.shift();
+        recordEquityPoint(getAccountMetrics().equity);
 
         // Check Day 30 final end
         if (state.mode === 'challenge' && state.day >= MAX_DAYS) {
@@ -2211,10 +2222,7 @@
           const cp = CHECKPOINTS.find(c => c.day === state.day && c.day < MAX_DAYS);
           if (cp) {
             const res = evaluateCheckpoint(cp);
-            if (res.postEquity < 1000 && Object.keys(state.positions).length === 0) {
-              openReportModal(true);
-              return;
-            }
+            if (checkBankruptcy(res.postEquity)) return;
             openCheckpointModal(cp, res);
             return;
           }
