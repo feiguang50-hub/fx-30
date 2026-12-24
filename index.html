@@ -34,20 +34,23 @@
       --track: #1a212d;
       --border: #222a37;
       --border-strong: #323c4d;
+      --control-border: #606c80;
       --card-border: #1a212c;
       --foreground: #e7eaf0;
-      --muted-foreground: #8790a2;
-      --subtle-foreground: #5d6678;
-      --primary: #4f8cff;
+      --muted-foreground: #9ba4b8;
+      --subtle-foreground: #8893a7;
+      --primary: #2563eb;
       --primary-text: #8fb5ff;
       --primary-foreground: #ffffff;
       --secondary: #1b2230;
       --secondary-foreground: #e7eaf0;
-      --success: #16c784;
-      --error: #f0434f;
-      --warning: #f5a524;
+      --success: #2bd997;
+      --success-fill: #047857;
+      --error: #ff6b74;
+      --error-fill: #c41e2a;
+      --warning: #f5b038;
       --chart-1: #38bdf8;
-      --chart-2: #f5a524;
+      --chart-2: #f5b038;
       --chart-bg: #0c1018;
       --grid: #171e29;
       --overlay: rgba(4, 6, 10, 0.66);
@@ -66,20 +69,23 @@
       --track: #e8ecf2;
       --border: #e1e6ee;
       --border-strong: #cbd3df;
+      --control-border: #737f94;
       --card-border: #edf0f5;
       --foreground: #0f1729;
-      --muted-foreground: #64708a;
-      --subtle-foreground: #98a2b5;
-      --primary: #2563eb;
-      --primary-text: #1d4fd8;
+      --muted-foreground: #4a556a;
+      --subtle-foreground: #59647a;
+      --primary: #1d4ed8;
+      --primary-text: #1d4ed8;
       --primary-foreground: #ffffff;
       --secondary: #eef2f7;
       --secondary-foreground: #0f1729;
-      --success: #0ea371;
-      --error: #e5484d;
-      --warning: #d97706;
-      --chart-1: #0284c7;
-      --chart-2: #d97706;
+      --success: #047857;
+      --success-fill: #047857;
+      --error: #b91c1c;
+      --error-fill: #b91c1c;
+      --warning: #92400e;
+      --chart-1: #0369a1;
+      --chart-2: #92400e;
       --chart-bg: #ffffff;
       --grid: #eef1f6;
       --overlay: rgba(15, 23, 41, 0.38);
@@ -114,6 +120,8 @@
     #app {
       --up: var(--success);
       --down: var(--error);
+      --up-fill: var(--success-fill);
+      --down-fill: var(--error-fill);
       max-width: 1380px;
       margin: 0 auto;
       padding: 12px;
@@ -122,7 +130,12 @@
       gap: 12px;
       min-width: 0;
     }
-    #app.cn-colors { --up: var(--error); --down: var(--success); }
+    #app.cn-colors {
+      --up: var(--error);
+      --down: var(--success);
+      --up-fill: var(--error-fill);
+      --down-fill: var(--success-fill);
+    }
     @media (min-width: 640px) { #app { padding: 18px 20px 28px; gap: 14px; } }
 
     .hidden { display: none !important; }
@@ -197,20 +210,35 @@
       font-weight: 600;
       box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--primary) 80%, transparent);
     }
-    .btn-primary:hover:not(:disabled) { background-color: var(--primary); border-color: var(--primary); filter: brightness(1.1); }
-    .btn-secondary { background-color: var(--secondary); color: var(--secondary-foreground); border-color: var(--border); }
+    .btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--primary) 88%, #000000);
+      border-color: color-mix(in srgb, var(--primary) 88%, #000000);
+    }
+    .btn-secondary { background-color: var(--secondary); color: var(--secondary-foreground); border-color: var(--control-border); }
+    .btn-secondary:hover:not(:disabled) { border-color: color-mix(in srgb, var(--control-border) 75%, var(--foreground)); }
     .btn-ghost { background-color: transparent; border-color: transparent; color: var(--muted-foreground); }
     .btn-ghost:hover:not(:disabled) { color: var(--foreground); background-color: var(--hover); border-color: transparent; }
     .btn-up, .btn-down { color: #ffffff; font-weight: 600; border-color: transparent; }
     .btn-up {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--up) 88%, #ffffff) 0%, var(--up) 100%);
-      box-shadow: 0 8px 20px -10px var(--up);
+      background-color: var(--up-fill);
+      background-image: linear-gradient(180deg, var(--up-fill) 0%, color-mix(in srgb, var(--up-fill) 86%, #000000) 100%);
+      box-shadow: 0 8px 20px -10px var(--up-fill);
     }
     .btn-down {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--down) 88%, #ffffff) 0%, var(--down) 100%);
-      box-shadow: 0 8px 20px -10px var(--down);
+      background-color: var(--down-fill);
+      background-image: linear-gradient(180deg, var(--down-fill) 0%, color-mix(in srgb, var(--down-fill) 86%, #000000) 100%);
+      box-shadow: 0 8px 20px -10px var(--down-fill);
     }
-    .btn-up:hover:not(:disabled), .btn-down:hover:not(:disabled) { filter: brightness(1.08); border-color: transparent; }
+    .btn-up:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--up-fill) 88%, #000000);
+      background-image: linear-gradient(180deg, color-mix(in srgb, var(--up-fill) 88%, #000000) 0%, color-mix(in srgb, var(--up-fill) 76%, #000000) 100%);
+      border-color: transparent;
+    }
+    .btn-down:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--down-fill) 88%, #000000);
+      background-image: linear-gradient(180deg, color-mix(in srgb, var(--down-fill) 88%, #000000) 0%, color-mix(in srgb, var(--down-fill) 76%, #000000) 100%);
+      border-color: transparent;
+    }
     .btn-lg { padding: 11px 14px; font-size: 13.5px; border-radius: 10px; }
     .icon-btn { padding: 7px; }
 
@@ -268,7 +296,7 @@
     .input, .select {
       font: inherit; font-size: 12.5px;
       border-radius: 8px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       background-color: var(--content);
       color: var(--foreground);
       outline: none;
@@ -289,7 +317,7 @@
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238790a2' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
       background-repeat: no-repeat; background-position: right 10px center;
     }
-    .select:hover { border-color: var(--border-strong); }
+    .select:hover { border-color: color-mix(in srgb, var(--control-border) 75%, var(--foreground)); }
     .field-label { font-size: 12px; color: var(--muted-foreground); }
 
     .tag {
@@ -595,11 +623,11 @@
     .mandate-opt {
       display: flex; flex-direction: column; gap: 4px;
       padding: 11px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--content);
+      border: 1px solid var(--control-border); background: var(--content);
       cursor: pointer; text-align: left;
       transition: border-color .15s ease, background-color .15s ease;
     }
-    .mandate-opt:hover { border-color: var(--border-strong); }
+    .mandate-opt:hover { border-color: color-mix(in srgb, var(--control-border) 75%, var(--foreground)); }
     .mandate-opt.is-selected {
       border-color: var(--primary);
       background: color-mix(in srgb, var(--primary) 12%, var(--content));
@@ -1406,9 +1434,9 @@
         el.textContent = msg;
         el.classList.remove('hidden');
         const styles = {
-          success: ['var(--success)', 'color-mix(in srgb, var(--success) 14%, var(--card))'],
-          error: ['var(--error)', 'color-mix(in srgb, var(--error) 14%, var(--card))'],
-          warning: ['var(--warning)', 'color-mix(in srgb, var(--warning) 14%, var(--card))'],
+          success: ['var(--success)', 'color-mix(in srgb, var(--success) 10%, var(--card))'],
+          error: ['var(--error)', 'color-mix(in srgb, var(--error) 10%, var(--card))'],
+          warning: ['var(--warning)', 'color-mix(in srgb, var(--warning) 10%, var(--card))'],
           info: ['var(--border-strong)', 'var(--card)']
         };
         const [bd, bg] = styles[tone] || styles.info;
