@@ -126,6 +126,10 @@
     @media (min-width: 640px) { #app { padding: 18px 20px 28px; gap: 14px; } }
 
     .hidden { display: none !important; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
     .mono {
       font-family: "JetBrains Mono", "Cascadia Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-variant-numeric: tabular-nums;
@@ -534,13 +538,15 @@
     .pnl-big { font-size: 25px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
 
     .toast-box {
-      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      position: fixed; top: 18px; left: 50%; right: auto; bottom: auto;
+      margin: 0; transform: translateX(-50%);
       z-index: 70; max-width: min(92vw, 460px);
       font-size: 13px; font-weight: 500;
       padding: 10px 16px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background-color: var(--card);
+      color: var(--foreground);
       box-shadow: var(--shadow-lg);
       pointer-events: none;
     }
@@ -572,17 +578,27 @@
     /* ============================================================
        Modals & Mandate Cards
        ============================================================ */
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 50;
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px;
+    dialog.modal-dialog {
+      width: min(560px, calc(100vw - 32px));
+      max-width: none;
+      max-height: calc(100dvh - 32px);
+      margin: auto;
+      padding: 0;
+      border: none;
+      border-radius: 16px;
+      background: transparent;
+      color: var(--foreground);
+      overflow: visible;
+    }
+    dialog.modal-dialog::backdrop {
       background-color: var(--overlay);
       backdrop-filter: blur(6px);
-      overflow-y: auto;
       animation: fade-in .2s ease;
     }
     .modal-panel {
       width: 100%; max-width: 560px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
       background-color: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -596,10 +612,12 @@
       display: flex; flex-direction: column; gap: 4px;
       padding: 11px 12px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--content);
+      color: var(--foreground);
       cursor: pointer; text-align: left;
       transition: border-color .15s ease, background-color .15s ease;
     }
     .mandate-opt:hover { border-color: var(--border-strong); }
+    .mandate-opt:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent); outline-offset: 2px; }
     .mandate-opt.is-selected {
       border-color: var(--primary);
       background: color-mix(in srgb, var(--primary) 12%, var(--content));
@@ -1023,13 +1041,13 @@
     </footer>
 
     <!-- Floating toast -->
-    <div id="toast" class="hidden toast-box" role="status" aria-live="polite"></div>
+    <div id="toast" class="hidden toast-box" popover="manual" role="status" aria-live="polite"></div>
 
     <!-- ==================== MODALS ==================== -->
 
     <!-- A. New Run / Mandate Selection Modal -->
-    <div id="modal-setup" class="hidden modal-backdrop">
-      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <dialog id="modal-setup" class="modal-dialog" aria-labelledby="setup-title">
+      <div class="modal-panel">
         <div class="divider-b">
           <div class="modal-eyebrow">新建模拟局</div>
           <h2 id="setup-title" class="text-lg bold" style="margin: 4px 0 0 0;">选择模式与交易流派</h2>
@@ -1072,11 +1090,11 @@
           <button id="btn-setup-start" type="button" class="btn btn-primary btn-lg">确认开局</button>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <!-- B. Overnight Decision Modal -->
-    <div id="modal-overnight" class="hidden modal-backdrop">
-      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <dialog id="modal-overnight" class="modal-dialog" aria-labelledby="ov-title">
+      <div class="modal-panel">
         <div class="divider-b">
           <div class="modal-eyebrow">日终持仓处理</div>
           <h2 id="ov-title" class="text-lg bold" style="margin: 4px 0 0 0;">第 1 日收盘</h2>
@@ -1090,11 +1108,11 @@
           <button id="btn-ov-hold" type="button" class="btn btn-primary btn-lg">保留持仓过夜</button>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <!-- C. 5-Day Checkpoint Summary Modal -->
-    <div id="modal-checkpoint" class="hidden modal-backdrop">
-      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="cp-title">
+    <dialog id="modal-checkpoint" class="modal-dialog" aria-labelledby="cp-title">
+      <div class="modal-panel">
         <div class="divider-b">
           <div id="cp-eyebrow" class="modal-eyebrow">5日阶段考核</div>
           <h2 id="cp-title" class="text-lg bold" style="margin: 4px 0 0 0;">第 5 日考核结果</h2>
@@ -1108,11 +1126,11 @@
         <div id="cp-note" class="subcard text-sm" style="line-height: 1.6;"></div>
         <button id="btn-cp-next" type="button" class="btn btn-primary btn-lg">进入第 6 日</button>
       </div>
-    </div>
+    </dialog>
 
     <!-- D. Challenge Completion / Zero Balance Review Modal -->
-    <div id="modal-report" class="hidden modal-backdrop">
-      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="rep-title">
+    <dialog id="modal-report" class="modal-dialog" aria-labelledby="rep-title">
+      <div class="modal-panel">
         <div class="divider-b">
           <div id="rep-tag" class="modal-eyebrow">周期结束复盘</div>
           <h2 id="rep-title" class="text-lg bold" style="margin: 4px 0 0 0;">30日交易复盘报告</h2>
@@ -1128,13 +1146,14 @@
         <div id="rep-eval" class="subcard text-sm" style="line-height: 1.7;"></div>
 
         <button id="btn-rep-copy" type="button" class="btn">复制战绩摘要</button>
+        <span id="rep-copy-status" class="sr-only" role="status" aria-live="polite"></span>
 
         <div class="grid-2" style="gap: 10px;">
           <button id="btn-rep-practice" type="button" class="btn btn-secondary btn-lg">转入自由练习</button>
           <button id="btn-rep-restart" type="button" class="btn btn-primary btn-lg">开始新一轮</button>
         </div>
       </div>
-    </div>
+    </dialog>
 
   </div>
 
@@ -1313,6 +1332,126 @@
       const midPrevBySym = {};
 
       // ============================================================
+      // 2b. Shared Native Dialog Controller
+      // ============================================================
+      const MODAL_CONFIG = {
+        'modal-setup': { dismissible: true },
+        'modal-overnight': { dismissible: false },
+        'modal-checkpoint': { dismissible: false },
+        'modal-report': { dismissible: false }
+      };
+      const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      const modalStack = [];
+
+      function syncModalOpenState() {
+        state.modalOpen = modalStack.length > 0;
+      }
+
+      function isElementFocusable(el) {
+        if (!(el instanceof HTMLElement)) return false;
+        if (el === document.body || el === document.documentElement) return false;
+        if (!el.isConnected || el.disabled) return false;
+        if (el.closest('.hidden') || el.closest('dialog:not([open])')) return false;
+        if (el.getClientRects().length === 0) return false;
+        const cs = getComputedStyle(el);
+        return cs.display !== 'none' && cs.visibility !== 'hidden';
+      }
+
+      function getFocusableElements(container) {
+        if (!container) return [];
+        return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(isElementFocusable);
+      }
+
+      function getFirstFocusable(container) {
+        return getFocusableElements(container)[0] || null;
+      }
+
+      function restoreFocusTarget(target) {
+        if (isElementFocusable(target)) {
+          target.focus();
+          return;
+        }
+        const fallbacks = [document.getElementById('btn-new-run'), document.getElementById('btn-pause')];
+        for (const fb of fallbacks) {
+          if (isElementFocusable(fb)) {
+            fb.focus();
+            return;
+          }
+        }
+      }
+
+      function openModal(id, options = {}) {
+        const dialog = document.getElementById(id);
+        if (!dialog) return;
+
+        const returnFocusTo = 'returnFocusTo' in options
+          ? options.returnFocusTo
+          : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+
+        const existingIdx = modalStack.findIndex(entry => entry.id === id);
+        if (existingIdx !== -1) {
+          modalStack.splice(existingIdx, 1);
+        }
+        modalStack.push({ id, returnFocusTo });
+        syncModalOpenState();
+
+        if (!dialog.open) {
+          dialog.showModal();
+        }
+
+        let initialEl = null;
+        if (options.initialFocus instanceof HTMLElement) {
+          if (isElementFocusable(options.initialFocus)) initialEl = options.initialFocus;
+        } else if (typeof options.initialFocus === 'string') {
+          const candidate = dialog.querySelector(options.initialFocus);
+          if (isElementFocusable(candidate)) initialEl = candidate;
+        }
+        if (!initialEl) {
+          initialEl = getFirstFocusable(dialog);
+        }
+        if (initialEl) {
+          initialEl.focus();
+        }
+      }
+
+      function closeModal(id, options = {}) {
+        const dialog = document.getElementById(id);
+        const idx = modalStack.findIndex(entry => entry.id === id);
+        const entry = idx !== -1 ? modalStack.splice(idx, 1)[0] : null;
+        syncModalOpenState();
+
+        if (dialog && dialog.open) {
+          dialog.close();
+        }
+
+        const returnTarget = 'returnFocusTo' in options
+          ? options.returnFocusTo
+          : (entry ? entry.returnFocusTo : null);
+
+        if (options.restoreFocus !== false && modalStack.length === 0) {
+          restoreFocusTarget(returnTarget);
+        }
+        return returnTarget;
+      }
+
+      function closeAllModals(options = {}) {
+        const openIds = [...new Set([
+          ...modalStack.map(entry => entry.id),
+          ...Object.keys(MODAL_CONFIG).filter(id => {
+            const el = document.getElementById(id);
+            return el && el.open;
+          })
+        ])];
+        let lastReturnTarget = null;
+        for (const id of openIds) {
+          lastReturnTarget = closeModal(id, { restoreFocus: false });
+        }
+        if (options.restoreFocus !== false && openIds.length > 0) {
+          restoreFocusTarget('returnFocusTo' in options ? options.returnFocusTo : lastReturnTarget);
+        }
+      }
+
+      // ============================================================
       // 3. Math, Spread & Composure Helpers
       // ============================================================
       function randn() {
@@ -1403,6 +1542,7 @@
 
       function showToast(msg, tone = 'info') {
         const el = document.getElementById('toast');
+        const supportsPopover = typeof el.showPopover === 'function' && typeof el.hidePopover === 'function';
         el.textContent = msg;
         el.classList.remove('hidden');
         const styles = {
@@ -1415,11 +1555,24 @@
         el.style.borderColor = tone === 'info' ? bd : `color-mix(in srgb, ${bd} 55%, transparent)`;
         el.style.color = tone === 'info' ? 'var(--foreground)' : bd;
         el.style.backgroundColor = bg;
+        if (supportsPopover) {
+          try {
+            if (el.matches(':popover-open')) el.hidePopover();
+            el.showPopover();
+          } catch (_) {}
+        }
         el.classList.remove('toast-anim');
         void el.offsetWidth;
         el.classList.add('toast-anim');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+        toastTimer = setTimeout(() => {
+          if (supportsPopover) {
+            try {
+              if (el.matches(':popover-open')) el.hidePopover();
+            } catch (_) {}
+          }
+          el.classList.add('hidden');
+        }, 3200);
       }
 
       // ============================================================
@@ -2056,7 +2209,6 @@
       function handleDayEnd() {
         const openSyms = Object.keys(state.positions);
         if (openSyms.length > 0) {
-          state.modalOpen = true;
           document.getElementById('ov-title').textContent = `第 ${state.day} 日收盘 · 持仓处理`;
           let totalSwap = 0;
           const lines = openSyms.map(sym => {
@@ -2068,7 +2220,7 @@
           });
           lines.push(`<div class="row-wrap bold" style="border-top: 1px solid var(--card-border); padding-top: 4px;"><span>合计预估隔夜成本${state.mandate === 'swing' ? ' (波段减半)' : ''}</span><span>-${formatJpy(totalSwap)}</span></div>`);
           document.getElementById('ov-summary').innerHTML = lines.join('');
-          document.getElementById('modal-overnight').classList.remove('hidden');
+          openModal('modal-overnight');
         } else {
           // Deliberate flat rest recovers composure
           const prevC = state.composure;
@@ -2180,7 +2332,6 @@
       }
 
       function openCheckpointModal(cp, res) {
-        state.modalOpen = true;
         document.getElementById('cp-eyebrow').textContent = `5日阶段考核 · 第 ${cp.day} 日`;
         document.getElementById('cp-title').textContent = res.passed ? `第 ${cp.day} 日考核达标` : `第 ${cp.day} 日考核未达标`;
         document.getElementById('cp-target').textContent = formatJpy(cp.target);
@@ -2209,7 +2360,7 @@
         }
 
         document.getElementById('btn-cp-next').textContent = `进入第 ${cp.day + 1} 日`;
-        document.getElementById('modal-checkpoint').classList.remove('hidden');
+        openModal('modal-checkpoint');
       }
 
       function computePerfStats() {
@@ -2269,21 +2420,42 @@
 
       function copySummaryText(text) {
         if (!text) return;
-        const onSuccess = () => showToast('已复制战绩摘要到剪贴板', 'success');
+        const announceReportStatus = (msg) => {
+          const statusEl = document.getElementById('rep-copy-status');
+          if (statusEl) {
+            statusEl.textContent = '';
+            void statusEl.offsetWidth;
+            statusEl.textContent = msg;
+          }
+        };
+        const onSuccess = () => {
+          const msg = '已复制战绩摘要到剪贴板';
+          announceReportStatus(msg);
+          showToast(msg, 'success');
+        };
+        const onError = () => {
+          const msg = '复制失败，请检查浏览器剪贴板权限';
+          announceReportStatus(msg);
+          showToast(msg, 'error');
+        };
         const fallback = () => {
+          const prevActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
           try {
+            const container = document.querySelector('dialog[open]') || document.body;
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.setAttribute('readonly', '');
             ta.style.position = 'fixed';
             ta.style.opacity = '0';
-            document.body.appendChild(ta);
+            container.appendChild(ta);
             ta.select();
             document.execCommand('copy');
-            document.body.removeChild(ta);
+            container.removeChild(ta);
+            if (isElementFocusable(prevActive)) prevActive.focus();
             onSuccess();
           } catch (_) {
-            showToast('复制失败，请检查浏览器剪贴板权限', 'error');
+            if (isElementFocusable(prevActive)) prevActive.focus();
+            onError();
           }
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2294,7 +2466,6 @@
       }
 
       function openReportModal(isBankrupt, cp30Res = null, cp30 = null) {
-        state.modalOpen = true;
         const stats = computePerfStats();
         state.lastReportSummary = buildShareSummary(stats, isBankrupt);
         document.getElementById('rep-tag').textContent = isBankrupt ? '账户净值不足 · 强制结束' : `30日挑战结算 · ${MANDATES[state.mandate].name}`;
@@ -2315,10 +2486,13 @@
         }
         document.getElementById('rep-eval').textContent = `${extra} ${buildDiagnosis(stats)}`.trim();
         document.getElementById('btn-rep-practice').classList.toggle('hidden', isBankrupt);
-        document.getElementById('modal-report').classList.remove('hidden');
+        const copyStatus = document.getElementById('rep-copy-status');
+        if (copyStatus) copyStatus.textContent = '';
+        openModal('modal-report');
       }
 
       function startNewRun(mode, mandate) {
+        const hadOpenModal = state.modalOpen || modalStack.length > 0;
         state.mode = mode;
         state.mandate = mandate;
         state.day = 1;
@@ -2338,14 +2512,14 @@
         state.history = [];
         state.equityCurve = [{ label: '初始', equity: INITIAL_CASH }];
         state.paused = false;
-        state.modalOpen = false;
         state.macroNotice = '';
-        document.getElementById('modal-setup').classList.add('hidden');
-        document.getElementById('modal-overnight').classList.add('hidden');
-        document.getElementById('modal-checkpoint').classList.add('hidden');
-        document.getElementById('modal-report').classList.add('hidden');
+        setupFromReport = false;
+        closeAllModals({ restoreFocus: false });
         initMarkets();
         renderAll();
+        if (hadOpenModal) {
+          restoreFocusTarget(document.getElementById('btn-new-run'));
+        }
         showToast(`已开启：${mode === 'challenge' ? '30日挑战' : '自由练习'} · ${MANDATES[mandate].name}`, 'info');
       }
 
@@ -3307,12 +3481,30 @@
       // ============================================================
       function openSetupModal(fromReport = false) {
         setupFromReport = fromReport;
-        state.modalOpen = true;
         state.pendingSetupMode = state.mode;
         state.pendingSetupMandate = state.mandate;
         syncSetupModalSelection();
-        document.getElementById('modal-report').classList.add('hidden');
-        document.getElementById('modal-setup').classList.remove('hidden');
+        const triggerEl = fromReport
+          ? document.getElementById('btn-rep-restart')
+          : (document.activeElement instanceof HTMLElement ? document.activeElement : document.getElementById('btn-new-run'));
+        if (fromReport) {
+          closeModal('modal-report', { restoreFocus: false });
+        }
+        openModal('modal-setup', { returnFocusTo: triggerEl });
+      }
+
+      function cancelSetupModal() {
+        if (setupFromReport) {
+          setupFromReport = false;
+          closeModal('modal-setup', { restoreFocus: false });
+          openModal('modal-report', {
+            returnFocusTo: document.getElementById('btn-new-run'),
+            initialFocus: '#btn-rep-restart'
+          });
+        } else {
+          closeModal('modal-setup');
+          renderAll();
+        }
       }
 
       function syncSetupModalSelection() {
@@ -3370,17 +3562,51 @@
           });
         });
         document.getElementById('btn-setup-cancel').addEventListener('click', () => {
-          document.getElementById('modal-setup').classList.add('hidden');
-          if (setupFromReport) {
-            setupFromReport = false;
-            document.getElementById('modal-report').classList.remove('hidden');
-          } else {
-            state.modalOpen = false;
-            renderAll();
-          }
+          cancelSetupModal();
         });
         document.getElementById('btn-setup-start').addEventListener('click', () => {
           startNewRun(state.pendingSetupMode, state.pendingSetupMandate);
+        });
+
+        // Native <dialog> cancel / Escape policy & close sync
+        Object.entries(MODAL_CONFIG).forEach(([id, cfg]) => {
+          const dialog = document.getElementById(id);
+          if (!dialog) return;
+          dialog.addEventListener('cancel', (e) => {
+            e.preventDefault();
+            if (cfg.dismissible && id === 'modal-setup') {
+              cancelSetupModal();
+            }
+          });
+          dialog.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !cfg.dismissible) {
+              e.preventDefault();
+              return;
+            }
+            if (e.key === 'Tab') {
+              const focusables = getFocusableElements(dialog);
+              if (focusables.length === 0) {
+                e.preventDefault();
+                return;
+              }
+              const first = focusables[0];
+              const last = focusables[focusables.length - 1];
+              if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+                e.preventDefault();
+                last.focus();
+              } else if (!e.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+                e.preventDefault();
+                first.focus();
+              }
+            }
+          });
+          dialog.addEventListener('close', () => {
+            const idx = modalStack.findIndex(entry => entry.id === id);
+            if (idx !== -1) {
+              modalStack.splice(idx, 1);
+              syncModalOpenState();
+            }
+          });
         });
 
         // Theme toggle
@@ -3485,21 +3711,20 @@
 
         // Overnight Modal
         document.getElementById('btn-ov-close').addEventListener('click', () => {
-          state.modalOpen = false;
-          document.getElementById('modal-overnight').classList.add('hidden');
+          const returnTarget = closeModal('modal-overnight', { restoreFocus: false });
           for (const sym of Object.keys(state.positions)) closePosition(sym, 1.0, '日内收盘平仓');
           if (!state.modalOpen) advanceToNextDay(false);
+          if (!state.modalOpen) restoreFocusTarget(returnTarget);
         });
         document.getElementById('btn-ov-hold').addEventListener('click', () => {
-          state.modalOpen = false;
-          document.getElementById('modal-overnight').classList.add('hidden');
+          const returnTarget = closeModal('modal-overnight', { restoreFocus: false });
           advanceToNextDay(true);
+          if (!state.modalOpen) restoreFocusTarget(returnTarget);
         });
 
         // Checkpoint Modal
         document.getElementById('btn-cp-next').addEventListener('click', () => {
-          state.modalOpen = false;
-          document.getElementById('modal-checkpoint').classList.add('hidden');
+          closeModal('modal-checkpoint');
           proceedIntoDay(state.day + 1);
         });
 
@@ -3507,8 +3732,7 @@
         document.getElementById('btn-rep-copy').addEventListener('click', () => copySummaryText(state.lastReportSummary));
         document.getElementById('btn-rep-practice').addEventListener('click', () => {
           state.mode = 'practice';
-          state.modalOpen = false;
-          document.getElementById('modal-report').classList.add('hidden');
+          closeModal('modal-report');
           proceedIntoDay(state.day + 1);
         });
         document.getElementById('btn-rep-restart').addEventListener('click', () => openSetupModal(true));
