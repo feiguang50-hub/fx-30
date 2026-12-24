@@ -201,7 +201,7 @@
     .btn-secondary { background-color: var(--secondary); color: var(--secondary-foreground); border-color: var(--border); }
     .btn-ghost { background-color: transparent; border-color: transparent; color: var(--muted-foreground); }
     .btn-ghost:hover:not(:disabled) { color: var(--foreground); background-color: var(--hover); border-color: transparent; }
-    .btn-up, .btn-down { color: #ffffff; font-weight: 600; border-color: transparent; }
+    .btn-up, .btn-down, .btn-danger { color: #ffffff; font-weight: 600; border-color: transparent; }
     .btn-up {
       background: linear-gradient(180deg, color-mix(in srgb, var(--up) 88%, #ffffff) 0%, var(--up) 100%);
       box-shadow: 0 8px 20px -10px var(--up);
@@ -210,7 +210,11 @@
       background: linear-gradient(180deg, color-mix(in srgb, var(--down) 88%, #ffffff) 0%, var(--down) 100%);
       box-shadow: 0 8px 20px -10px var(--down);
     }
-    .btn-up:hover:not(:disabled), .btn-down:hover:not(:disabled) { filter: brightness(1.08); border-color: transparent; }
+    .btn-danger {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--error) 88%, #ffffff) 0%, var(--error) 100%);
+      box-shadow: 0 8px 20px -10px var(--error);
+    }
+    .btn-up:hover:not(:disabled), .btn-down:hover:not(:disabled), .btn-danger:hover:not(:disabled) { filter: brightness(1.08); border-color: transparent; }
     .btn-lg { padding: 11px 14px; font-size: 13.5px; border-radius: 10px; }
     .icon-btn { padding: 7px; }
 
@@ -877,7 +881,7 @@
             </div>
 
             <div class="stat-grid mono">
-              <div class="stat"><span class="k">风险额 (-1R)</span><span id="est-risk" class="v" style="color: var(--down);">-</span></div>
+              <div class="stat"><span class="k">风险额 (-1R)</span><span id="est-risk" class="v" style="color: var(--error);">-</span></div>
               <div class="stat"><span class="k">预期回报</span><span id="est-reward" class="v" style="color: var(--up);">-</span></div>
               <div class="stat"><span class="k">盈亏比</span><span id="est-rr" class="v">-</span></div>
             </div>
@@ -968,7 +972,7 @@
           <button type="button" data-tab="history" class="btn bottom-tab">交易记录 <span id="cnt-hist" class="count mono">0</span></button>
           <button type="button" data-tab="analytics" class="btn bottom-tab">绩效复盘</button>
         </div>
-        <button id="btn-close-all" type="button" class="hidden btn btn-down">全部平仓</button>
+        <button id="btn-close-all" type="button" class="hidden btn btn-danger">全部平仓</button>
       </div>
 
       <!-- Tab 1: Open Positions -->
@@ -2366,6 +2370,7 @@
           muted: get('--muted-foreground', '#94a3b8'),
           primary: get('--primary', '#3b82f6'),
           warning: get('--warning', '#d97706'),
+          error,
           chart1: get('--chart-1', '#38bdf8'),
           chart2: get('--chart-2', '#f59e0b'),
           up: state.cnColors ? error : success,
@@ -2633,7 +2638,7 @@
             { price: pos.entryPrice, color: c.primary, label: `开仓 ${formatPrice(sym, pos.entryPrice)}` },
             pos.tp !== null ? { price: pos.tp, color: c.up, label: `止盈 ${formatPrice(sym, pos.tp)}` } : null,
             pos.sl !== null ? { price: pos.sl, color: c.down, label: `止损 ${formatPrice(sym, pos.sl)}` } : null,
-            { price: pos.liqPrice, color: c.down, label: `强平 ${formatPrice(sym, pos.liqPrice)}` }
+            { price: pos.liqPrice, color: c.error, label: `强平 ${formatPrice(sym, pos.liqPrice)}` }
           ].filter(Boolean);
 
           const visibleTags = [];
