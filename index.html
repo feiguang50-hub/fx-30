@@ -2023,7 +2023,7 @@
         });
 
         const metrics = getAccountMetrics();
-        recordEquityPoint(metrics.equity, null);
+        recordEquityPoint(metrics.equity);
         showToast(`${sym} 触发强平，损失保证金 ${formatJpy(lostMargin)}，专注度 -30`, 'error');
 
         checkBankruptcy(metrics.equity);
