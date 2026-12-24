@@ -322,6 +322,21 @@
       border-color: color-mix(in srgb, var(--error) 40%, transparent);
       background: color-mix(in srgb, var(--error) 10%, transparent);
     }
+    .tag-btn {
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+    }
+    .tag-btn:hover {
+      color: var(--foreground);
+      border-color: var(--border-strong);
+      background-color: var(--hover);
+    }
+    .tag-btn:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+      outline-offset: 2px;
+    }
+    .tag-btn svg { width: 11px; height: 11px; opacity: .75; flex-shrink: 0; }
 
     kbd {
       display: inline-flex; align-items: center; justify-content: center;
@@ -604,6 +619,25 @@
       border-color: var(--primary);
       background: color-mix(in srgb, var(--primary) 12%, var(--content));
     }
+    .setup-warning {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 11px 12px; border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+      background: color-mix(in srgb, var(--warning) 12%, var(--content));
+      color: var(--foreground);
+    }
+    .setup-warning svg {
+      width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px;
+      color: var(--warning);
+    }
+    .setup-warning-title {
+      font-size: 12.5px; font-weight: 600; color: var(--warning);
+      line-height: 1.35;
+    }
+    .setup-warning-desc {
+      font-size: 12px; color: var(--foreground); line-height: 1.5;
+      margin-top: 2px;
+    }
     @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 
@@ -627,6 +661,10 @@
               <span class="brand-name">FX 30</span>
               <span id="hdr-live" class="live"><i></i><b>LIVE</b></span>
               <span id="hdr-mandate-tag" class="tag tag-accent">标准账户</span>
+              <button id="hdr-mode-tag" type="button" class="tag tag-btn" title="切换交易模式或新建模拟局" aria-label="当前模式：30日挑战，点击切换模式">
+                <span id="hdr-mode-label">30日挑战</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
               <span id="hdr-vip-tag" class="tag tag-ok hidden">VIP 费率 -25%</span>
             </div>
             <span class="text-xs muted">外汇风控与交易模拟</span>
@@ -634,10 +672,6 @@
         </div>
 
         <div class="toolbar">
-          <select id="sel-mode" class="select" aria-label="模式选择">
-            <option value="challenge">30日挑战</option>
-            <option value="practice">自由练习</option>
-          </select>
           <button id="btn-pause" type="button" class="btn">暂停</button>
           <div class="seg" role="group" aria-label="模拟速度">
             <button type="button" data-speed="1" class="btn speed-btn">1x</button>
@@ -1033,6 +1067,14 @@
         <div class="divider-b">
           <div class="modal-eyebrow">新建模拟局</div>
           <h2 id="setup-title" class="text-lg bold" style="margin: 4px 0 0 0;">选择模式与交易流派</h2>
+        </div>
+
+        <div id="setup-reset-warning" class="setup-warning hidden" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div>
+            <div class="setup-warning-title">当前模拟局正在进行中</div>
+            <div id="setup-reset-warning-text" class="setup-warning-desc">开启新局将清空当前交易日进度、未平仓位与交易历史记录。</div>
+          </div>
         </div>
 
         <div class="col" style="gap: 6px;">
@@ -2915,7 +2957,9 @@
         app.classList.toggle('cn-colors', state.cnColors);
         document.getElementById('btn-color-conv').textContent = state.cnColors ? '红涨绿跌' : '绿涨红跌';
         document.getElementById('btn-pause').textContent = state.paused ? '继续' : '暂停';
-        document.getElementById('sel-mode').value = state.mode;
+        const modeLabel = state.mode === 'challenge' ? '30日挑战' : '自由练习';
+        document.getElementById('hdr-mode-label').textContent = modeLabel;
+        document.getElementById('hdr-mode-tag').setAttribute('aria-label', `当前模式：${modeLabel}，点击切换模式`);
         document.getElementById('hdr-mandate-tag').textContent = MANDATES[state.mandate].name;
 
         const vipTag = document.getElementById('hdr-vip-tag');
@@ -3305,14 +3349,45 @@
       // ============================================================
       // 9. Timer, Setup Modal & Events
       // ============================================================
+      function hasActiveRunProgress() {
+        return state.day > 1 || Object.keys(state.positions).length > 0 || state.history.length > 0;
+      }
+
       function openSetupModal(fromReport = false) {
         setupFromReport = fromReport;
         state.modalOpen = true;
         state.pendingSetupMode = state.mode;
         state.pendingSetupMandate = state.mandate;
         syncSetupModalSelection();
+
+        const showResetWarning = !fromReport && hasActiveRunProgress();
+        const warningEl = document.getElementById('setup-reset-warning');
+        const warningTextEl = document.getElementById('setup-reset-warning-text');
+        const startBtn = document.getElementById('btn-setup-start');
+        warningEl.classList.toggle('hidden', !showResetWarning);
+        if (showResetWarning) {
+          const openPosCount = Object.keys(state.positions).length;
+          const closedTradeCount = state.history.length;
+          warningTextEl.textContent = `开启新局将清空当前进度（第 ${state.day} 日 · ${openPosCount} 个未平仓位 · ${closedTradeCount} 笔交易记录），重置当前交易日、未平仓位与交易历史。`;
+        }
+        startBtn.textContent = showResetWarning ? '确认重置并开局' : '确认开局';
+
         document.getElementById('modal-report').classList.add('hidden');
         document.getElementById('modal-setup').classList.remove('hidden');
+        renderHeader(getAccountMetrics());
+      }
+
+      function closeSetupModal() {
+        const modal = document.getElementById('modal-setup');
+        if (modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        if (setupFromReport) {
+          setupFromReport = false;
+          document.getElementById('modal-report').classList.remove('hidden');
+        } else {
+          state.modalOpen = false;
+          renderAll();
+        }
       }
 
       function syncSetupModalSelection() {
@@ -3333,9 +3408,7 @@
       }
 
       function bindEvents() {
-        document.getElementById('sel-mode').addEventListener('change', (e) => {
-          startNewRun(e.target.value, state.mandate);
-        });
+        document.getElementById('hdr-mode-tag').addEventListener('click', () => openSetupModal(false));
         document.getElementById('btn-pause').addEventListener('click', () => {
           state.paused = !state.paused;
           renderAll();
@@ -3369,16 +3442,7 @@
             syncSetupModalSelection();
           });
         });
-        document.getElementById('btn-setup-cancel').addEventListener('click', () => {
-          document.getElementById('modal-setup').classList.add('hidden');
-          if (setupFromReport) {
-            setupFromReport = false;
-            document.getElementById('modal-report').classList.remove('hidden');
-          } else {
-            state.modalOpen = false;
-            renderAll();
-          }
-        });
+        document.getElementById('btn-setup-cancel').addEventListener('click', closeSetupModal);
         document.getElementById('btn-setup-start').addEventListener('click', () => {
           startNewRun(state.pendingSetupMode, state.pendingSetupMandate);
         });
@@ -3515,6 +3579,11 @@
 
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !document.getElementById('modal-setup').classList.contains('hidden')) {
+            e.preventDefault();
+            closeSetupModal();
+            return;
+          }
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
           if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
           if (state.modalOpen) return;
