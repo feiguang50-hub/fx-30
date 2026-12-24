@@ -1,0 +1,143 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - index.html
+      - .github/workflows/deploy-pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify and stage site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate index.html
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+          const vm = require('vm');
+
+          const html = fs.readFileSync('index.html', 'utf8');
+          if (!html.trim()) {
+            throw new Error('index.html is empty');
+          }
+
+          const requiredMarkers = [
+            '<!DOCTYPE html>',
+            '<html',
+            '<head>',
+            '</head>',
+            '<title>',
+            '</title>',
+            '<style>',
+            '</style>',
+            '<body>',
+            '</body>',
+            '</html>',
+          ];
+
+          for (const marker of requiredMarkers) {
+            if (!html.includes(marker)) {
+              throw new Error(`Missing required marker in index.html: ${marker}`);
+            }
+          }
+
+          const openScriptCount = (html.match(/<script(?:\s[^>]*)?>/gi) || []).length;
+          const closeScriptCount = (html.match(/<\/script>/gi) || []).length;
+          if (openScriptCount !== closeScriptCount || openScriptCount < 2) {
+            throw new Error(
+              `Unexpected <script> tag count in index.html: open=${openScriptCount}, close=${closeScriptCount}`
+            );
+          }
+
+          const scriptBlocks = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+          if (scriptBlocks.length !== openScriptCount) {
+            throw new Error('Malformed or nested <script> tags detected in index.html');
+          }
+
+          scriptBlocks.forEach((match, index) => {
+            const code = match[1];
+            if (!code.trim()) {
+              throw new Error(`Empty <script> block #${index + 1} in index.html`);
+            }
+            new vm.Script(code, { filename: `index.html#script-${index + 1}` });
+          });
+
+          console.log(
+            `Validated index.html (${Buffer.byteLength(html, 'utf8')} bytes, ${scriptBlocks.length} script blocks)`
+          );
+          EOF
+
+      - name: Stage runtime site files
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp index.html _site/index.html
+          : > _site/.nojekyll
+
+          staged_files="$(LC_ALL=C ls -A _site | sort)"
+          expected_files="$(printf '.nojekyll\nindex.html')"
+          if [ "$staged_files" != "$expected_files" ]; then
+            echo "Unexpected files in _site/:" >&2
+            echo "$staged_files" >&2
+            exit 1
+          fi
+
+      - name: Generate SHA-256 checksum manifest
+        run: |
+          sha256sum _site/index.html > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Upload checksum manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-checksums
+          path: SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      attestations: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download staged Pages artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: pages-artifact
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: pages-artifact/*
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
