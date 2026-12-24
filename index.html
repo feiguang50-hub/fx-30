@@ -34,20 +34,23 @@
       --track: #1a212d;
       --border: #222a37;
       --border-strong: #323c4d;
+      --control-border: #606c80;
       --card-border: #1a212c;
       --foreground: #e7eaf0;
-      --muted-foreground: #8790a2;
-      --subtle-foreground: #5d6678;
-      --primary: #4f8cff;
+      --muted-foreground: #9ba4b8;
+      --subtle-foreground: #8893a7;
+      --primary: #2563eb;
       --primary-text: #8fb5ff;
       --primary-foreground: #ffffff;
       --secondary: #1b2230;
       --secondary-foreground: #e7eaf0;
-      --success: #16c784;
-      --error: #f0434f;
-      --warning: #f5a524;
+      --success: #2bd997;
+      --success-fill: #047857;
+      --error: #ff6b74;
+      --error-fill: #c41e2a;
+      --warning: #f5b038;
       --chart-1: #38bdf8;
-      --chart-2: #f5a524;
+      --chart-2: #f5b038;
       --chart-bg: #0c1018;
       --grid: #171e29;
       --overlay: rgba(4, 6, 10, 0.66);
@@ -66,20 +69,23 @@
       --track: #e8ecf2;
       --border: #e1e6ee;
       --border-strong: #cbd3df;
+      --control-border: #737f94;
       --card-border: #edf0f5;
       --foreground: #0f1729;
-      --muted-foreground: #64708a;
-      --subtle-foreground: #98a2b5;
-      --primary: #2563eb;
-      --primary-text: #1d4fd8;
+      --muted-foreground: #4a556a;
+      --subtle-foreground: #59647a;
+      --primary: #1d4ed8;
+      --primary-text: #1d4ed8;
       --primary-foreground: #ffffff;
       --secondary: #eef2f7;
       --secondary-foreground: #0f1729;
-      --success: #0ea371;
-      --error: #e5484d;
-      --warning: #d97706;
-      --chart-1: #0284c7;
-      --chart-2: #d97706;
+      --success: #047857;
+      --success-fill: #047857;
+      --error: #b91c1c;
+      --error-fill: #b91c1c;
+      --warning: #92400e;
+      --chart-1: #0369a1;
+      --chart-2: #92400e;
       --chart-bg: #ffffff;
       --grid: #eef1f6;
       --overlay: rgba(15, 23, 41, 0.38);
@@ -114,6 +120,8 @@
     #app {
       --up: var(--success);
       --down: var(--error);
+      --up-fill: var(--success-fill);
+      --down-fill: var(--error-fill);
       max-width: 1380px;
       margin: 0 auto;
       padding: 12px;
@@ -122,11 +130,20 @@
       gap: 12px;
       min-width: 0;
     }
-    #app.cn-colors { --up: var(--error); --down: var(--success); }
+    #app.cn-colors {
+      --up: var(--error);
+      --down: var(--success);
+      --up-fill: var(--error-fill);
+      --down-fill: var(--success-fill);
+    }
     @media (min-width: 640px) { #app { padding: 14px 18px 24px; gap: 12px; } }
     @media (min-width: 1024px) { #app { padding: 10px 16px 24px; gap: 10px; } }
 
     .hidden { display: none !important; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+    }
     .mono {
       font-family: "JetBrains Mono", "Cascadia Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-variant-numeric: tabular-nums;
@@ -198,20 +215,35 @@
       font-weight: 600;
       box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--primary) 80%, transparent);
     }
-    .btn-primary:hover:not(:disabled) { background-color: var(--primary); border-color: var(--primary); filter: brightness(1.1); }
-    .btn-secondary { background-color: var(--secondary); color: var(--secondary-foreground); border-color: var(--border); }
+    .btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--primary) 88%, #000000);
+      border-color: color-mix(in srgb, var(--primary) 88%, #000000);
+    }
+    .btn-secondary { background-color: var(--secondary); color: var(--secondary-foreground); border-color: var(--control-border); }
+    .btn-secondary:hover:not(:disabled) { border-color: color-mix(in srgb, var(--control-border) 75%, var(--foreground)); }
     .btn-ghost { background-color: transparent; border-color: transparent; color: var(--muted-foreground); }
     .btn-ghost:hover:not(:disabled) { color: var(--foreground); background-color: var(--hover); border-color: transparent; }
     .btn-up, .btn-down { color: #ffffff; font-weight: 600; border-color: transparent; }
     .btn-up {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--up) 88%, #ffffff) 0%, var(--up) 100%);
-      box-shadow: 0 8px 20px -10px var(--up);
+      background-color: var(--up-fill);
+      background-image: linear-gradient(180deg, var(--up-fill) 0%, color-mix(in srgb, var(--up-fill) 86%, #000000) 100%);
+      box-shadow: 0 8px 20px -10px var(--up-fill);
     }
     .btn-down {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--down) 88%, #ffffff) 0%, var(--down) 100%);
-      box-shadow: 0 8px 20px -10px var(--down);
+      background-color: var(--down-fill);
+      background-image: linear-gradient(180deg, var(--down-fill) 0%, color-mix(in srgb, var(--down-fill) 86%, #000000) 100%);
+      box-shadow: 0 8px 20px -10px var(--down-fill);
     }
-    .btn-up:hover:not(:disabled), .btn-down:hover:not(:disabled) { filter: brightness(1.08); border-color: transparent; }
+    .btn-up:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--up-fill) 88%, #000000);
+      background-image: linear-gradient(180deg, color-mix(in srgb, var(--up-fill) 88%, #000000) 0%, color-mix(in srgb, var(--up-fill) 76%, #000000) 100%);
+      border-color: transparent;
+    }
+    .btn-down:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--down-fill) 88%, #000000);
+      background-image: linear-gradient(180deg, color-mix(in srgb, var(--down-fill) 88%, #000000) 0%, color-mix(in srgb, var(--down-fill) 76%, #000000) 100%);
+      border-color: transparent;
+    }
     .btn-lg { padding: 11px 14px; font-size: 13.5px; border-radius: 10px; }
     .icon-btn { padding: 7px; }
 
@@ -269,7 +301,7 @@
     .input, .select {
       font: inherit; font-size: 12.5px;
       border-radius: 8px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       background-color: var(--content);
       color: var(--foreground);
       outline: none;
@@ -290,7 +322,7 @@
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238790a2' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
       background-repeat: no-repeat; background-position: right 10px center;
     }
-    .select:hover { border-color: var(--border-strong); }
+    .select:hover { border-color: color-mix(in srgb, var(--control-border) 75%, var(--foreground)); }
     .field-label { font-size: 12px; color: var(--muted-foreground); }
 
     .tag {
@@ -323,6 +355,21 @@
       border-color: color-mix(in srgb, var(--error) 40%, transparent);
       background: color-mix(in srgb, var(--error) 10%, transparent);
     }
+    .tag-btn {
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+    }
+    .tag-btn:hover {
+      color: var(--foreground);
+      border-color: var(--border-strong);
+      background-color: var(--hover);
+    }
+    .tag-btn:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+      outline-offset: 2px;
+    }
+    .tag-btn svg { width: 11px; height: 11px; opacity: .75; flex-shrink: 0; }
 
     kbd {
       display: inline-flex; align-items: center; justify-content: center;
@@ -349,6 +396,7 @@
       padding: 10px 12px 12px;
     }
     .hdr-left { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; }
+    .hdr-left > * { flex-shrink: 0; }
     .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .brand-mark {
       width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
@@ -434,6 +482,9 @@
       grid-template-rows: 0fr;
       transition: grid-template-rows .22s ease;
     }
+    .hdr-drawer:not(.is-open) .hdr-drawer-inner {
+      visibility: hidden;
+    }
     .hdr-drawer.is-open {
       grid-template-rows: 1fr;
       border-top: 1px solid var(--card-border);
@@ -447,12 +498,11 @@
     .brief-item::before { content: "·"; color: var(--primary-text); font-weight: 700; flex-shrink: 0; }
 
     @media (min-width: 1024px) {
-      .hdr-bar { flex-wrap: nowrap; padding: 8px 12px 10px; min-height: 46px; }
+      .hdr-bar { flex-wrap: wrap; padding: 8px 12px 10px; min-height: 46px; }
       .hdr-left { flex-wrap: nowrap; gap: 6px; }
       .toolbar { flex-wrap: nowrap; gap: 5px; flex-shrink: 0; }
-    }
-    @media (max-width: 1180px) and (min-width: 1024px) {
-      .hdr-bar { flex-wrap: wrap; }
+      .toolbar .btn-label-xl { display: none; }
+      .toolbar .btn-compact-icon { padding: 5px; }
     }
     @media (max-width: 639px) {
       .hdr-sep { display: none; }
@@ -584,7 +634,14 @@
       backdrop-filter: blur(6px);
       pointer-events: none;
     }
-    .kbd-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .kbd-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+    .kbd-row.shortcuts-off > span { opacity: 0.45; }
+    #btn-shortcuts-toggle { padding: 3px 8px; font-size: 12px; }
+    #btn-shortcuts-toggle[aria-pressed="true"] {
+      color: var(--primary-text);
+      border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+      background-color: color-mix(in srgb, var(--primary) 12%, transparent);
+    }
 
     .equity-box {
       position: relative; width: 100%; height: 190px;
@@ -625,9 +682,14 @@
     }
 
     .field { display: flex; flex-direction: column; gap: 6px; }
-    .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .field-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; }
     .field-head .hint { font-size: 12px; color: var(--muted-foreground); }
     .field-head .hint.warn { color: var(--warning); }
+    .lev-wrap { display: flex; min-width: 0; border-radius: 7px; }
+    .lev-wrap > .lev-btn { width: 100%; }
+    .lev-wrap.is-locked { cursor: not-allowed; }
+    .lev-wrap.is-locked > .lev-btn:disabled { pointer-events: none; }
+    .lev-wrap:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent); outline-offset: 2px; }
 
     .risk-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
     .link-btn {
@@ -653,13 +715,15 @@
     .pnl-big { font-size: 25px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
 
     .toast-box {
-      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      position: fixed; top: 18px; left: 50%; right: auto; bottom: auto;
+      margin: 0; transform: translateX(-50%);
       z-index: 70; max-width: min(92vw, 460px);
       font-size: 13px; font-weight: 500;
       padding: 10px 16px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background-color: var(--card);
+      color: var(--foreground);
       box-shadow: var(--shadow-lg);
       pointer-events: none;
     }
@@ -691,17 +755,27 @@
     /* ============================================================
        Modals & Mandate Cards
        ============================================================ */
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 50;
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px;
+    dialog.modal-dialog {
+      width: min(560px, calc(100vw - 32px));
+      max-width: none;
+      max-height: calc(100dvh - 32px);
+      margin: auto;
+      padding: 0;
+      border: none;
+      border-radius: 16px;
+      background: transparent;
+      color: var(--foreground);
+      overflow: visible;
+    }
+    dialog.modal-dialog::backdrop {
       background-color: var(--overlay);
       backdrop-filter: blur(6px);
-      overflow-y: auto;
       animation: fade-in .2s ease;
     }
     .modal-panel {
       width: 100%; max-width: 560px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
       background-color: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -714,14 +788,98 @@
     .mandate-opt {
       display: flex; flex-direction: column; gap: 4px;
       padding: 11px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--content);
+      border: 1px solid var(--control-border); background: var(--content);
+      color: var(--foreground);
       cursor: pointer; text-align: left;
       transition: border-color .15s ease, background-color .15s ease;
     }
-    .mandate-opt:hover { border-color: var(--border-strong); }
+    .mandate-opt:hover { border-color: color-mix(in srgb, var(--control-border) 75%, var(--foreground)); }
+    .mandate-opt:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent); outline-offset: 2px; }
     .mandate-opt.is-selected {
       border-color: var(--primary);
       background: color-mix(in srgb, var(--primary) 12%, var(--content));
+    }
+    .setup-warning {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 11px 12px; border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+      background: color-mix(in srgb, var(--warning) 12%, var(--content));
+      color: var(--foreground);
+    }
+    .setup-warning svg {
+      width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px;
+      color: var(--warning);
+    }
+    .setup-warning-title {
+      font-size: 12.5px; font-weight: 600; color: var(--warning);
+      line-height: 1.35;
+    }
+    .setup-warning-desc {
+      font-size: 12px; color: var(--foreground); line-height: 1.5;
+      margin-top: 2px;
+    }
+
+    /* Quick-start presets & 6-stage checkpoint preview */
+    .preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 520px) { .preset-grid { grid-template-columns: minmax(0, 1fr); } }
+    .preset-opt { padding: 9px 10px; gap: 2px; }
+    .cp-schedule-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 479px) { .cp-schedule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .cp-cell {
+      display: flex; flex-direction: column; gap: 2px;
+      padding: 7px 9px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--card-border);
+      font-size: 11.5px; line-height: 1.35;
+    }
+    .cp-cell .cp-day { color: var(--primary-text); font-weight: 600; }
+    .cp-cell .cp-target { color: var(--foreground); font-weight: 600; }
+    .cp-cell .cp-fee { color: var(--muted-foreground); font-size: 11px; }
+
+    /* Help & Hotkeys modal */
+    .hotkey-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 520px) { .hotkey-list { grid-template-columns: minmax(0, 1fr); } }
+    .hotkey-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 8px;
+      background: var(--content); border: 1px solid var(--card-border);
+      font-size: 12.5px;
+    }
+    .glossary-list { display: flex; flex-direction: column; gap: 8px; }
+    .glossary-item {
+      padding: 9px 11px; border-radius: 9px;
+      background: var(--content); border: 1px solid var(--card-border);
+      font-size: 12px; line-height: 1.55;
+    }
+    .glossary-item strong { display: block; color: var(--foreground); margin-bottom: 2px; font-size: 12.5px; }
+
+    /* Accessible hover & focus tooltips */
+    .tip-term {
+      border-bottom: 1px dashed color-mix(in srgb, var(--muted-foreground) 65%, transparent);
+      cursor: help;
+      border-radius: 2px;
+    }
+    .tip-term:hover, .tip-term:focus-visible {
+      border-bottom-color: var(--primary);
+      color: var(--foreground);
+    }
+    .tip-term:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+      outline-offset: 2px;
+    }
+    .app-tooltip {
+      position: fixed; z-index: 90;
+      margin: 0;
+      max-width: min(290px, calc(100vw - 24px));
+      padding: 8px 11px;
+      border-radius: 9px;
+      background-color: var(--elevated);
+      color: var(--foreground);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+      font-size: 12px; line-height: 1.5; font-weight: 400;
+      pointer-events: none;
+      white-space: normal;
+      overflow-wrap: break-word;
     }
     @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -747,6 +905,10 @@
           </div>
           <span id="hdr-live" class="live"><i></i><b>LIVE</b></span>
           <span id="hdr-mandate-tag" class="tag tag-accent">标准账户</span>
+          <button id="hdr-mode-tag" type="button" class="tag tag-btn" title="切换交易模式或新建模拟局" aria-label="当前模式：30日挑战，点击切换模式">
+            <span id="hdr-mode-label">30日挑战</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
           <span id="hdr-vip-tag" class="tag tag-ok hidden">VIP 费率 -25%</span>
           <span class="hdr-sep" aria-hidden="true"></span>
           <div class="day-pill mono" title="当前交易日与剩余时间">
@@ -768,10 +930,6 @@
         </div>
 
         <div class="toolbar">
-          <select id="sel-mode" class="select" aria-label="模式选择">
-            <option value="challenge">30日挑战</option>
-            <option value="practice">自由练习</option>
-          </select>
           <button id="btn-pause" type="button" class="btn">暂停</button>
           <div class="seg" role="group" aria-label="模拟速度">
             <button type="button" data-speed="1" class="btn speed-btn">1x</button>
@@ -784,6 +942,19 @@
           <button id="btn-theme-offline" type="button" class="btn btn-ghost icon-btn" title="切换明暗主题" aria-label="切换明暗主题">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
           </button>
+          <button id="btn-help" type="button" class="btn btn-ghost icon-btn" title="帮助与快捷键 (? / F1)" aria-label="帮助与快捷键">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.1-2.3 3.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+          </button>
+          <span class="tb-sep" aria-hidden="true"></span>
+          <button id="btn-export-save" type="button" class="btn btn-ghost btn-compact-icon" title="导出当前对局存档 (JSON)" aria-label="导出当前对局存档 (JSON)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="btn-label-xl">导出存档</span>
+          </button>
+          <button id="btn-import-save" type="button" class="btn btn-ghost btn-compact-icon" title="导入本地存档 (JSON)" aria-label="导入本地存档 (JSON)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span class="btn-label-xl">导入存档</span>
+          </button>
+          <input id="inp-import-save" type="file" accept=".json,application/json" class="hidden" aria-label="选择存档文件" />
           <button id="btn-new-run" type="button" class="btn btn-secondary" title="新建或重置一局">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
             新建/重置
@@ -793,14 +964,14 @@
         <div class="day-progress" title="本日进度"><div id="hdr-day-progress"></div></div>
       </div>
 
-      <div id="hdr-brief-drawer" class="hdr-drawer" aria-hidden="true">
+      <div id="hdr-brief-drawer" class="hdr-drawer" inert>
         <div class="hdr-drawer-inner">
           <div class="hdr-grid">
             <div class="subcard col" style="gap: 8px;">
               <div class="row-wrap">
                 <span class="section-label">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
-                  阶段目标 <span id="goal-target-label" class="mono" style="color: var(--primary-text);">¥360,000</span>
+                  <span class="tip-term" tabindex="0" data-tooltip="当前阶段的净值目标；30日挑战模式下每5日考核一次，达标后推进至下一阶段。">阶段目标</span> <span id="goal-target-label" class="mono" style="color: var(--primary-text);">¥360,000</span>
                 </span>
                 <span id="goal-pct-text" class="mono bold text-sm">83.3%</span>
               </div>
@@ -808,7 +979,7 @@
                 <div id="goal-bar" class="bar-fill" style="width: 83.3%; background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 55%, var(--success)), var(--primary));"></div>
               </div>
               <div class="row-wrap text-xs muted">
-                <span id="checkpoint-info">下期考核：第 5 日 · 未达标扣费 ¥15,000</span>
+                <span id="checkpoint-info" class="tip-term" tabindex="0" data-tooltip="阶段考核（每5日）：第5/10/15/20/25/30日收盘考核净值；达标免运营费并获5日VIP点差-25%，未达标扣除运营费并降低10点专注度。">下期考核：第 5 日 · 未达标扣费 ¥15,000</span>
                 <span class="mono">终极参考 ¥20,000,000</span>
               </div>
             </div>
@@ -860,7 +1031,7 @@
       </div>
       <div class="card kpi">
         <div class="kpi-label">
-          <span>专注度</span>
+          <span class="tip-term" tabindex="0" data-tooltip="专注度反映交易纪律（0-100）。连亏、强平或重仓扛单会降低专注度并放大滑点；低于40将锁定50x/100x杠杆，空仓点击「结束本日」可恢复+18点。">专注度</span>
           <span id="kpi-comp-status" class="mono bold" style="color: var(--success);">100 · 平稳</span>
         </div>
         <div class="bar-track">
@@ -880,7 +1051,7 @@
               <span class="row" style="gap: 3px;"><i class="dot" style="background: var(--chart-1);"></i><i class="dot" style="background: var(--chart-2);"></i></span>
               MA 10/30
             </button>
-            <button id="btn-donchian" type="button" class="btn"><i class="dash"></i>20周期通道</button>
+            <button id="btn-donchian" type="button" class="btn" data-tooltip="20周期通道（唐奇安通道）：显示最近20根K线的最高价与最低价区间，用于辅助识别突破与震荡边界。"><i class="dash"></i>20周期通道</button>
           </div>
         </div>
 
@@ -891,10 +1062,10 @@
               <span id="chart-mid-price" class="mid-price mono">152.000</span>
             </div>
             <span id="chart-tech-tag" class="tag tech-tag">均线粘合 · 波动平稳</span>
-            <span id="chart-spread-label" class="mono muted text-xs">点差 1.2 bps</span>
+            <span id="chart-spread-label" class="mono muted text-xs tip-term" tabindex="0" data-tooltip="点差（bps，万分之几）：买入价与卖出价之差，即开仓时的交易成本。VIP费率可减免25%，专注度下降会放大点差滑点。">点差 1.2 bps</span>
           </div>
           <div id="chart-ohlc" class="ohlc mono text-xs">
-            <span><em>O</em>-</span><span><em>H</em>-</span><span><em>L</em>-</span><span><em>C</em>-</span>
+            <span><em>O</em><span id="ohlc-o">-</span></span><span><em>H</em><span id="ohlc-h">-</span></span><span><em>L</em><span id="ohlc-l">-</span></span><span><em>C</em><b id="ohlc-c" style="font-weight: 600;">-</b></span>
           </div>
         </div>
 
@@ -902,16 +1073,18 @@
           <canvas id="kline-canvas" style="cursor: crosshair;"></canvas>
           <div id="chart-paused" class="chart-paused hidden">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
-            已暂停 · 按 Space 继续
+            <span id="chart-paused-text">已暂停 · 按 Space 继续</span>
           </div>
         </div>
 
         <div class="row-wrap text-xs muted">
-          <div class="kbd-row">
+          <div id="kbd-row" class="kbd-row">
+            <button id="btn-shortcuts-toggle" type="button" class="btn btn-ghost" aria-pressed="true">快捷键：开</button>
             <span><kbd>Space</kbd>暂停</span>
             <span><kbd>B</kbd>做多</span>
             <span><kbd>S</kbd>做空</span>
             <span><kbd>C</kbd>平仓</span>
+            <span><kbd>?</kbd>帮助</span>
           </div>
           <span id="chart-tick-label" class="mono">Tick #0</span>
         </div>
@@ -934,7 +1107,7 @@
             <div class="quote-label">买入价 Ask</div>
             <div id="quote-ask" class="quote-px mono" style="color: var(--up);">152.009</div>
           </div>
-          <span id="quote-spread" class="quote-spread mono">1.2 bps</span>
+          <span id="quote-spread" class="quote-spread mono" tabindex="0" data-tooltip="点差（bps）：买入价 Ask 与卖出价 Bid 之差，构成开仓时的即时交易成本。">1.2 bps</span>
         </div>
 
         <!-- Mandate Hint Line -->
@@ -948,11 +1121,11 @@
               <span id="lev-dist-label" class="hint mono">反向 3.68% 强平</span>
             </div>
             <div id="lev-pills" class="seg grid-5">
-              <button type="button" data-lev="5" class="btn lev-btn">5x</button>
-              <button type="button" data-lev="10" class="btn lev-btn">10x</button>
-              <button type="button" data-lev="25" class="btn lev-btn">25x</button>
-              <button type="button" data-lev="50" class="btn lev-btn">50x</button>
-              <button type="button" data-lev="100" class="btn lev-btn">100x</button>
+              <span class="lev-wrap"><button type="button" data-lev="5" class="btn lev-btn">5x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="10" class="btn lev-btn">10x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="25" class="btn lev-btn">25x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="50" class="btn lev-btn">50x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="100" class="btn lev-btn">100x</button></span>
             </div>
           </div>
 
@@ -1011,9 +1184,9 @@
             </div>
 
             <div class="stat-grid mono">
-              <div class="stat"><span class="k">风险额 (-1R)</span><span id="est-risk" class="v" style="color: var(--down);">-</span></div>
+              <div class="stat"><span class="k"><span class="tip-term" tabindex="0" data-tooltip="风险额 (-1R)：按当前止损设置测算的单笔最大计划亏损，作为衡量后续盈亏 R 倍数的基准单位。">风险额 (-1R)</span></span><span id="est-risk" class="v" style="color: var(--down);">-</span></div>
               <div class="stat"><span class="k">预期回报</span><span id="est-reward" class="v" style="color: var(--up);">-</span></div>
-              <div class="stat"><span class="k">盈亏比</span><span id="est-rr" class="v">-</span></div>
+              <div class="stat"><span class="k"><span class="tip-term" tabindex="0" data-tooltip="盈亏比：预期止盈回报与初始止损风险额（1R）的比值；例如 1 : 2.0 表示盈利空间是止损风险的 2 倍。">盈亏比</span></span><span id="est-rr" class="v">-</span></div>
             </div>
           </div>
 
@@ -1070,10 +1243,23 @@
             <button id="btn-close-half" type="button" class="btn btn-lg">平仓 50%</button>
           </div>
 
-          <div class="grid-3 tools">
+          <div class="grid-2 tools">
             <button id="btn-breakeven" type="button" class="btn">移至保本</button>
             <button id="btn-trailing" type="button" class="btn">追踪止损: 关</button>
-            <button id="btn-scale-in" type="button" class="btn">加仓 +<span id="scale-pct-label">25%</span></button>
+          </div>
+
+          <div class="subcard col" style="gap: 8px;">
+            <div class="field-head">
+              <span class="field-label">分批加仓</span>
+              <span id="scale-amount-label" class="mono bold">¥0</span>
+            </div>
+            <div id="active-alloc-pills" class="seg grid-4">
+              <button type="button" data-alloc="0.1" class="btn alloc-btn">10%</button>
+              <button type="button" data-alloc="0.25" class="btn alloc-btn">25%</button>
+              <button type="button" data-alloc="0.5" class="btn alloc-btn">50%</button>
+              <button type="button" data-alloc="1" class="btn alloc-btn">100%</button>
+            </div>
+            <button id="btn-scale-in" type="button" class="btn btn-secondary"><span>加仓 +<span id="scale-pct-label">25%</span></span></button>
           </div>
 
           <div class="subcard col" style="gap: 8px;">
@@ -1116,6 +1302,13 @@
 
       <!-- Tab 2: Trade History -->
       <div id="tab-history" class="hidden col" style="gap: 8px;">
+        <div class="row-wrap">
+          <span class="text-xs muted">已平仓记录（展示最近 40 笔，导出包含全部记录）</span>
+          <button id="btn-export-csv-history" type="button" class="btn btn-secondary csv-export-btn" disabled title="暂无已平仓交易记录">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            导出 CSV
+          </button>
+        </div>
         <div id="hist-empty" class="empty">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
           暂无已平仓交易记录。
@@ -1137,7 +1330,13 @@
         <div class="col" style="gap: 6px;">
           <div class="row-wrap text-xs">
             <span class="section-label">净值曲线</span>
-            <span id="an-best-record" class="mono muted">历史最高净值：¥300,000</span>
+            <div class="row" style="gap: 10px; flex-wrap: wrap;">
+              <span id="an-best-record" class="mono muted">历史最高净值：¥300,000</span>
+              <button id="btn-export-csv-analytics" type="button" class="btn btn-secondary csv-export-btn" disabled title="暂无已平仓交易记录">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                导出交易 CSV
+              </button>
+            </div>
           </div>
           <div id="equity-wrap" class="equity-box">
             <canvas id="equity-canvas"></canvas>
@@ -1157,16 +1356,45 @@
     </footer>
 
     <!-- Floating toast -->
-    <div id="toast" class="hidden toast-box" role="status" aria-live="polite"></div>
+    <div id="toast" class="hidden toast-box" popover="manual" role="status" aria-live="polite"></div>
 
     <!-- ==================== MODALS ==================== -->
 
     <!-- A. New Run / Mandate Selection Modal -->
-    <div id="modal-setup" class="hidden modal-backdrop">
-      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <dialog id="modal-setup" class="modal-dialog" aria-labelledby="setup-title">
+      <div class="modal-panel">
         <div class="divider-b">
-          <div class="modal-eyebrow">新建模拟局</div>
+          <div id="setup-eyebrow" class="modal-eyebrow">新建模拟局</div>
           <h2 id="setup-title" class="text-lg bold" style="margin: 4px 0 0 0;">选择模式与交易流派</h2>
+          <p id="setup-subtitle" class="text-xs muted hidden" style="margin: 6px 0 0 0;">
+            行情已暂停，可先选快捷预设并了解 5 日考核规则，确认后开始第 1 个交易日（45秒/日）。
+          </p>
+        </div>
+
+        <div class="col" style="gap: 6px;">
+          <span class="text-xs muted bold">快捷开局预设</span>
+          <div class="preset-grid">
+            <button type="button" data-preset-mode="practice" data-preset-mandate="standard" class="mandate-opt preset-opt setup-preset-opt">
+              <span class="bold text-xs">新手练习</span>
+              <span class="text-xs muted">自由练习 · 标准账户</span>
+            </button>
+            <button type="button" data-preset-mode="challenge" data-preset-mandate="standard" class="mandate-opt preset-opt setup-preset-opt is-selected">
+              <span class="bold text-xs">标准30日挑战</span>
+              <span class="text-xs muted">30日挑战 · 标准账户</span>
+            </button>
+            <button type="button" data-preset-mode="challenge" data-preset-mandate="swing" class="mandate-opt preset-opt setup-preset-opt">
+              <span class="bold text-xs">纪律波段</span>
+              <span class="text-xs muted">30日挑战 · 趋势波段</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="setup-reset-warning" class="setup-warning hidden" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div>
+            <div class="setup-warning-title">当前模拟局正在进行中</div>
+            <div id="setup-reset-warning-text" class="setup-warning-desc">开启新局将清空当前交易日进度、未平仓位与交易历史记录。</div>
+          </div>
         </div>
 
         <div class="col" style="gap: 6px;">
@@ -1181,6 +1409,14 @@
               <span class="text-xs muted">无天数上限与考核扣费，专注磨练盘感与仓位技巧。</span>
             </button>
           </div>
+        </div>
+
+        <div id="setup-checkpoints" class="subcard col" style="gap: 8px;">
+          <div class="row-wrap">
+            <span class="text-xs bold">6 阶段考核时间表（每 5 日）</span>
+            <span class="text-xs muted">达标免扣费 + 5日 VIP 点差 -25%</span>
+          </div>
+          <div id="setup-checkpoints-grid" class="cp-schedule-grid mono"></div>
         </div>
 
         <div class="col" style="gap: 6px;">
@@ -1206,11 +1442,11 @@
           <button id="btn-setup-start" type="button" class="btn btn-primary btn-lg">确认开局</button>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <!-- B. Overnight Decision Modal -->
-    <div id="modal-overnight" class="hidden modal-backdrop">
-      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <dialog id="modal-overnight" class="modal-dialog" aria-labelledby="ov-title">
+      <div class="modal-panel">
         <div class="divider-b">
           <div class="modal-eyebrow">日终持仓处理</div>
           <h2 id="ov-title" class="text-lg bold" style="margin: 4px 0 0 0;">第 1 日收盘</h2>
@@ -1223,12 +1459,13 @@
           <button id="btn-ov-close" type="button" class="btn btn-secondary btn-lg">日内平仓并结算</button>
           <button id="btn-ov-hold" type="button" class="btn btn-primary btn-lg">保留持仓过夜</button>
         </div>
+        <button id="btn-ov-cancel" type="button" class="btn btn-ghost hidden">取消 / 返回交易</button>
       </div>
-    </div>
+    </dialog>
 
     <!-- C. 5-Day Checkpoint Summary Modal -->
-    <div id="modal-checkpoint" class="hidden modal-backdrop">
-      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="cp-title">
+    <dialog id="modal-checkpoint" class="modal-dialog" aria-labelledby="cp-title">
+      <div class="modal-panel">
         <div class="divider-b">
           <div id="cp-eyebrow" class="modal-eyebrow">5日阶段考核</div>
           <h2 id="cp-title" class="text-lg bold" style="margin: 4px 0 0 0;">第 5 日考核结果</h2>
@@ -1242,11 +1479,11 @@
         <div id="cp-note" class="subcard text-sm" style="line-height: 1.6;"></div>
         <button id="btn-cp-next" type="button" class="btn btn-primary btn-lg">进入第 6 日</button>
       </div>
-    </div>
+    </dialog>
 
     <!-- D. Challenge Completion / Zero Balance Review Modal -->
-    <div id="modal-report" class="hidden modal-backdrop">
-      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="rep-title">
+    <dialog id="modal-report" class="modal-dialog" aria-labelledby="rep-title">
+      <div class="modal-panel">
         <div class="divider-b">
           <div id="rep-tag" class="modal-eyebrow">周期结束复盘</div>
           <h2 id="rep-title" class="text-lg bold" style="margin: 4px 0 0 0;">30日交易复盘报告</h2>
@@ -1261,14 +1498,75 @@
 
         <div id="rep-eval" class="subcard text-sm" style="line-height: 1.7;"></div>
 
-        <button id="btn-rep-copy" type="button" class="btn">复制战绩摘要</button>
+        <div class="grid-2" style="gap: 10px;">
+          <button id="btn-rep-copy" type="button" class="btn">复制战绩摘要</button>
+          <button id="btn-export-csv-report" type="button" class="btn csv-export-btn" disabled title="暂无已平仓交易记录">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            导出交易 CSV
+          </button>
+        </div>
+        <span id="rep-copy-status" class="sr-only" role="status" aria-live="polite"></span>
 
         <div class="grid-2" style="gap: 10px;">
           <button id="btn-rep-practice" type="button" class="btn btn-secondary btn-lg">转入自由练习</button>
           <button id="btn-rep-restart" type="button" class="btn btn-primary btn-lg">开始新一轮</button>
         </div>
       </div>
-    </div>
+    </dialog>
+
+    <!-- E. Help & Hotkeys Modal -->
+    <dialog id="modal-help" class="modal-dialog" aria-labelledby="help-title">
+      <div class="modal-panel">
+        <div class="row-wrap divider-b" style="align-items: flex-start;">
+          <div>
+            <div class="modal-eyebrow">操作指南与快捷键</div>
+            <h2 id="help-title" class="text-lg bold" style="margin: 4px 0 0 0;">帮助与快捷键速查</h2>
+          </div>
+          <button id="btn-help-close" type="button" class="btn btn-ghost icon-btn" aria-label="关闭帮助窗口">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="col" style="gap: 6px;">
+          <span class="text-xs muted bold">快捷键一览</span>
+          <div class="hotkey-list">
+            <div class="hotkey-row"><span>暂停 / 继续行情</span><kbd>Space</kbd></div>
+            <div class="hotkey-row"><span>做多（Long）</span><kbd>B</kbd></div>
+            <div class="hotkey-row"><span>做空（Short）</span><kbd>S</kbd></div>
+            <div class="hotkey-row"><span>平仓当前品种</span><kbd>C</kbd></div>
+            <div class="hotkey-row"><span>打开 / 关闭帮助</span><span><kbd>?</kbd><kbd>F1</kbd></span></div>
+            <div class="hotkey-row"><span>关闭帮助并恢复</span><kbd>Esc</kbd></div>
+          </div>
+        </div>
+
+        <div class="col" style="gap: 6px;">
+          <span class="text-xs muted bold">核心机制速览</span>
+          <div class="glossary-list">
+            <div class="glossary-item">
+              <strong>专注度（交易纪律）</strong>
+              <span class="muted">连续亏损、强平或重仓扛单会降低专注度并放大点差滑点；低于 40 时将进入过热锁定，暂时限制 50x/100x 杠杆。盈利平仓、触发预设止损止盈，或空仓点击「结束本日」休整（+18 专注度）可恢复。</span>
+            </div>
+            <div class="glossary-item">
+              <strong>5日阶段考核</strong>
+              <span class="muted">30日挑战模式下，第 5、10、15、20、25、30 日收盘考核净值目标。达标免除当期运营费并获得 5 日 VIP 点差 -25%；未达标扣除运营费并降低 10 点专注度。</span>
+            </div>
+            <div class="glossary-item">
+              <strong>隔夜息</strong>
+              <span class="muted">日终保留持仓过夜需支付隔夜利息（名义仓位 × 0.008%，趋势波段流派减半），并承担次日开盘跳空波动风险。</span>
+            </div>
+            <div class="glossary-item">
+              <strong>R 倍数（-1R 与盈亏比）</strong>
+              <span class="muted">1R 代表开仓前设定的单笔初始止损风险额；盈亏比 = 预期回报 / 1R 风险额。复盘时用 R 倍数可客观衡量每笔交易的风险回报质量。</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-help-ok" type="button" class="btn btn-primary btn-lg">知道了（按 Esc 返回）</button>
+      </div>
+    </dialog>
+
+    <!-- Floating accessible tooltip -->
+    <div id="app-tooltip" class="app-tooltip hidden" popover="manual" role="tooltip"></div>
 
   </div>
 
@@ -1287,7 +1585,20 @@
       const TICKS_PER_CANDLE = 6;
       const MAX_CANDLES = 120;
       const VISIBLE_CANDLES = 65;
+      const LIQ_BUFFER_FACTOR = 0.92;
       const STORAGE_KEY = 'fx_minimal_sim_v2';
+      const SHORTCUTS_KEY = 'fx_minimal_sim_v2_shortcuts';
+      const ONBOARDING_KEY = `${STORAGE_KEY}_onboarded`;
+      const PREFS_STORAGE_KEY = 'fx_minimal_sim_v2_prefs';
+      const RUN_STORAGE_KEY = 'fx_minimal_sim_v2_run';
+      const SAVE_SCHEMA_VERSION = 1;
+      const AUTO_SAVE_INTERVAL_MS = 3000;
+      const MAX_EQUITY_POINTS = 120;
+      const VALID_REGIMES = ['trend_up', 'trend_down', 'range', 'squeeze'];
+      const VALID_LEVERAGES = [5, 10, 25, 50, 100];
+      const VALID_ALLOCS = [0.1, 0.25, 0.5, 1];
+      const VALID_SPEEDS = [1, 2, 4];
+      const VALID_BOTTOM_TABS = ['positions', 'history', 'analytics'];
 
       const INSTRUMENTS = {
         'USD/JPY': {
@@ -1379,12 +1690,17 @@
       // ============================================================
       // 2. State
       // ============================================================
+      const RECORD_SAVE_DELAY_MS = 3000;
+      let recordDirty = false;
+      let recordSaveTimer = null;
+
       function loadRecord() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const p = JSON.parse(raw);
-            return { bestEquity: Number(p.bestEquity) || INITIAL_CASH };
+            const bestEquity = Number(p.bestEquity);
+            return { bestEquity: Number.isFinite(bestEquity) && bestEquity > 0 ? Math.round(bestEquity) : INITIAL_CASH };
           }
         } catch (_) {}
         return { bestEquity: INITIAL_CASH };
@@ -1396,8 +1712,56 @@
         } catch (_) {}
       }
 
+      function scheduleSaveRecord() {
+        recordDirty = true;
+        if (recordSaveTimer !== null) return;
+        recordSaveTimer = setTimeout(() => {
+          recordSaveTimer = null;
+          flushRecord();
+        }, RECORD_SAVE_DELAY_MS);
+      }
+
+      function flushRecord() {
+        if (recordSaveTimer !== null) {
+          clearTimeout(recordSaveTimer);
+          recordSaveTimer = null;
+        }
+        if (!recordDirty) return;
+        recordDirty = false;
+        saveRecord();
+      }
+
+      function loadShortcutsEnabled() {
+        try {
+          return localStorage.getItem(SHORTCUTS_KEY) !== 'false';
+        } catch (_) {
+          return true;
+        }
+      }
+
+      function saveShortcutsEnabled(enabled) {
+        try {
+          localStorage.setItem(SHORTCUTS_KEY, enabled ? 'true' : 'false');
+        } catch (_) {}
+      }
+
+      function hasCompletedOnboarding() {
+        try {
+          return localStorage.getItem(ONBOARDING_KEY) === '1';
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function markOnboardingComplete() {
+        try {
+          localStorage.setItem(ONBOARDING_KEY, '1');
+        } catch (_) {}
+      }
+
       const state = {
         record: loadRecord(),
+        shortcutsEnabled: loadShortcutsEnabled(),
         mode: 'challenge', // 'challenge' | 'practice'
         mandate: 'standard', // 'standard' | 'swing' | 'institutional'
         day: 1,
@@ -1409,6 +1773,7 @@
         lossStreak: 0,
         vipDiscountDays: 0,
         checkpointsPassed: 0,
+        lastCheckpointDay: 0,
         dailyEntries: 0,
         heavyDrawdownTicks: 0,
         activeSymbol: 'USD/JPY',
@@ -1445,7 +1810,843 @@
       let timerId = null;
       let toastTimer = null;
       let setupFromReport = false;
+      let overnightCancellable = false;
+      let lastAutoSaveTs = 0;
+      let storageWarned = false;
+      let sessionSettled = false;
       const midPrevBySym = {};
+
+      // Revision counters & render caches for low-frequency panels
+      let briefsRev = 0;
+      let historyRev = 0;
+      let equityRev = 0;
+      let lastBriefsRev = -1;
+      let lastEquityKey = '';
+      let lastAnalyticsKey = '';
+      let perfStatsCacheRev = -1;
+      let perfStatsCache = null;
+      const ohlcEls = {
+        o: document.getElementById('ohlc-o'),
+        h: document.getElementById('ohlc-h'),
+        l: document.getElementById('ohlc-l'),
+        c: document.getElementById('ohlc-c')
+      };
+
+      // ============================================================
+      // 2b. Shared Native Dialog Controller
+      // ============================================================
+      const MODAL_CONFIG = {
+        'modal-setup': { dismissible: true },
+        'modal-overnight': { dismissible: () => overnightCancellable },
+        'modal-checkpoint': { dismissible: false },
+        'modal-report': { dismissible: false },
+        'modal-help': { dismissible: true }
+      };
+
+      function isModalDismissible(id) {
+        const cfg = MODAL_CONFIG[id];
+        if (!cfg) return false;
+        return typeof cfg.dismissible === 'function' ? cfg.dismissible() : Boolean(cfg.dismissible);
+      }
+      const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      const modalStack = [];
+
+      function syncModalOpenState() {
+        state.modalOpen = modalStack.length > 0;
+      }
+
+      function isElementFocusable(el) {
+        if (!(el instanceof HTMLElement)) return false;
+        if (el === document.body || el === document.documentElement) return false;
+        if (!el.isConnected || el.disabled) return false;
+        if (el.closest('.hidden') || el.closest('dialog:not([open])')) return false;
+        if (el.getClientRects().length === 0) return false;
+        const cs = getComputedStyle(el);
+        return cs.display !== 'none' && cs.visibility !== 'hidden';
+      }
+
+      function getFocusableElements(container) {
+        if (!container) return [];
+        return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(isElementFocusable);
+      }
+
+      function getFirstFocusable(container) {
+        return getFocusableElements(container)[0] || null;
+      }
+
+      function restoreFocusTarget(target) {
+        if (isElementFocusable(target)) {
+          target.focus();
+          return;
+        }
+        const fallbacks = [document.getElementById('btn-new-run'), document.getElementById('btn-pause')];
+        for (const fb of fallbacks) {
+          if (isElementFocusable(fb)) {
+            fb.focus();
+            return;
+          }
+        }
+      }
+
+      function openModal(id, options = {}) {
+        const dialog = document.getElementById(id);
+        if (!dialog) return;
+
+        const returnFocusTo = 'returnFocusTo' in options
+          ? options.returnFocusTo
+          : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+
+        const existingIdx = modalStack.findIndex(entry => entry.id === id);
+        if (existingIdx !== -1) {
+          modalStack.splice(existingIdx, 1);
+        }
+        modalStack.push({ id, returnFocusTo });
+        syncModalOpenState();
+
+        if (!dialog.open) {
+          dialog.showModal();
+        }
+
+        let initialEl = null;
+        if (options.initialFocus instanceof HTMLElement) {
+          if (isElementFocusable(options.initialFocus)) initialEl = options.initialFocus;
+        } else if (typeof options.initialFocus === 'string') {
+          const candidate = dialog.querySelector(options.initialFocus);
+          if (isElementFocusable(candidate)) initialEl = candidate;
+        }
+        if (!initialEl) {
+          initialEl = getFirstFocusable(dialog);
+        }
+        if (initialEl) {
+          initialEl.focus();
+        }
+      }
+
+      function closeModal(id, options = {}) {
+        const dialog = document.getElementById(id);
+        const idx = modalStack.findIndex(entry => entry.id === id);
+        const entry = idx !== -1 ? modalStack.splice(idx, 1)[0] : null;
+        syncModalOpenState();
+
+        if (dialog && dialog.open) {
+          dialog.close();
+        }
+
+        const returnTarget = 'returnFocusTo' in options
+          ? options.returnFocusTo
+          : (entry ? entry.returnFocusTo : null);
+
+        if (options.restoreFocus !== false && modalStack.length === 0) {
+          restoreFocusTarget(returnTarget);
+        }
+        return returnTarget;
+      }
+
+      function closeAllModals(options = {}) {
+        const openIds = [...new Set([
+          ...modalStack.map(entry => entry.id),
+          ...Object.keys(MODAL_CONFIG).filter(id => {
+            const el = document.getElementById(id);
+            return el && el.open;
+          })
+        ])];
+        let lastReturnTarget = null;
+        for (const id of openIds) {
+          lastReturnTarget = closeModal(id, { restoreFocus: false });
+        }
+        if (options.restoreFocus !== false && openIds.length > 0) {
+          restoreFocusTarget('returnFocusTo' in options ? options.returnFocusTo : lastReturnTarget);
+        }
+      }
+
+      // ============================================================
+      // 2.5 Preferences, Run Persistence, CSV Export & JSON Backup
+      // ============================================================
+      function loadPreferences() {
+        const defaults = {
+          cnColors: false,
+          showMa: true,
+          showDonchian: false,
+          speed: 1,
+          bottomTab: 'positions',
+          activeSymbol: 'USD/JPY'
+        };
+        try {
+          const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+          if (!raw) return defaults;
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object' || Array.isArray(p)) return defaults;
+          return {
+            cnColors: typeof p.cnColors === 'boolean' ? p.cnColors : defaults.cnColors,
+            showMa: typeof p.showMa === 'boolean' ? p.showMa : defaults.showMa,
+            showDonchian: typeof p.showDonchian === 'boolean' ? p.showDonchian : defaults.showDonchian,
+            speed: VALID_SPEEDS.includes(p.speed) ? p.speed : defaults.speed,
+            bottomTab: VALID_BOTTOM_TABS.includes(p.bottomTab) ? p.bottomTab : defaults.bottomTab,
+            activeSymbol: SYMBOLS.includes(p.activeSymbol) ? p.activeSymbol : defaults.activeSymbol
+          };
+        } catch (_) {
+          return defaults;
+        }
+      }
+
+      function savePreferences() {
+        try {
+          const payload = {
+            cnColors: Boolean(state.cnColors),
+            showMa: Boolean(state.showMa),
+            showDonchian: Boolean(state.showDonchian),
+            speed: VALID_SPEEDS.includes(state.speed) ? state.speed : 1,
+            bottomTab: VALID_BOTTOM_TABS.includes(state.bottomTab) ? state.bottomTab : 'positions',
+            activeSymbol: SYMBOLS.includes(state.activeSymbol) ? state.activeSymbol : 'USD/JPY'
+          };
+          localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      function applyPreferences(prefs) {
+        if (!prefs) return;
+        state.cnColors = prefs.cnColors;
+        state.showMa = prefs.showMa;
+        state.showDonchian = prefs.showDonchian;
+        state.speed = prefs.speed;
+        state.bottomTab = prefs.bottomTab;
+        state.activeSymbol = prefs.activeSymbol;
+      }
+
+      function warnStorageFailure() {
+        if (storageWarned) return;
+        storageWarned = true;
+        showToast('本地存储不可用或空间已满，当前对局将仅在内存中运行（可使用导出存档备份）', 'warning');
+      }
+
+      function buildRunSnapshot() {
+        const markets = {};
+        for (const sym of SYMBOLS) {
+          const m = state.markets[sym];
+          if (!m) continue;
+          markets[sym] = {
+            mid: m.mid,
+            regime: m.regime,
+            regimeTicksLeft: m.regimeTicksLeft,
+            rangeAnchor: m.rangeAnchor,
+            lastReturn: m.lastReturn,
+            macroStepBias: m.macroStepBias,
+            candles: m.candles.slice(-MAX_CANDLES).map(c => ({
+              open: c.open,
+              high: c.high,
+              low: c.low,
+              close: c.close,
+              vol: c.vol
+            }))
+          };
+        }
+
+        const positions = {};
+        for (const sym of Object.keys(state.positions)) {
+          const p = state.positions[sym];
+          if (!p) continue;
+          positions[sym] = {
+            symbol: p.symbol,
+            dir: p.dir,
+            leverage: p.leverage,
+            margin: p.margin,
+            entryPrice: p.entryPrice,
+            liqPrice: p.liqPrice,
+            sl: p.sl,
+            tp: p.tp,
+            initialRiskJpy: p.initialRiskJpy,
+            trailingActive: Boolean(p.trailingActive),
+            trailDist: p.trailDist,
+            bestPrice: p.bestPrice,
+            openDay: p.openDay,
+            openTick: p.openTick,
+            entrySpreadCost: p.entrySpreadCost
+          };
+        }
+
+        return {
+          version: SAVE_SCHEMA_VERSION,
+          savedAt: new Date().toISOString(),
+          data: {
+            mode: state.mode,
+            mandate: state.mandate,
+            day: state.day,
+            dayTimeLeftMs: state.dayTimeLeftMs,
+            cash: state.cash,
+            peakEquity: state.peakEquity,
+            maxDrawdownPct: state.maxDrawdownPct,
+            composure: state.composure,
+            lossStreak: state.lossStreak,
+            vipDiscountDays: state.vipDiscountDays,
+            checkpointsPassed: state.checkpointsPassed,
+            lastCheckpointDay: state.lastCheckpointDay,
+            dailyEntries: state.dailyEntries,
+            heavyDrawdownTicks: state.heavyDrawdownTicks,
+            activeSymbol: state.activeSymbol,
+            leverage: state.leverage,
+            allocPct: state.allocPct,
+            sltpMode: state.sltpMode,
+            slPct: state.slPct,
+            tpPct: state.tpPct,
+            paused: state.paused,
+            speed: state.speed,
+            cnColors: state.cnColors,
+            showMa: state.showMa,
+            showDonchian: state.showDonchian,
+            bottomTab: state.bottomTab,
+            tickCount: state.tickCount,
+            candleProgress: state.candleProgress,
+            markets,
+            positions,
+            history: state.history.map(h => ({
+              day: h.day,
+              symbol: h.symbol,
+              dir: h.dir,
+              leverage: h.leverage,
+              margin: h.margin,
+              entryPrice: h.entryPrice,
+              exitPrice: h.exitPrice,
+              pnl: h.pnl,
+              rMult: h.rMult,
+              reason: h.reason
+            })),
+            equityCurve: state.equityCurve.slice(-MAX_EQUITY_POINTS).map(pt => ({
+              label: pt.label,
+              equity: pt.equity
+            })),
+            macroCalendar: state.macroCalendar.map(c => ({
+              day: c.day,
+              name: c.name,
+              impacts: { ...c.impacts },
+              slotLabel: c.slotLabel,
+              triggerAtMs: c.triggerAtMs
+            })),
+            macroTriggeredDay: { ...state.macroTriggeredDay },
+            macroBurstTicks: state.macroBurstTicks,
+            macroNotice: state.macroNotice,
+            dailyBriefs: [...state.dailyBriefs]
+          }
+        };
+      }
+
+      function saveRunSnapshot(force = true) {
+        if (sessionSettled) return false;
+        if (!state.markets || SYMBOLS.some(sym => !state.markets[sym])) return false;
+        const now = Date.now();
+        if (!force && now - lastAutoSaveTs < AUTO_SAVE_INTERVAL_MS) return false;
+        try {
+          const snapshot = buildRunSnapshot();
+          localStorage.setItem(RUN_STORAGE_KEY, JSON.stringify(snapshot));
+          lastAutoSaveTs = now;
+          return true;
+        } catch (_) {
+          warnStorageFailure();
+          return false;
+        }
+      }
+
+      function clearRunSnapshot() {
+        try {
+          localStorage.removeItem(RUN_STORAGE_KEY);
+          lastAutoSaveTs = 0;
+          return true;
+        } catch (_) {
+          warnStorageFailure();
+          return false;
+        }
+      }
+
+      function isPlainObj(v) {
+        return v !== null && typeof v === 'object' && !Array.isArray(v);
+      }
+
+      function isFiniteNum(v) {
+        return typeof v === 'number' && Number.isFinite(v);
+      }
+
+      function isFiniteInt(v) {
+        return isFiniteNum(v) && Number.isInteger(v);
+      }
+
+      function validateRunSnapshot(payload) {
+        if (!isPlainObj(payload)) {
+          return { ok: false, error: '存档格式无效，必须为 JSON 对象' };
+        }
+        if (payload.version !== SAVE_SCHEMA_VERSION) {
+          return { ok: false, error: `不支持的存档版本（当前仅支持 v${SAVE_SCHEMA_VERSION}）` };
+        }
+        const d = payload.data;
+        if (!isPlainObj(d)) {
+          return { ok: false, error: '存档缺少核心数据字段 data' };
+        }
+        if (d.mode !== 'challenge' && d.mode !== 'practice') {
+          return { ok: false, error: '无效的交易模式' };
+        }
+        if (!MANDATES[d.mandate]) {
+          return { ok: false, error: '无效的交易流派' };
+        }
+        if (!isFiniteInt(d.day) || d.day < 1 || (d.mode === 'challenge' && d.day > MAX_DAYS) || d.day > 10000) {
+          return { ok: false, error: '交易日数值超出有效范围' };
+        }
+        if (!isFiniteNum(d.dayTimeLeftMs) || d.dayTimeLeftMs < 0 || d.dayTimeLeftMs > DAY_MS) {
+          return { ok: false, error: '当日剩余时间数值无效' };
+        }
+        if (!isFiniteNum(d.cash) || d.cash < 0) {
+          return { ok: false, error: '可用现金数值无效' };
+        }
+        if (!isFiniteNum(d.peakEquity) || d.peakEquity < 0) {
+          return { ok: false, error: '峰值净值数值无效' };
+        }
+        if (!isFiniteNum(d.maxDrawdownPct) || d.maxDrawdownPct < 0 || d.maxDrawdownPct > 100) {
+          return { ok: false, error: '最大回撤百分比无效' };
+        }
+        if (!isFiniteNum(d.composure) || d.composure < 0 || d.composure > 100) {
+          return { ok: false, error: '专注度数值无效' };
+        }
+        const nonNegInts = ['lossStreak', 'vipDiscountDays', 'checkpointsPassed', 'dailyEntries', 'heavyDrawdownTicks', 'tickCount', 'macroBurstTicks'];
+        for (const k of nonNegInts) {
+          if (!isFiniteInt(d[k]) || d[k] < 0) {
+            return { ok: false, error: `字段 ${k} 数值无效` };
+          }
+        }
+        if (!isFiniteInt(d.candleProgress) || d.candleProgress < 0 || d.candleProgress > TICKS_PER_CANDLE) {
+          return { ok: false, error: 'K线计数进度无效' };
+        }
+        const lastCheckpointDay = d.lastCheckpointDay === undefined ? 0 : d.lastCheckpointDay;
+        if (!isFiniteInt(lastCheckpointDay) || lastCheckpointDay < 0) {
+          return { ok: false, error: '字段 lastCheckpointDay 数值无效' };
+        }
+        if (!SYMBOLS.includes(d.activeSymbol)) {
+          return { ok: false, error: '当前选中品种无效' };
+        }
+        if (!VALID_LEVERAGES.includes(d.leverage) || d.leverage > MANDATES[d.mandate].maxLev) {
+          return { ok: false, error: '杠杆倍数无效或超出当前流派上限' };
+        }
+        if (!VALID_ALLOCS.includes(d.allocPct)) {
+          return { ok: false, error: '保证金投入比例无效' };
+        }
+        if (d.sltpMode !== 'pct' && d.sltpMode !== 'custom') {
+          return { ok: false, error: '止损止盈模式无效' };
+        }
+        if (!isFiniteNum(d.slPct) || d.slPct < 0 || d.slPct > 1 || !isFiniteNum(d.tpPct) || d.tpPct < 0 || d.tpPct > 1) {
+          return { ok: false, error: '止损或止盈百分比无效' };
+        }
+        if (!VALID_SPEEDS.includes(d.speed)) {
+          return { ok: false, error: '模拟倍速设置无效' };
+        }
+        if (!VALID_BOTTOM_TABS.includes(d.bottomTab)) {
+          return { ok: false, error: '底部面板页签无效' };
+        }
+        for (const bKey of ['paused', 'cnColors', 'showMa', 'showDonchian']) {
+          if (typeof d[bKey] !== 'boolean') {
+            return { ok: false, error: `布尔设置字段 ${bKey} 无效` };
+          }
+        }
+
+        // Validate markets
+        if (!isPlainObj(d.markets)) {
+          return { ok: false, error: '缺少行情数据结构' };
+        }
+        const cleanMarkets = {};
+        for (const sym of SYMBOLS) {
+          const m = d.markets[sym];
+          if (!isPlainObj(m)) {
+            return { ok: false, error: `缺少品种 ${sym} 的行情数据` };
+          }
+          if (!isFiniteNum(m.mid) || m.mid <= 0) {
+            return { ok: false, error: `品种 ${sym} 当前价格无效` };
+          }
+          if (!VALID_REGIMES.includes(m.regime)) {
+            return { ok: false, error: `品种 ${sym} 行情状态无效` };
+          }
+          if (!isFiniteNum(m.regimeTicksLeft) || m.regimeTicksLeft < 0 || !isFiniteNum(m.rangeAnchor) || m.rangeAnchor <= 0) {
+            return { ok: false, error: `品种 ${sym} 行情参数无效` };
+          }
+          if (!isFiniteNum(m.lastReturn) || !isFiniteNum(m.macroStepBias)) {
+            return { ok: false, error: `品种 ${sym} 动量参数无效` };
+          }
+          if (!Array.isArray(m.candles) || m.candles.length < 1 || m.candles.length > MAX_CANDLES) {
+            return { ok: false, error: `品种 ${sym} K线数据缺失或超出上限` };
+          }
+          const cleanCandles = [];
+          for (let i = 0; i < m.candles.length; i++) {
+            const c = m.candles[i];
+            if (!isPlainObj(c) || !isFiniteNum(c.open) || !isFiniteNum(c.high) || !isFiniteNum(c.low) || !isFiniteNum(c.close) || !isFiniteNum(c.vol)) {
+              return { ok: false, error: `品种 ${sym} 第 ${i + 1} 根 K线数据损坏` };
+            }
+            if (c.open <= 0 || c.high <= 0 || c.low <= 0 || c.close <= 0 || c.high < c.low || c.vol < 0) {
+              return { ok: false, error: `品种 ${sym} 第 ${i + 1} 根 K线价格范围无效` };
+            }
+            cleanCandles.push({ open: c.open, high: c.high, low: c.low, close: c.close, vol: c.vol });
+          }
+          cleanMarkets[sym] = {
+            mid: m.mid,
+            regime: m.regime,
+            regimeTicksLeft: m.regimeTicksLeft,
+            rangeAnchor: m.rangeAnchor,
+            lastReturn: m.lastReturn,
+            macroStepBias: m.macroStepBias,
+            candles: cleanCandles
+          };
+        }
+
+        // Validate positions
+        if (!isPlainObj(d.positions)) {
+          return { ok: false, error: '持仓数据结构无效' };
+        }
+        const cleanPositions = {};
+        for (const sym of Object.keys(d.positions)) {
+          if (!SYMBOLS.includes(sym)) {
+            return { ok: false, error: `未知持仓品种 ${sym}` };
+          }
+          const p = d.positions[sym];
+          if (!isPlainObj(p) || p.symbol !== sym || (p.dir !== 1 && p.dir !== -1)) {
+            return { ok: false, error: `持仓 ${sym} 方向或标识无效` };
+          }
+          if (!isFiniteNum(p.leverage) || p.leverage <= 0 || p.leverage > MANDATES[d.mandate].maxLev) {
+            return { ok: false, error: `持仓 ${sym} 杠杆倍数无效` };
+          }
+          if (!isFiniteNum(p.margin) || p.margin <= 0 || !isFiniteNum(p.entryPrice) || p.entryPrice <= 0 || !isFiniteNum(p.liqPrice) || p.liqPrice <= 0) {
+            return { ok: false, error: `持仓 ${sym} 保证金或价格无效` };
+          }
+          if ((p.sl !== null && (!isFiniteNum(p.sl) || p.sl <= 0)) || (p.tp !== null && (!isFiniteNum(p.tp) || p.tp <= 0))) {
+            return { ok: false, error: `持仓 ${sym} 止损止盈价格无效` };
+          }
+          if (!isFiniteNum(p.initialRiskJpy) || p.initialRiskJpy < 0 || typeof p.trailingActive !== 'boolean' || !isFiniteNum(p.trailDist) || p.trailDist < 0 || !isFiniteNum(p.bestPrice) || p.bestPrice <= 0 || !isFiniteInt(p.openDay) || p.openDay < 1 || !isFiniteInt(p.openTick) || p.openTick < 0 || !isFiniteNum(p.entrySpreadCost) || p.entrySpreadCost < 0) {
+            return { ok: false, error: `持仓 ${sym} 风控参数无效` };
+          }
+          cleanPositions[sym] = {
+            symbol: p.symbol,
+            dir: p.dir,
+            leverage: p.leverage,
+            margin: p.margin,
+            entryPrice: p.entryPrice,
+            liqPrice: p.liqPrice,
+            sl: p.sl,
+            tp: p.tp,
+            initialRiskJpy: p.initialRiskJpy,
+            trailingActive: p.trailingActive,
+            trailDist: p.trailDist,
+            bestPrice: p.bestPrice,
+            openDay: p.openDay,
+            openTick: p.openTick,
+            entrySpreadCost: p.entrySpreadCost
+          };
+        }
+
+        // Validate history
+        if (!Array.isArray(d.history)) {
+          return { ok: false, error: '交易历史数据无效' };
+        }
+        const cleanHistory = [];
+        for (let i = 0; i < d.history.length; i++) {
+          const h = d.history[i];
+          if (!isPlainObj(h) || !isFiniteInt(h.day) || h.day < 1 || !SYMBOLS.includes(h.symbol) || (h.dir !== 1 && h.dir !== -1)) {
+            return { ok: false, error: `第 ${i + 1} 条交易记录基础字段无效` };
+          }
+          if (!isFiniteNum(h.leverage) || h.leverage <= 0 || !isFiniteNum(h.margin) || h.margin <= 0 || !isFiniteNum(h.entryPrice) || h.entryPrice <= 0 || !isFiniteNum(h.exitPrice) || h.exitPrice <= 0 || !isFiniteNum(h.pnl)) {
+            return { ok: false, error: `第 ${i + 1} 条交易记录数值无效` };
+          }
+          if (h.rMult !== null && !isFiniteNum(h.rMult)) {
+            return { ok: false, error: `第 ${i + 1} 条交易记录 R倍数无效` };
+          }
+          if (typeof h.reason !== 'string') {
+            return { ok: false, error: `第 ${i + 1} 条交易记录平仓原因无效` };
+          }
+          cleanHistory.push({
+            day: h.day,
+            symbol: h.symbol,
+            dir: h.dir,
+            leverage: h.leverage,
+            margin: h.margin,
+            entryPrice: h.entryPrice,
+            exitPrice: h.exitPrice,
+            pnl: h.pnl,
+            rMult: h.rMult,
+            reason: h.reason
+          });
+        }
+
+        // Validate equityCurve
+        if (!Array.isArray(d.equityCurve) || d.equityCurve.length < 1) {
+          return { ok: false, error: '净值曲线数据缺失' };
+        }
+        const cleanEquityCurve = [];
+        for (const pt of d.equityCurve.slice(-MAX_EQUITY_POINTS)) {
+          if (!isPlainObj(pt) || typeof pt.label !== 'string' || !isFiniteNum(pt.equity) || pt.equity < 0) {
+            return { ok: false, error: '净值曲线节点数据无效' };
+          }
+          cleanEquityCurve.push({ label: pt.label, equity: pt.equity });
+        }
+
+        // Validate macroCalendar
+        if (!Array.isArray(d.macroCalendar)) {
+          return { ok: false, error: '宏观经济日历数据无效' };
+        }
+        const cleanMacroCalendar = [];
+        for (const evt of d.macroCalendar) {
+          if (!isPlainObj(evt) || !isFiniteInt(evt.day) || evt.day < 1 || typeof evt.name !== 'string' || !isPlainObj(evt.impacts) || typeof evt.slotLabel !== 'string' || !isFiniteNum(evt.triggerAtMs) || evt.triggerAtMs < 0) {
+            return { ok: false, error: '宏观事件字段无效' };
+          }
+          const impacts = {};
+          for (const sym of SYMBOLS) {
+            if (evt.impacts[sym] !== undefined) {
+              if (!isFiniteNum(evt.impacts[sym])) return { ok: false, error: '宏观事件影响系数无效' };
+              impacts[sym] = evt.impacts[sym];
+            }
+          }
+          cleanMacroCalendar.push({
+            day: evt.day,
+            name: evt.name,
+            impacts,
+            slotLabel: evt.slotLabel,
+            triggerAtMs: evt.triggerAtMs
+          });
+        }
+
+        if (!isPlainObj(d.macroTriggeredDay)) {
+          return { ok: false, error: '宏观事件触发记录无效' };
+        }
+        const cleanTriggered = {};
+        for (const k of Object.keys(d.macroTriggeredDay)) {
+          cleanTriggered[k] = Boolean(d.macroTriggeredDay[k]);
+        }
+
+        if (typeof d.macroNotice !== 'string') {
+          return { ok: false, error: '宏观提示文本无效' };
+        }
+        if (!Array.isArray(d.dailyBriefs) || d.dailyBriefs.some(b => typeof b !== 'string')) {
+          return { ok: false, error: '每日简报数据无效' };
+        }
+
+        return {
+          ok: true,
+          data: {
+            mode: d.mode,
+            mandate: d.mandate,
+            day: d.day,
+            dayTimeLeftMs: d.dayTimeLeftMs,
+            cash: d.cash,
+            peakEquity: d.peakEquity,
+            maxDrawdownPct: d.maxDrawdownPct,
+            composure: clampComposure(d.composure),
+            lossStreak: d.lossStreak,
+            vipDiscountDays: d.vipDiscountDays,
+            checkpointsPassed: d.checkpointsPassed,
+            lastCheckpointDay,
+            dailyEntries: d.dailyEntries,
+            heavyDrawdownTicks: d.heavyDrawdownTicks,
+            activeSymbol: d.activeSymbol,
+            leverage: d.leverage,
+            allocPct: d.allocPct,
+            sltpMode: d.sltpMode,
+            slPct: d.slPct,
+            tpPct: d.tpPct,
+            paused: d.paused,
+            speed: d.speed,
+            cnColors: d.cnColors,
+            showMa: d.showMa,
+            showDonchian: d.showDonchian,
+            bottomTab: d.bottomTab,
+            tickCount: d.tickCount,
+            candleProgress: d.candleProgress,
+            markets: cleanMarkets,
+            positions: cleanPositions,
+            history: cleanHistory,
+            equityCurve: cleanEquityCurve,
+            macroCalendar: cleanMacroCalendar,
+            macroTriggeredDay: cleanTriggered,
+            macroBurstTicks: d.macroBurstTicks,
+            macroNotice: d.macroNotice,
+            dailyBriefs: [...d.dailyBriefs]
+          }
+        };
+      }
+
+      function applyRunSnapshot(data) {
+        state.mode = data.mode;
+        state.mandate = data.mandate;
+        state.day = data.day;
+        state.dayTimeLeftMs = data.dayTimeLeftMs;
+        state.cash = data.cash;
+        state.peakEquity = data.peakEquity;
+        state.maxDrawdownPct = data.maxDrawdownPct;
+        state.composure = data.composure;
+        state.lossStreak = data.lossStreak;
+        state.vipDiscountDays = data.vipDiscountDays;
+        state.checkpointsPassed = data.checkpointsPassed;
+        state.lastCheckpointDay = data.lastCheckpointDay || 0;
+        state.dailyEntries = data.dailyEntries;
+        state.heavyDrawdownTicks = data.heavyDrawdownTicks;
+        state.activeSymbol = data.activeSymbol;
+        state.leverage = data.leverage;
+        state.allocPct = data.allocPct;
+        state.sltpMode = data.sltpMode;
+        state.slPct = data.slPct;
+        state.tpPct = data.tpPct;
+        state.speed = data.speed;
+        state.cnColors = data.cnColors;
+        state.showMa = data.showMa;
+        state.showDonchian = data.showDonchian;
+        state.bottomTab = data.bottomTab;
+        state.tickCount = data.tickCount;
+        state.candleProgress = data.candleProgress;
+        state.markets = data.markets;
+        state.positions = data.positions;
+        state.history = data.history;
+        state.equityCurve = data.equityCurve;
+        state.macroCalendar = data.macroCalendar;
+        state.macroTriggeredDay = data.macroTriggeredDay;
+        state.macroBurstTicks = data.macroBurstTicks;
+        state.macroNotice = data.macroNotice;
+        state.dailyBriefs = data.dailyBriefs;
+
+        // Reset transient UI state & rebuild caches/revisions
+        const hasOpenPositions = Object.keys(state.positions).length > 0;
+        sessionSettled = false;
+        state.paused = hasOpenPositions ? true : data.paused;
+        state.crosshair = null;
+        setupFromReport = false;
+        overnightCancellable = false;
+        document.getElementById('btn-ov-cancel').classList.add('hidden');
+        for (const sym of SYMBOLS) updateMarketIndicators(state.markets[sym]);
+        for (const sym of Object.keys(midPrevBySym)) delete midPrevBySym[sym];
+        briefsRev += 1;
+        historyRev += 1;
+        equityRev += 1;
+        perfStatsCacheRev = -1;
+        lastEquityKey = '';
+        lastAnalyticsKey = '';
+        closeAllModals({ restoreFocus: false });
+        savePreferences();
+
+        return { hasOpenPositions };
+      }
+
+      function restoreRunOnBoot() {
+        let raw = null;
+        try {
+          raw = localStorage.getItem(RUN_STORAGE_KEY);
+        } catch (_) {
+          warnStorageFailure();
+          return { restored: false, hasOpenPositions: false };
+        }
+        if (!raw) return { restored: false, hasOpenPositions: false };
+        try {
+          const parsed = JSON.parse(raw);
+          const res = validateRunSnapshot(parsed);
+          if (!res.ok) {
+            clearRunSnapshot();
+            return { restored: false, hasOpenPositions: false, invalid: true };
+          }
+          const { hasOpenPositions } = applyRunSnapshot(res.data);
+          return { restored: true, hasOpenPositions };
+        } catch (_) {
+          clearRunSnapshot();
+          return { restored: false, hasOpenPositions: false, invalid: true };
+        }
+      }
+
+      function escapeCsvCell(value) {
+        const str = value === null || value === undefined ? '' : String(value);
+        if (/[",\r\n]/.test(str)) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      }
+
+      function buildHistoryCsv() {
+        const headers = ['交易日', '品种', '方向', '杠杆(x)', '保证金(JPY)', '开仓价', '平仓价', '已实现盈亏(JPY)', 'R倍数', '平仓原因'];
+        const lines = [headers.map(escapeCsvCell).join(',')];
+        for (const h of state.history) {
+          const row = [
+            h.day,
+            h.symbol,
+            h.dir === 1 ? '做多' : '做空',
+            h.leverage,
+            Math.round(h.margin),
+            formatPrice(h.symbol, h.entryPrice),
+            formatPrice(h.symbol, h.exitPrice),
+            Number(h.pnl).toFixed(2),
+            h.rMult !== null && Number.isFinite(h.rMult) ? h.rMult.toFixed(2) : '',
+            h.reason || ''
+          ];
+          lines.push(row.map(escapeCsvCell).join(','));
+        }
+        return `\uFEFF${lines.join('\r\n')}`;
+      }
+
+      function formatFileStamp() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+      }
+
+      function downloadBlob(content, mimeType, filename) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportHistoryCsv() {
+        if (!state.history.length) {
+          showToast('暂无已平仓交易记录可导出', 'warning');
+          return;
+        }
+        const csv = buildHistoryCsv();
+        const filename = `fx30-trades-d${state.day}-${formatFileStamp()}.csv`;
+        downloadBlob(csv, 'text/csv;charset=utf-8;', filename);
+        showToast(`已导出 ${state.history.length} 笔交易记录 (${filename})`, 'success');
+      }
+
+      function exportRunJson() {
+        const snapshot = buildRunSnapshot();
+        const json = JSON.stringify(snapshot, null, 2);
+        const filename = `fx30-save-d${state.day}-${formatFileStamp()}.json`;
+        downloadBlob(json, 'application/json;charset=utf-8;', filename);
+        showToast(`已导出第 ${state.day} 日存档 (${filename})`, 'success');
+      }
+
+      function importRunJsonFile(file) {
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+          showToast('导入失败：存档文件过大（限制 5MB 以内）', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            const res = validateRunSnapshot(parsed);
+            if (!res.ok) {
+              showToast(`导入失败：${res.error}`, 'error');
+              return;
+            }
+            const { hasOpenPositions } = applyRunSnapshot(res.data);
+            saveRunSnapshot(true);
+            restartTimer();
+            renderAll();
+            showToast(
+              hasOpenPositions
+                ? `已导入第 ${state.day} 日存档（当前有持仓，已自动暂停行情）`
+                : `已成功导入第 ${state.day} 日存档`,
+              'success'
+            );
+          } catch (_) {
+            showToast('导入失败：JSON 文件解析失败或格式损坏', 'error');
+          }
+        };
+        reader.onerror = () => {
+          showToast('导入失败：无法读取本地文件', 'error');
+        };
+        reader.readAsText(file, 'utf-8');
+      }
 
       // ============================================================
       // 3. Math, Spread & Composure Helpers
@@ -1483,15 +2684,45 @@
         return { mid, bid: mid - half, ask: mid + half };
       }
 
+      function getMarkPrice(dir, quote) {
+        return dir === 1 ? quote.bid : quote.ask;
+      }
+
+      function calcLiqPrice(entryPrice, dir, leverage) {
+        return dir === 1
+          ? entryPrice * (1 - LIQ_BUFFER_FACTOR / leverage)
+          : entryPrice * (1 + LIQ_BUFFER_FACTOR / leverage);
+      }
+
+      function calcLiqDistancePct(leverage) {
+        return (LIQ_BUFFER_FACTOR * 100) / leverage;
+      }
+
+      function calcInitialRiskJpy(margin, leverage, entryPrice, stopLoss) {
+        return stopLoss !== null ? margin * leverage * Math.abs(entryPrice - stopLoss) / entryPrice : 0;
+      }
+
+      function calcAllocMargin(cash, allocPct) {
+        return allocPct >= 1 ? Math.floor(cash) : Math.floor(cash * allocPct);
+      }
+
+      function calcSpreadCost(margin, leverage, spreadBps) {
+        return margin * leverage * (spreadBps / 10000);
+      }
+
+      function calcHeldCandles(tickCount, openTick) {
+        return Math.floor((tickCount - openTick) / TICKS_PER_CANDLE);
+      }
+
       function calcPositionPnl(pos) {
         const q = getQuote(pos.symbol);
-        const mark = pos.dir === 1 ? q.bid : q.ask;
+        const mark = getMarkPrice(pos.dir, q);
         return pos.margin * pos.leverage * pos.dir * ((mark - pos.entryPrice) / pos.entryPrice);
       }
 
       function calcBufferPct(pos) {
         const q = getQuote(pos.symbol);
-        const mark = pos.dir === 1 ? q.bid : q.ask;
+        const mark = getMarkPrice(pos.dir, q);
         const total = Math.abs(pos.entryPrice - pos.liqPrice);
         if (total <= 0) return 0;
         const rem = pos.dir === 1 ? (mark - pos.liqPrice) : (pos.liqPrice - mark);
@@ -1510,9 +2741,10 @@
         if (equity > state.peakEquity) state.peakEquity = equity;
         const curDdPct = state.peakEquity > 0 ? Math.max(0, ((state.peakEquity - equity) / state.peakEquity) * 100) : 0;
         if (curDdPct > state.maxDrawdownPct) state.maxDrawdownPct = curDdPct;
-        if (equity > state.record.bestEquity) {
-          state.record.bestEquity = Math.round(equity);
-          saveRecord();
+        const roundedEquity = Math.round(equity);
+        if (roundedEquity > state.record.bestEquity) {
+          state.record.bestEquity = roundedEquity;
+          scheduleSaveRecord();
         }
         return { usedMargin, floatingPnl, equity, curDdPct };
       }
@@ -1538,23 +2770,37 @@
 
       function showToast(msg, tone = 'info') {
         const el = document.getElementById('toast');
+        const supportsPopover = typeof el.showPopover === 'function' && typeof el.hidePopover === 'function';
         el.textContent = msg;
         el.classList.remove('hidden');
         const styles = {
-          success: ['var(--success)', 'color-mix(in srgb, var(--success) 14%, var(--card))'],
-          error: ['var(--error)', 'color-mix(in srgb, var(--error) 14%, var(--card))'],
-          warning: ['var(--warning)', 'color-mix(in srgb, var(--warning) 14%, var(--card))'],
+          success: ['var(--success)', 'color-mix(in srgb, var(--success) 10%, var(--card))'],
+          error: ['var(--error)', 'color-mix(in srgb, var(--error) 10%, var(--card))'],
+          warning: ['var(--warning)', 'color-mix(in srgb, var(--warning) 10%, var(--card))'],
           info: ['var(--border-strong)', 'var(--card)']
         };
         const [bd, bg] = styles[tone] || styles.info;
         el.style.borderColor = tone === 'info' ? bd : `color-mix(in srgb, ${bd} 55%, transparent)`;
         el.style.color = tone === 'info' ? 'var(--foreground)' : bd;
         el.style.backgroundColor = bg;
+        if (supportsPopover) {
+          try {
+            if (el.matches(':popover-open')) el.hidePopover();
+            el.showPopover();
+          } catch (_) {}
+        }
         el.classList.remove('toast-anim');
         void el.offsetWidth;
         el.classList.add('toast-anim');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+        toastTimer = setTimeout(() => {
+          if (supportsPopover) {
+            try {
+              if (el.matches(':popover-open')) el.hidePopover();
+            } catch (_) {}
+          }
+          el.classList.add('hidden');
+        }, 3200);
       }
 
       // ============================================================
@@ -1690,18 +2936,37 @@
           }
           return noisePool[Math.floor(Math.random() * noisePool.length)];
         });
+        briefsRev += 1;
+      }
+
+      function updateMarketIndicators(m) {
+        const candles = m.candles;
+        const len = candles.length;
+        const ma10 = new Array(len);
+        const ma30 = new Array(len);
+        let sum10 = 0;
+        let sum30 = 0;
+        for (let i = 0; i < len; i++) {
+          const close = candles[i].close;
+          sum10 += close;
+          sum30 += close;
+          if (i >= 10) sum10 -= candles[i - 10].close;
+          if (i >= 30) sum30 -= candles[i - 30].close;
+          ma10[i] = sum10 / (i < 10 ? i + 1 : 10);
+          ma30[i] = sum30 / (i < 30 ? i + 1 : 30);
+        }
+        m.ma10 = ma10;
+        m.ma30 = ma30;
       }
 
       function getObservableTechState(sym) {
-        const candles = state.markets[sym].candles;
+        const m = state.markets[sym];
+        const candles = m.candles;
         if (candles.length < 30) {
           return { text: '均线粘合 · 波动平稳', bias: 'range' };
         }
-        const closes = candles.map(d => d.close);
-        const ma10 = computeSma(closes, 10);
-        const ma30 = computeSma(closes, 30);
-        const m10 = ma10[ma10.length - 1];
-        const m30 = ma30[ma30.length - 1];
+        const m10 = m.ma10[m.ma10.length - 1];
+        const m30 = m.ma30[m.ma30.length - 1];
 
         let trendLabel = '均线粘合';
         let bias = 'range';
@@ -1740,7 +3005,9 @@
             rangeAnchor: inst.base,
             lastReturn: 0,
             macroStepBias: 0,
-            candles: []
+            candles: [],
+            ma10: [],
+            ma30: []
           };
 
           for (let i = 0; i < 70; i++) {
@@ -1761,6 +3028,7 @@
               vol: ((high - low) / open) * 10000
             });
           }
+          updateMarketIndicators(m);
           state.markets[sym] = m;
         }
         generateDailyBriefs();
@@ -1817,6 +3085,7 @@
             if (m.mid < c.low) c.low = m.mid;
             c.vol += (Math.abs(m.mid - prevClose) / prevClose) * 10000;
           }
+          updateMarketIndicators(m);
         }
 
         if (state.macroBurstTicks > 0) {
@@ -1849,10 +3118,11 @@
 
         state.dayTimeLeftMs = Math.max(0, state.dayTimeLeftMs - TICK_MS_1X);
         if (state.dayTimeLeftMs <= 0) {
-          handleDayEnd();
+          handleDayEnd(false);
         }
 
-        renderAll();
+        saveRunSnapshot(false);
+        renderTick();
       }
 
       function evaluatePositionsOnTick() {
@@ -1860,7 +3130,7 @@
           const pos = state.positions[sym];
           if (!pos) continue;
           const q = getQuote(sym);
-          const mark = pos.dir === 1 ? q.bid : q.ask;
+          const mark = getMarkPrice(pos.dir, q);
 
           if (pos.trailingActive && pos.trailDist > 0) {
             if (pos.dir === 1) {
@@ -1917,7 +3187,7 @@
           showToast(`当前杠杆上限为 ${maxLev}x，已自动调整`, 'warning');
         }
 
-        const margin = state.allocPct >= 1 ? Math.floor(state.cash) : Math.floor(state.cash * state.allocPct);
+        const margin = calcAllocMargin(state.cash, state.allocPct);
         if (margin < 1000) {
           showToast('可用资金不足 ¥1,000，无法开仓', 'error');
           return;
@@ -1926,7 +3196,7 @@
         const q = getQuote(sym);
         const entry = dir === 1 ? q.ask : q.bid;
         const lev = state.leverage;
-        const liq = dir === 1 ? entry * (1 - 0.92 / lev) : entry * (1 + 0.92 / lev);
+        const liq = calcLiqPrice(entry, dir, lev);
 
         let sl = null;
         let tp = null;
@@ -1953,9 +3223,9 @@
           return;
         }
 
-        const initialRiskJpy = sl !== null ? margin * lev * Math.abs(entry - sl) / entry : 0;
+        const initialRiskJpy = calcInitialRiskJpy(margin, lev, entry, sl);
         const trailDist = sl !== null ? Math.abs(entry - sl) : entry * 0.008;
-        const entrySpreadCost = margin * lev * (getEffectiveSpreadBps(sym) / 10000);
+        const entrySpreadCost = calcSpreadCost(margin, lev, getEffectiveSpreadBps(sym));
 
         state.cash -= margin;
         state.dailyEntries += 1;
@@ -1978,14 +3248,45 @@
         };
 
         showToast(`开仓成交：${sym} ${dir === 1 ? '做多' : '做空'} ${lev}x (${formatJpy(margin)})`, 'success');
+        saveRunSnapshot(true);
         renderAll();
       }
 
-      function closePosition(sym, fraction = 1.0, reason = '手动平仓') {
+      function recordTradeHistory(sym, pos, { margin, exitPrice, pnl, rMult, reason }) {
+        state.history.unshift({
+          day: state.day,
+          symbol: sym,
+          dir: pos.dir,
+          leverage: pos.leverage,
+          margin,
+          entryPrice: pos.entryPrice,
+          exitPrice,
+          pnl,
+          rMult,
+          reason
+        });
+        historyRev += 1;
+      }
+
+      function recordEquityPoint(equity, cap = 120) {
+        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(equity) });
+        if (cap !== null && state.equityCurve.length > cap) state.equityCurve.shift();
+        equityRev += 1;
+      }
+
+      function checkBankruptcy(equity) {
+        if (equity < 1000 && Object.keys(state.positions).length === 0) {
+          openReportModal(true);
+          return true;
+        }
+        return false;
+      }
+
+      function closePosition(sym, fraction = 1.0, reason = '手动平仓', skipRender = false) {
         const pos = state.positions[sym];
         if (!pos) return;
         const q = getQuote(sym);
-        const exitPrice = pos.dir === 1 ? q.bid : q.ask;
+        const exitPrice = getMarkPrice(pos.dir, q);
         const fullPnl = calcPositionPnl(pos);
 
         // Partial close floor guard: prevent tiny remainder or 0-margin history entries
@@ -2002,7 +3303,7 @@
         const rawRealizedPnl = actualFraction >= 1.0 ? fullPnl : fullPnl * sliceRatio;
 
         // Trend swing mandate: holding >= 12 candles rebates opening spread cost
-        const heldCandles = Math.floor((state.tickCount - pos.openTick) / TICKS_PER_CANDLE);
+        const heldCandles = calcHeldCandles(state.tickCount, pos.openTick);
         let spreadRebate = 0;
         if (state.mandate === 'swing' && heldCandles >= 12 && pos.entrySpreadCost > 0) {
           spreadRebate = Math.round(pos.entrySpreadCost * sliceRatio);
@@ -2033,13 +3334,8 @@
           adjustComposure(penalty + discBonus);
         }
 
-        state.history.unshift({
-          day: state.day,
-          symbol: sym,
-          dir: pos.dir,
-          leverage: pos.leverage,
+        recordTradeHistory(sym, pos, {
           margin: closeMargin,
-          entryPrice: pos.entryPrice,
           exitPrice,
           pnl: realizedPnl,
           rMult,
@@ -2047,36 +3343,32 @@
         });
 
         const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
-        if (state.equityCurve.length > 120) state.equityCurve.shift();
+        flushRecord();
+        recordEquityPoint(metrics.equity);
 
         const rebateNote = spreadRebate > 0 ? `（含退还点差 +${formatJpy(spreadRebate)}）` : '';
         showToast(`${reason}：${sym} ${formatJpy(realizedPnl, true)}${rebateNote}`, realizedPnl >= 0 ? 'success' : 'warning');
 
-        if (metrics.equity < 1000 && Object.keys(state.positions).length === 0) {
-          openReportModal(true);
+        checkBankruptcy(metrics.equity);
+        if (!skipRender) {
+          saveRunSnapshot(true);
+          renderAll();
         }
-        renderAll();
       }
 
       function liquidatePosition(sym) {
         const pos = state.positions[sym];
         if (!pos) return;
         const q = getQuote(sym);
-        const exitPrice = pos.dir === 1 ? q.bid : q.ask;
+        const exitPrice = getMarkPrice(pos.dir, q);
         const lostMargin = pos.margin;
         delete state.positions[sym];
 
         state.lossStreak += 1;
         adjustComposure(-30);
 
-        state.history.unshift({
-          day: state.day,
-          symbol: sym,
-          dir: pos.dir,
-          leverage: pos.leverage,
+        recordTradeHistory(sym, pos, {
           margin: lostMargin,
-          entryPrice: pos.entryPrice,
           exitPrice,
           pnl: -lostMargin,
           rMult: pos.initialRiskJpy > 0 ? -lostMargin / pos.initialRiskJpy : null,
@@ -2084,12 +3376,16 @@
         });
 
         const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
+        recordEquityPoint(metrics.equity);
         showToast(`${sym} 触发强平，损失保证金 ${formatJpy(lostMargin)}，专注度 -30`, 'error');
 
-        if (metrics.equity < 1000 && Object.keys(state.positions).length === 0) {
-          openReportModal(true);
-        }
+        checkBankruptcy(metrics.equity);
+        saveRunSnapshot(true);
+      }
+
+      function isStopAtOrBetterThanBreakeven(pos) {
+        if (!pos || pos.sl === null) return false;
+        return pos.dir === 1 ? pos.sl >= pos.entryPrice : pos.sl <= pos.entryPrice;
       }
 
       function moveToBreakeven(sym) {
@@ -2100,8 +3396,13 @@
           showToast('仅在浮盈状态下可移至保本', 'warning');
           return;
         }
+        if (isStopAtOrBetterThanBreakeven(pos)) {
+          showToast('当前止损已锁定保本或盈利，无需移回开仓价', 'warning');
+          return;
+        }
         pos.sl = pos.entryPrice;
         showToast(`${sym} 止损已移至开仓保本价 ${formatPrice(sym, pos.entryPrice)}`, 'success');
+        saveRunSnapshot(true);
         renderAll();
       }
 
@@ -2111,19 +3412,20 @@
         pos.trailingActive = !pos.trailingActive;
         if (pos.trailingActive) {
           const q = getQuote(sym);
-          const mark = pos.dir === 1 ? q.bid : q.ask;
+          const mark = getMarkPrice(pos.dir, q);
           pos.bestPrice = pos.dir === 1 ? Math.max(pos.entryPrice, mark) : Math.min(pos.entryPrice, mark);
           showToast(`${sym} 追踪止损已开启（回撤步长 ${(pos.trailDist / pos.entryPrice * 100).toFixed(2)}%）`, 'info');
         } else {
           showToast(`${sym} 追踪止损已关闭`, 'info');
         }
+        saveRunSnapshot(true);
         renderAll();
       }
 
       function scaleInPosition(sym) {
         const pos = state.positions[sym];
         if (!pos) return;
-        const addMargin = state.allocPct >= 1 ? Math.floor(state.cash) : Math.floor(state.cash * state.allocPct);
+        const addMargin = calcAllocMargin(state.cash, state.allocPct);
         if (addMargin < 1000) {
           showToast('可用资金不足 ¥1,000，无法加仓', 'error');
           return;
@@ -2132,8 +3434,8 @@
         const execPrice = pos.dir === 1 ? q.ask : q.bid;
         const newAvg = (pos.margin + addMargin) / (pos.margin / pos.entryPrice + addMargin / execPrice);
         const newMargin = pos.margin + addMargin;
-        const newLiq = pos.dir === 1 ? newAvg * (1 - 0.92 / pos.leverage) : newAvg * (1 + 0.92 / pos.leverage);
-        const addSpreadCost = addMargin * pos.leverage * (getEffectiveSpreadBps(sym) / 10000);
+        const newLiq = calcLiqPrice(newAvg, pos.dir, pos.leverage);
+        const addSpreadCost = calcSpreadCost(addMargin, pos.leverage, getEffectiveSpreadBps(sym));
 
         state.cash -= addMargin;
         pos.margin = newMargin;
@@ -2141,10 +3443,11 @@
         pos.liqPrice = newLiq;
         pos.entrySpreadCost += addSpreadCost;
         if (pos.sl !== null) {
-          pos.initialRiskJpy = newMargin * pos.leverage * Math.abs(newAvg - pos.sl) / newAvg;
+          pos.initialRiskJpy = calcInitialRiskJpy(newMargin, pos.leverage, newAvg, pos.sl);
         }
 
         showToast(`${sym} 已加仓 ${formatJpy(addMargin)}，新均价 ${formatPrice(sym, newAvg)}`, 'info');
+        saveRunSnapshot(true);
         renderAll();
       }
 
@@ -2152,7 +3455,7 @@
         const pos = state.positions[sym];
         if (!pos) return;
         const q = getQuote(sym);
-        const mark = pos.dir === 1 ? q.bid : q.ask;
+        const mark = getMarkPrice(pos.dir, q);
         const slRaw = document.getElementById('inp-pos-sl').value.trim();
         const tpRaw = document.getElementById('inp-pos-tp').value.trim();
         const newSl = slRaw === '' ? null : parseFloat(slRaw);
@@ -2174,9 +3477,10 @@
         pos.tp = newTp;
         if (newSl !== null) {
           pos.trailDist = Math.abs(pos.entryPrice - newSl);
-          pos.initialRiskJpy = pos.margin * pos.leverage * Math.abs(pos.entryPrice - newSl) / pos.entryPrice;
+          pos.initialRiskJpy = calcInitialRiskJpy(pos.margin, pos.leverage, pos.entryPrice, newSl);
         }
         showToast(`${sym} 止损/止盈已更新`, 'success');
+        saveRunSnapshot(true);
         renderAll();
       }
 
@@ -2188,10 +3492,10 @@
         return Math.round(state.mandate === 'swing' ? raw * 0.5 : raw);
       }
 
-      function handleDayEnd() {
+      function handleDayEnd(isManual = false) {
         const openSyms = Object.keys(state.positions);
         if (openSyms.length > 0) {
-          state.modalOpen = true;
+          overnightCancellable = Boolean(isManual && state.dayTimeLeftMs > 0);
           document.getElementById('ov-title').textContent = `第 ${state.day} 日收盘 · 持仓处理`;
           let totalSwap = 0;
           const lines = openSyms.map(sym => {
@@ -2199,11 +3503,12 @@
             const pnl = calcPositionPnl(pos);
             const swap = calcOvernightSwap(pos);
             totalSwap += swap;
-            return `<div class="row-wrap"><span>${sym} (${pos.dir === 1 ? '多' : '空'} ${pos.leverage}x)</span><span>浮盈亏 ${formatJpy(pnl, true)} · 隔夜息 -${formatJpy(swap)}</span></div>`;
+            return `<div class="row-wrap"><span>${sym} (${pos.dir === 1 ? '多' : '空'} ${pos.leverage}x)</span><span>浮盈亏 ${formatJpy(pnl, true)} · <span class="tip-term" tabindex="0" data-tooltip="隔夜息：持仓过夜需支付的融资持仓成本（名义仓位 × 0.008%，趋势波段流派减半），且次日开盘可能出现跳空波动。">隔夜息</span> -${formatJpy(swap)}</span></div>`;
           });
           lines.push(`<div class="row-wrap bold" style="border-top: 1px solid var(--card-border); padding-top: 4px;"><span>合计预估隔夜成本${state.mandate === 'swing' ? ' (波段减半)' : ''}</span><span>-${formatJpy(totalSwap)}</span></div>`);
           document.getElementById('ov-summary').innerHTML = lines.join('');
-          document.getElementById('modal-overnight').classList.remove('hidden');
+          document.getElementById('btn-ov-cancel').classList.toggle('hidden', !overnightCancellable);
+          openModal('modal-overnight');
         } else {
           // Deliberate flat rest recovers composure
           const prevC = state.composure;
@@ -2232,6 +3537,7 @@
           adjustComposure(-10);
         }
         const postMetrics = getAccountMetrics();
+        saveRunSnapshot(true);
         return { passed, feePaid, cashShort, postEquity: postMetrics.equity };
       }
 
@@ -2257,19 +3563,25 @@
               vol: Math.abs(gapPct) * 12000
             });
             if (m.candles.length > MAX_CANDLES) m.candles.shift();
+            updateMarketIndicators(m);
           }
           evaluatePositionsOnTick();
           if (state.modalOpen) return;
         }
 
         const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
-        if (state.equityCurve.length > 120) state.equityCurve.shift();
+        flushRecord();
+        recordEquityPoint(metrics.equity);
 
         // Check Day 30 final end
         if (state.mode === 'challenge' && state.day >= MAX_DAYS) {
-          for (const sym of Object.keys(state.positions)) {
-            closePosition(sym, 1.0, '周期结束平仓');
+          const openSyms = Object.keys(state.positions);
+          for (const sym of openSyms) {
+            closePosition(sym, 1.0, '周期结束平仓', true);
+          }
+          if (openSyms.length > 0) {
+            saveRunSnapshot(true);
+            renderAll();
           }
           if (state.modalOpen) return;
           const cp30 = CHECKPOINTS.find(c => c.day === 30);
@@ -2284,13 +3596,11 @@
 
         // Check intermediate 5-day checkpoints (Days 5, 10, 15, 20, 25)
         if (state.mode === 'challenge') {
-          const cp = CHECKPOINTS.find(c => c.day === state.day && c.day < MAX_DAYS);
+          const cp = CHECKPOINTS.find(c => c.day === state.day && c.day < MAX_DAYS && c.day > state.lastCheckpointDay);
           if (cp) {
+            state.lastCheckpointDay = cp.day;
             const res = evaluateCheckpoint(cp);
-            if (res.postEquity < 1000 && Object.keys(state.positions).length === 0) {
-              openReportModal(true);
-              return;
-            }
+            if (checkBankruptcy(res.postEquity)) return;
             openCheckpointModal(cp, res);
             return;
           }
@@ -2300,6 +3610,7 @@
       }
 
       function proceedIntoDay(nextDay) {
+        sessionSettled = false;
         state.day = nextDay;
         state.dayTimeLeftMs = DAY_MS;
         state.dailyEntries = 0;
@@ -2311,11 +3622,11 @@
         if (upcoming) {
           showToast(`第 ${state.day} 日开盘：今日${upcoming.slotLabel}将公布 ${upcoming.name}`, 'info');
         }
+        saveRunSnapshot(true);
         renderAll();
       }
 
       function openCheckpointModal(cp, res) {
-        state.modalOpen = true;
         document.getElementById('cp-eyebrow').textContent = `5日阶段考核 · 第 ${cp.day} 日`;
         document.getElementById('cp-title').textContent = res.passed ? `第 ${cp.day} 日考核达标` : `第 ${cp.day} 日考核未达标`;
         document.getElementById('cp-target').textContent = formatJpy(cp.target);
@@ -2344,21 +3655,42 @@
         }
 
         document.getElementById('btn-cp-next').textContent = `进入第 ${cp.day + 1} 日`;
-        document.getElementById('modal-checkpoint').classList.remove('hidden');
+        openModal('modal-checkpoint');
       }
 
-      function computePerfStats() {
-        const total = state.history.length;
-        const wins = state.history.filter(h => h.pnl > 0);
-        const losses = state.history.filter(h => h.pnl <= 0);
-        const winRate = total ? (wins.length / total) * 100 : 0;
-        const grossProfit = wins.reduce((s, h) => s + h.pnl, 0);
-        const grossLoss = Math.abs(losses.reduce((s, h) => s + h.pnl, 0));
-        const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? Infinity : null);
-        const expectancy = total ? state.history.reduce((s, h) => s + h.pnl, 0) / total : 0;
-        const metrics = getAccountMetrics();
-        const totalRetPct = ((metrics.equity - INITIAL_CASH) / INITIAL_CASH) * 100;
-        return { total, winRate, profitFactor, expectancy, totalRetPct, equity: metrics.equity };
+      function computePerfStats(metrics = null) {
+        if (perfStatsCacheRev !== historyRev || !perfStatsCache) {
+          const total = state.history.length;
+          let winCount = 0;
+          let grossProfit = 0;
+          let grossLoss = 0;
+          let netPnl = 0;
+          for (let i = 0; i < total; i++) {
+            const pnl = state.history[i].pnl;
+            netPnl += pnl;
+            if (pnl > 0) {
+              winCount += 1;
+              grossProfit += pnl;
+            } else {
+              grossLoss -= pnl;
+            }
+          }
+          const winRate = total ? (winCount / total) * 100 : 0;
+          const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? Infinity : null);
+          const expectancy = total ? netPnl / total : 0;
+          perfStatsCache = { total, winRate, profitFactor, expectancy };
+          perfStatsCacheRev = historyRev;
+        }
+        const m = metrics || getAccountMetrics();
+        const totalRetPct = ((m.equity - INITIAL_CASH) / INITIAL_CASH) * 100;
+        return {
+          total: perfStatsCache.total,
+          winRate: perfStatsCache.winRate,
+          profitFactor: perfStatsCache.profitFactor,
+          expectancy: perfStatsCache.expectancy,
+          totalRetPct,
+          equity: m.equity
+        };
       }
 
       function buildDiagnosis(stats) {
@@ -2404,21 +3736,42 @@
 
       function copySummaryText(text) {
         if (!text) return;
-        const onSuccess = () => showToast('已复制战绩摘要到剪贴板', 'success');
+        const announceReportStatus = (msg) => {
+          const statusEl = document.getElementById('rep-copy-status');
+          if (statusEl) {
+            statusEl.textContent = '';
+            void statusEl.offsetWidth;
+            statusEl.textContent = msg;
+          }
+        };
+        const onSuccess = () => {
+          const msg = '已复制战绩摘要到剪贴板';
+          announceReportStatus(msg);
+          showToast(msg, 'success');
+        };
+        const onError = () => {
+          const msg = '复制失败，请检查浏览器剪贴板权限';
+          announceReportStatus(msg);
+          showToast(msg, 'error');
+        };
         const fallback = () => {
+          const prevActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
           try {
+            const container = document.querySelector('dialog[open]') || document.body;
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.setAttribute('readonly', '');
             ta.style.position = 'fixed';
             ta.style.opacity = '0';
-            document.body.appendChild(ta);
+            container.appendChild(ta);
             ta.select();
             document.execCommand('copy');
-            document.body.removeChild(ta);
+            container.removeChild(ta);
+            if (isElementFocusable(prevActive)) prevActive.focus();
             onSuccess();
           } catch (_) {
-            showToast('复制失败，请检查浏览器剪贴板权限', 'error');
+            if (isElementFocusable(prevActive)) prevActive.focus();
+            onError();
           }
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2429,8 +3782,8 @@
       }
 
       function openReportModal(isBankrupt, cp30Res = null, cp30 = null) {
-        state.modalOpen = true;
         const stats = computePerfStats();
+        flushRecord();
         state.lastReportSummary = buildShareSummary(stats, isBankrupt);
         document.getElementById('rep-tag').textContent = isBankrupt ? '账户净值不足 · 强制结束' : `30日挑战结算 · ${MANDATES[state.mandate].name}`;
         document.getElementById('rep-title').textContent = isBankrupt ? '账户归零复盘报告' : '30日交易复盘报告';
@@ -2450,10 +3803,19 @@
         }
         document.getElementById('rep-eval').textContent = `${extra} ${buildDiagnosis(stats)}`.trim();
         document.getElementById('btn-rep-practice').classList.toggle('hidden', isBankrupt);
-        document.getElementById('modal-report').classList.remove('hidden');
+        const copyStatus = document.getElementById('rep-copy-status');
+        if (copyStatus) copyStatus.textContent = '';
+        sessionSettled = true;
+        clearRunSnapshot();
+        syncCsvExportButtons();
+        openModal('modal-report');
       }
 
       function startNewRun(mode, mandate) {
+        const hadOpenModal = state.modalOpen || modalStack.length > 0;
+        sessionSettled = false;
+        clearRunSnapshot();
+        state.lastCheckpointDay = 0;
         state.mode = mode;
         state.mandate = mandate;
         state.day = 1;
@@ -2471,16 +3833,23 @@
         if (mandate === 'institutional' && state.slPct === 0) state.slPct = 0.01;
         state.positions = {};
         state.history = [];
+        historyRev += 1;
         state.equityCurve = [{ label: '初始', equity: INITIAL_CASH }];
+        equityRev += 1;
+        briefsRev += 1;
         state.paused = false;
-        state.modalOpen = false;
+        overnightCancellable = false;
         state.macroNotice = '';
-        document.getElementById('modal-setup').classList.add('hidden');
-        document.getElementById('modal-overnight').classList.add('hidden');
-        document.getElementById('modal-checkpoint').classList.add('hidden');
-        document.getElementById('modal-report').classList.add('hidden');
+        setupFromReport = false;
+        document.getElementById('btn-ov-cancel').classList.add('hidden');
+        for (const sym of Object.keys(midPrevBySym)) delete midPrevBySym[sym];
+        closeAllModals({ restoreFocus: false });
         initMarkets();
+        saveRunSnapshot(true);
         renderAll();
+        if (hadOpenModal) {
+          restoreFocusTarget(document.getElementById('btn-new-run'));
+        }
         showToast(`已开启：${mode === 'challenge' ? '30日挑战' : '自由练习'} · ${MANDATES[mandate].name}`, 'info');
       }
 
@@ -2506,17 +3875,6 @@
           up: state.cnColors ? error : success,
           down: state.cnColors ? success : error
         };
-      }
-
-      function computeSma(arr, period) {
-        const out = [];
-        let sum = 0;
-        for (let i = 0; i < arr.length; i++) {
-          sum += arr[i];
-          if (i >= period) sum -= arr[i - period];
-          out.push(sum / Math.min(period, i + 1));
-        }
-        return out;
       }
 
       function pillPath(ctx, x, y, w, h, r) {
@@ -2553,6 +3911,7 @@
         const m = state.markets[sym];
         const visible = m.candles.slice(-VISIBLE_CANDLES);
         if (!visible.length) { ctx.restore(); return; }
+        const offset = m.candles.length - visible.length;
 
         const padL = 8;
         const padR = w < 420 ? 64 : 74;
@@ -2562,10 +3921,6 @@
         const plotH = Math.max(60, h - padT - padB);
         const volH = Math.round(plotH * 0.14);
         const priceH = plotH - volH - 6;
-
-        const closesAll = m.candles.map(d => d.close);
-        const ma10 = computeSma(closesAll, 10).slice(-visible.length);
-        const ma30 = computeSma(closesAll, 30).slice(-visible.length);
 
         const q = getQuote(sym);
         let minP = Infinity;
@@ -2649,29 +4004,45 @@
 
         // 20-period Donchian Channel
         if (state.showDonchian && visible.length >= 20) {
-          const drawChannel = (isUpper) => {
-            ctx.save();
-            ctx.strokeStyle = c.muted;
-            ctx.lineWidth = 1;
-            ctx.setLineDash([3, 3]);
-            ctx.globalAlpha = 0.7;
+          const n = visible.length;
+          const upper = new Array(n);
+          const lower = new Array(n);
+          const maxDq = [];
+          const minDq = [];
+          let maxHead = 0;
+          let minHead = 0;
+          for (let i = 0; i < n; i++) {
+            const start = i - 19;
+            while (maxHead < maxDq.length && maxDq[maxHead] < start) maxHead++;
+            while (minHead < minDq.length && minDq[minHead] < start) minHead++;
+            const hi = visible[i].high;
+            const lo = visible[i].low;
+            while (maxDq.length > maxHead && visible[maxDq[maxDq.length - 1]].high <= hi) maxDq.pop();
+            maxDq.push(i);
+            while (minDq.length > minHead && visible[minDq[minDq.length - 1]].low >= lo) minDq.pop();
+            minDq.push(i);
+            upper[i] = visible[maxDq[maxHead]].high;
+            lower[i] = visible[minDq[minHead]].low;
+          }
+
+          ctx.save();
+          ctx.strokeStyle = c.muted;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.globalAlpha = 0.7;
+          const strokeSeries = (series) => {
             ctx.beginPath();
-            for (let i = 0; i < visible.length; i++) {
-              const start = Math.max(0, i - 19);
-              let ext = isUpper ? -Infinity : Infinity;
-              for (let j = start; j <= i; j++) {
-                ext = isUpper ? Math.max(ext, visible[j].high) : Math.min(ext, visible[j].low);
-              }
+            for (let i = 0; i < n; i++) {
               const cx = padL + i * slotW + slotW / 2;
-              const cy = toY(ext);
+              const cy = toY(series[i]);
               if (i === 0) ctx.moveTo(cx, cy);
               else ctx.lineTo(cx, cy);
             }
             ctx.stroke();
-            ctx.restore();
           };
-          drawChannel(true);
-          drawChannel(false);
+          strokeSeries(upper);
+          strokeSeries(lower);
+          ctx.restore();
         }
 
         // Volume Bars
@@ -2706,13 +4077,15 @@
 
         // Moving Averages + Legend
         if (state.showMa) {
+          const ma10 = m.ma10;
+          const ma30 = m.ma30;
           const drawMa = (arr, color) => {
             ctx.strokeStyle = color;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
-            for (let i = 0; i < arr.length; i++) {
+            for (let i = 0; i < visible.length; i++) {
               const cx = padL + i * slotW + slotW / 2;
-              const cy = toY(arr[i]);
+              const cy = toY(arr[offset + i]);
               if (i === 0) ctx.moveTo(cx, cy);
               else ctx.lineTo(cx, cy);
             }
@@ -2894,17 +4267,17 @@
 
         if (displayCandle) {
           const ohlcCol = displayCandle.close >= displayCandle.open ? 'var(--up)' : 'var(--down)';
-          document.getElementById('chart-ohlc').innerHTML =
-            `<span><em>O</em>${displayCandle.open.toFixed(inst.decimals)}</span>` +
-            `<span><em>H</em>${displayCandle.high.toFixed(inst.decimals)}</span>` +
-            `<span><em>L</em>${displayCandle.low.toFixed(inst.decimals)}</span>` +
-            `<span><em>C</em><b style="color:${ohlcCol}; font-weight:600;">${displayCandle.close.toFixed(inst.decimals)}</b></span>`;
+          ohlcEls.o.textContent = displayCandle.open.toFixed(inst.decimals);
+          ohlcEls.h.textContent = displayCandle.high.toFixed(inst.decimals);
+          ohlcEls.l.textContent = displayCandle.low.toFixed(inst.decimals);
+          ohlcEls.c.textContent = displayCandle.close.toFixed(inst.decimals);
+          ohlcEls.c.style.color = ohlcCol;
         }
 
         ctx.restore();
       }
 
-      function drawEquityCurve() {
+      function drawEquityCurve(force = false) {
         const canvas = document.getElementById('equity-canvas');
         const wrap = document.getElementById('equity-wrap');
         if (!canvas || !wrap || state.bottomTab !== 'analytics') return;
@@ -2914,9 +4287,16 @@
         if (w <= 0 || h <= 0) return;
 
         const dpr = window.devicePixelRatio || 1;
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
+        const pw = Math.round(w * dpr);
+        const ph = Math.round(h * dpr);
+        const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+        const key = `${equityRev}|${theme}|${state.cnColors ? 1 : 0}|${pw}x${ph}|${state.bottomTab}`;
+        if (!force && lastEquityKey === key) return;
+        lastEquityKey = key;
+
+        if (canvas.width !== pw || canvas.height !== ph) {
+          canvas.width = pw;
+          canvas.height = ph;
         }
 
         const ctx = canvas.getContext('2d');
@@ -3033,16 +4413,38 @@
       // ============================================================
       // 8. DOM Rendering
       // ============================================================
-      function renderAll() {
+      function renderTick() {
         const metrics = getAccountMetrics();
         renderHeader(metrics);
+        renderDailyBriefs();
         renderKpis(metrics);
         renderInstTabs();
         renderChartHeader();
         renderOrderPanel();
-        renderBottomPanel();
+        renderBottomPanel(metrics);
         drawKlineChart();
         drawEquityCurve();
+      }
+
+      function renderAll() {
+        const metrics = getAccountMetrics();
+        renderHeader(metrics);
+        renderDailyBriefs();
+        renderKpis(metrics);
+        renderInstTabs();
+        renderChartHeader();
+        renderOrderPanel();
+        renderBottomPanel(metrics);
+        drawKlineChart();
+        drawEquityCurve();
+      }
+
+      function renderDailyBriefs() {
+        if (lastBriefsRev === briefsRev) return;
+        lastBriefsRev = briefsRev;
+        document.getElementById('daily-brief-list').innerHTML = state.dailyBriefs
+          .map(b => `<div class="brief-item">${b}</div>`)
+          .join('');
       }
 
       function renderHeader(metrics) {
@@ -3050,7 +4452,9 @@
         app.classList.toggle('cn-colors', state.cnColors);
         document.getElementById('btn-color-conv').textContent = state.cnColors ? '红涨绿跌' : '绿涨红跌';
         document.getElementById('btn-pause').textContent = state.paused ? '继续' : '暂停';
-        document.getElementById('sel-mode').value = state.mode;
+        const modeLabel = state.mode === 'challenge' ? '30日挑战' : '自由练习';
+        document.getElementById('hdr-mode-label').textContent = modeLabel;
+        document.getElementById('hdr-mode-tag').setAttribute('aria-label', `当前模式：${modeLabel}，点击切换模式`);
         document.getElementById('hdr-mandate-tag').textContent = MANDATES[state.mandate].name;
 
         const vipTag = document.getElementById('hdr-vip-tag');
@@ -3119,10 +4523,6 @@
         }
         const calPillStatus = document.getElementById('hdr-cal-pill-status');
         if (calPillStatus) calPillStatus.textContent = calStatus.textContent;
-
-        document.getElementById('daily-brief-list').innerHTML = state.dailyBriefs
-          .map(b => `<div class="brief-item">${b}</div>`)
-          .join('');
       }
 
       function syncBriefDrawer() {
@@ -3132,7 +4532,7 @@
         const open = Boolean(state.briefDrawerOpen);
         if (drawer) {
           drawer.classList.toggle('is-open', open);
-          drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+          drawer.inert = !open;
         }
         [btnGoal, btnBrief].forEach(btn => {
           if (!btn) return;
@@ -3211,6 +4611,12 @@
         techEl.dataset.bias = tech.bias;
 
         document.getElementById('chart-paused').classList.toggle('hidden', !state.paused);
+        document.getElementById('chart-paused-text').textContent =
+          state.shortcutsEnabled ? '已暂停 · 按 Space 继续' : '已暂停 · 点击「继续」恢复';
+        document.getElementById('kbd-row').classList.toggle('shortcuts-off', !state.shortcutsEnabled);
+        const shortcutsToggleBtn = document.getElementById('btn-shortcuts-toggle');
+        shortcutsToggleBtn.setAttribute('aria-pressed', String(state.shortcutsEnabled));
+        shortcutsToggleBtn.textContent = state.shortcutsEnabled ? '快捷键：开' : '快捷键：关';
         document.getElementById('chart-tick-label').textContent = `Tick #${state.tickCount}${state.paused ? ' (已暂停)' : ''}`;
         document.getElementById('btn-ma').className = state.showMa ? 'btn btn-primary' : 'btn';
         document.getElementById('btn-donchian').className = state.showDonchian ? 'btn btn-primary' : 'btn';
@@ -3242,23 +4648,54 @@
           const maxLev = getMaxAllowedLeverage();
           if (state.leverage > maxLev) state.leverage = maxLev;
 
+          const isOverheated = state.composure < 40;
+          const isInstitutional = state.mandate === 'institutional';
+          const capTooltip = isOverheated && isInstitutional
+            ? '机构风控流派上限 25x，且专注度低于 40（过热锁定）；空仓点击「结束本日」休整可恢复 +18 专注度'
+            : isOverheated
+              ? '专注度低于 40 进入过热锁定，暂限 25x；空仓点击「结束本日」休整可恢复 +18 专注度'
+              : isInstitutional
+                ? '机构风控流派固定杠杆上限为 25x，如需更高杠杆可在「新建/重置」切换流派'
+                : '';
+
           document.querySelectorAll('.lev-btn').forEach(btn => {
             const lv = Number(btn.dataset.lev);
-            btn.disabled = lv > maxLev;
+            const locked = lv > maxLev;
+            btn.disabled = locked;
             btn.className = lv === state.leverage ? 'btn lev-btn btn-primary' : 'btn lev-btn';
+            const wrap = btn.parentElement;
+            if (wrap && wrap.classList.contains('lev-wrap')) {
+              wrap.classList.toggle('is-locked', locked);
+              if (locked && capTooltip) {
+                wrap.dataset.tooltip = capTooltip;
+                wrap.tabIndex = 0;
+                wrap.setAttribute('aria-label', `${lv}x 杠杆已锁定：${capTooltip}`);
+              } else {
+                delete wrap.dataset.tooltip;
+                wrap.removeAttribute('tabindex');
+                wrap.removeAttribute('aria-label');
+              }
+            }
           });
-          document.getElementById('lev-dist-label').textContent = state.composure < 40
-            ? `过热锁定上限 25x · 反向 ${(92 / state.leverage).toFixed(2)}% 强平`
-            : `反向 ${(92 / state.leverage).toFixed(2)}% 强平`;
-          document.getElementById('lev-dist-label').classList.toggle('warn', state.leverage >= 50 || state.composure < 40);
+          const liqPctStr = calcLiqDistancePct(state.leverage).toFixed(2);
+          const levDistEl = document.getElementById('lev-dist-label');
+          if (isOverheated) {
+            const capPrefix = isInstitutional ? '机构/过热限 25x' : '过热锁定上限 25x';
+            levDistEl.textContent = `${capPrefix}（空仓点「结束本日」+18 专注度）· 反向 ${liqPctStr}% 强平`;
+          } else if (isInstitutional) {
+            levDistEl.textContent = `机构风控上限 25x · 反向 ${liqPctStr}% 强平`;
+          } else {
+            levDistEl.textContent = `反向 ${liqPctStr}% 强平`;
+          }
+          levDistEl.classList.toggle('warn', state.leverage >= 50 || isOverheated);
 
           document.getElementById('btn-long-px').textContent = `@ ${formatPrice(sym, q.ask)}`;
           document.getElementById('btn-short-px').textContent = `@ ${formatPrice(sym, q.bid)}`;
 
-          document.querySelectorAll('.alloc-btn').forEach(btn => {
+          document.querySelectorAll('#alloc-pills .alloc-btn').forEach(btn => {
             btn.className = Number(btn.dataset.alloc) === state.allocPct ? 'btn alloc-btn btn-primary' : 'btn alloc-btn';
           });
-          const margin = state.allocPct >= 1 ? Math.floor(state.cash) : Math.floor(state.cash * state.allocPct);
+          const margin = calcAllocMargin(state.cash, state.allocPct);
           document.getElementById('alloc-amount-label').textContent = formatJpy(margin);
 
           document.getElementById('btn-sltp-mode').textContent = state.sltpMode === 'pct' ? '按百分比' : '自定义价格';
@@ -3289,8 +4726,8 @@
           const pnl = calcPositionPnl(pos);
           const roi = (pnl / pos.margin) * 100;
           const buf = calcBufferPct(pos);
-          const curPrice = pos.dir === 1 ? q.bid : q.ask;
-          const heldCandles = Math.floor((state.tickCount - pos.openTick) / TICKS_PER_CANDLE);
+          const curPrice = getMarkPrice(pos.dir, q);
+          const heldCandles = calcHeldCandles(state.tickCount, pos.openTick);
 
           const dirTag = document.getElementById('pos-dir-tag');
           dirTag.textContent = `${pos.dir === 1 ? '做多' : '做空'} · ${pos.leverage}x`;
@@ -3323,11 +4760,23 @@
           halfBtn.disabled = pos.margin < 2000;
           halfBtn.title = pos.margin < 2000 ? '保证金低于 ¥2,000 时请全部平仓' : '平仓 50%';
 
-          document.getElementById('btn-breakeven').disabled = pnl <= 0;
+          const beBtn = document.getElementById('btn-breakeven');
+          const slLocked = isStopAtOrBetterThanBreakeven(pos);
+          beBtn.disabled = pnl <= 0 || slLocked;
+          beBtn.title = slLocked ? '当前止损已锁定保本或盈利' : pnl <= 0 ? '仅在浮盈状态下可移至保本' : '将止损移至开仓保本价';
           const trBtn = document.getElementById('btn-trailing');
           trBtn.textContent = pos.trailingActive ? '追踪止损: 开' : '追踪止损: 关';
           trBtn.className = pos.trailingActive ? 'btn btn-primary' : 'btn';
-          document.getElementById('scale-pct-label').textContent = `${Math.round(state.allocPct * 100)}%`;
+          const addMargin = calcAllocMargin(state.cash, state.allocPct);
+          document.querySelectorAll('#active-alloc-pills .alloc-btn').forEach(btn => {
+            btn.className = Number(btn.dataset.alloc) === state.allocPct ? 'btn alloc-btn btn-primary' : 'btn alloc-btn';
+          });
+          document.getElementById('scale-amount-label').textContent = formatJpy(addMargin, true);
+          const scalePctText = `${Math.round(state.allocPct * 100)}%`;
+          document.getElementById('scale-pct-label').textContent = scalePctText;
+          const scaleBtn = document.getElementById('btn-scale-in');
+          scaleBtn.disabled = addMargin < 1000;
+          scaleBtn.title = addMargin < 1000 ? '可用资金不足 ¥1,000，无法加仓' : `加仓 +${scalePctText}`;
 
           const slInp = document.getElementById('inp-pos-sl');
           const tpInp = document.getElementById('inp-pos-tp');
@@ -3336,10 +4785,19 @@
         }
       }
 
-      function renderBottomPanel() {
+      function syncCsvExportButtons() {
+        const empty = state.history.length === 0;
+        document.querySelectorAll('.csv-export-btn').forEach(btn => {
+          btn.disabled = empty;
+          btn.title = empty ? '暂无已平仓交易记录' : `导出全部 ${state.history.length} 笔已平仓交易 (CSV)`;
+        });
+      }
+
+      function renderBottomPanel(metrics = null) {
         const openSyms = Object.keys(state.positions);
         document.getElementById('cnt-pos').textContent = openSyms.length;
         document.getElementById('cnt-hist').textContent = state.history.length;
+        syncCsvExportButtons();
 
         document.querySelectorAll('.bottom-tab').forEach(btn => {
           btn.className = btn.dataset.tab === state.bottomTab ? 'btn bottom-tab btn-primary' : 'btn bottom-tab';
@@ -3352,7 +4810,7 @@
 
         if (state.bottomTab === 'positions') renderPositionsList(openSyms);
         else if (state.bottomTab === 'history') renderHistoryList();
-        else renderAnalytics();
+        else renderAnalytics(metrics);
       }
 
       function renderPositionsList(openSyms) {
@@ -3397,7 +4855,7 @@
           const pos = state.positions[sym];
           if (!card || !pos) continue;
           const q = getQuote(sym);
-          const cur = pos.dir === 1 ? q.bid : q.ask;
+          const cur = getMarkPrice(pos.dir, q);
           const pnl = calcPositionPnl(pos);
           const dirEl = card.querySelector('.p-dir');
           dirEl.textContent = `${pos.dir === 1 ? '多' : '空'} ${pos.leverage}x`;
@@ -3418,6 +4876,9 @@
       function renderHistoryList() {
         const emptyEl = document.getElementById('hist-empty');
         const listEl = document.getElementById('hist-list');
+        const key = `${historyRev}|${state.cnColors ? 1 : 0}`;
+        if (listEl.dataset.key === key) return;
+        listEl.dataset.key = key;
         if (!state.history.length) {
           emptyEl.classList.remove('hidden');
           listEl.innerHTML = '';
@@ -3442,8 +4903,13 @@
         }).join('');
       }
 
-      function renderAnalytics() {
-        const s = computePerfStats();
+      function renderAnalytics(metrics = null) {
+        const m = metrics || getAccountMetrics();
+        const key = `${historyRev}|${Math.round(m.equity)}|${state.maxDrawdownPct.toFixed(2)}|${state.record.bestEquity}|${state.composure}|${state.checkpointsPassed}|${state.mode}`;
+        if (lastAnalyticsKey === key) return;
+        lastAnalyticsKey = key;
+
+        const s = computePerfStats(m);
         const retEl = document.getElementById('an-ret');
         retEl.textContent = `${s.totalRetPct >= 0 ? '+' : ''}${s.totalRetPct.toFixed(1)}%`;
         retEl.style.color = s.totalRetPct >= 0 ? 'var(--up)' : 'var(--down)';
@@ -3459,16 +4925,127 @@
       }
 
       // ============================================================
-      // 9. Timer, Setup Modal & Events
+      // 9. Timer, Setup Modal, Help Modal, Tooltips & Events
       // ============================================================
-      function openSetupModal(fromReport = false) {
+      let activeTooltipTarget = null;
+
+      function hideTooltip() {
+        const tip = document.getElementById('app-tooltip');
+        if (tip) {
+          if (typeof tip.hidePopover === 'function' && tip.matches(':popover-open')) {
+            try { tip.hidePopover(); } catch (_) {}
+          }
+          tip.classList.add('hidden');
+        }
+        if (activeTooltipTarget) {
+          activeTooltipTarget.removeAttribute('aria-describedby');
+          activeTooltipTarget = null;
+        }
+      }
+
+      function showTooltip(target) {
+        if (!target || !target.dataset || !target.dataset.tooltip) return;
+        const tip = document.getElementById('app-tooltip');
+        if (!tip) return;
+        if (activeTooltipTarget && activeTooltipTarget !== target) {
+          activeTooltipTarget.removeAttribute('aria-describedby');
+        }
+        activeTooltipTarget = target;
+        target.setAttribute('aria-describedby', 'app-tooltip');
+        tip.textContent = target.dataset.tooltip;
+        tip.classList.remove('hidden');
+        if (typeof tip.showPopover === 'function' && !tip.matches(':popover-open')) {
+          try { tip.showPopover(); } catch (_) {}
+        }
+
+        const rect = target.getBoundingClientRect();
+        const tipRect = tip.getBoundingClientRect();
+        const pad = 10;
+        let top = rect.top - tipRect.height - 8;
+        if (top < pad) top = rect.bottom + 8;
+        if (top + tipRect.height > window.innerHeight - pad) {
+          top = Math.max(pad, window.innerHeight - tipRect.height - pad);
+        }
+        let left = rect.left + (rect.width - tipRect.width) / 2;
+        left = Math.max(pad, Math.min(window.innerWidth - tipRect.width - pad, left));
+        tip.style.top = `${Math.round(top)}px`;
+        tip.style.left = `${Math.round(left)}px`;
+      }
+
+      function renderSetupCheckpoints() {
+        const grid = document.getElementById('setup-checkpoints-grid');
+        if (!grid) return;
+        grid.innerHTML = CHECKPOINTS.map(cp => `
+          <div class="cp-cell">
+            <span class="cp-day">第 ${cp.day} 日</span>
+            <span class="cp-target">${formatJpy(cp.target)}</span>
+            <span class="cp-fee">未达标 -${formatJpy(cp.fee)}</span>
+          </div>
+        `).join('');
+      }
+
+      function hasActiveRunProgress() {
+        return state.day > 1 || Object.keys(state.positions).length > 0 || state.history.length > 0;
+      }
+
+      function openSetupModal(fromReport = false, isFirstVisit = false) {
+        hideTooltip();
         setupFromReport = fromReport;
-        state.modalOpen = true;
         state.pendingSetupMode = state.mode;
         state.pendingSetupMandate = state.mandate;
+        document.getElementById('setup-eyebrow').textContent = isFirstVisit ? '欢迎来到 FX 30 · 首次开局引导' : '新建模拟局';
+        document.getElementById('setup-subtitle').classList.toggle('hidden', !isFirstVisit);
+        renderSetupCheckpoints();
         syncSetupModalSelection();
-        document.getElementById('modal-report').classList.add('hidden');
-        document.getElementById('modal-setup').classList.remove('hidden');
+
+        const showResetWarning = !fromReport && !isFirstVisit && hasActiveRunProgress();
+        const warningEl = document.getElementById('setup-reset-warning');
+        const warningTextEl = document.getElementById('setup-reset-warning-text');
+        const startBtn = document.getElementById('btn-setup-start');
+        warningEl.classList.toggle('hidden', !showResetWarning);
+        if (showResetWarning) {
+          const openPosCount = Object.keys(state.positions).length;
+          const closedTradeCount = state.history.length;
+          warningTextEl.textContent = `开启新局将清空当前进度（第 ${state.day} 日 · ${openPosCount} 个未平仓位 · ${closedTradeCount} 笔交易记录），重置当前交易日、未平仓位与交易历史。`;
+        }
+        startBtn.textContent = showResetWarning ? '确认重置并开局' : '确认开局';
+
+        const triggerEl = fromReport
+          ? document.getElementById('btn-rep-restart')
+          : (document.activeElement instanceof HTMLElement ? document.activeElement : document.getElementById('btn-new-run'));
+        if (isHelpModalOpen()) {
+          closeModal('modal-help', { restoreFocus: false });
+        }
+        if (fromReport) {
+          closeModal('modal-report', { restoreFocus: false });
+        }
+        openModal('modal-setup', { returnFocusTo: triggerEl });
+        renderHeader(getAccountMetrics());
+      }
+
+      function cancelSetupModal() {
+        markOnboardingComplete();
+        hideTooltip();
+        if (setupFromReport) {
+          setupFromReport = false;
+          closeModal('modal-setup', { restoreFocus: false });
+          openModal('modal-report', {
+            returnFocusTo: document.getElementById('btn-new-run'),
+            initialFocus: '#btn-rep-restart'
+          });
+        } else {
+          closeModal('modal-setup');
+          renderAll();
+        }
+      }
+
+      function cancelOvernightModal() {
+        if (!overnightCancellable) return;
+        overnightCancellable = false;
+        hideTooltip();
+        document.getElementById('btn-ov-cancel').classList.add('hidden');
+        closeModal('modal-overnight');
+        renderAll();
       }
 
       function syncSetupModalSelection() {
@@ -3478,6 +5055,38 @@
         document.querySelectorAll('.setup-mandate-opt').forEach(btn => {
           btn.classList.toggle('is-selected', btn.dataset.setupMandate === state.pendingSetupMandate);
         });
+        document.querySelectorAll('.setup-preset-opt').forEach(btn => {
+          const match = btn.dataset.presetMode === state.pendingSetupMode && btn.dataset.presetMandate === state.pendingSetupMandate;
+          btn.classList.toggle('is-selected', match);
+        });
+        document.getElementById('setup-checkpoints').classList.toggle('hidden', state.pendingSetupMode !== 'challenge');
+      }
+
+      function isHelpModalOpen() {
+        return Boolean(document.getElementById('modal-help')?.open);
+      }
+
+      function isAnyBlockingModalOpen() {
+        return ['modal-setup', 'modal-overnight', 'modal-checkpoint', 'modal-report'].some(
+          id => Boolean(document.getElementById(id)?.open)
+        );
+      }
+
+      function openHelpModal() {
+        if (isAnyBlockingModalOpen()) return;
+        hideTooltip();
+        const triggerEl = document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : document.getElementById('btn-help');
+        openModal('modal-help', { returnFocusTo: triggerEl });
+        renderHeader(getAccountMetrics());
+      }
+
+      function closeHelpModal() {
+        if (!isHelpModalOpen()) return;
+        hideTooltip();
+        closeModal('modal-help');
+        renderHeader(getAccountMetrics());
       }
 
       function restartTimer() {
@@ -3489,28 +5098,76 @@
       }
 
       function bindEvents() {
-        document.getElementById('sel-mode').addEventListener('change', (e) => {
-          startNewRun(e.target.value, state.mandate);
-        });
+        document.getElementById('hdr-mode-tag').addEventListener('click', () => openSetupModal(false));
         document.getElementById('btn-pause').addEventListener('click', () => {
           state.paused = !state.paused;
+          saveRunSnapshot(true);
           renderAll();
         });
         document.querySelectorAll('.speed-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             state.speed = Number(btn.dataset.speed);
             restartTimer();
+            savePreferences();
+            saveRunSnapshot(true);
             renderHeader(getAccountMetrics());
           });
         });
         document.getElementById('btn-end-day').addEventListener('click', () => {
-          if (!state.modalOpen) handleDayEnd();
+          if (!state.modalOpen) handleDayEnd(true);
         });
         document.getElementById('btn-color-conv').addEventListener('click', () => {
           state.cnColors = !state.cnColors;
+          lastEquityKey = '';
+          savePreferences();
+          saveRunSnapshot(true);
           renderAll();
         });
+        document.getElementById('btn-export-save').addEventListener('click', () => exportRunJson());
+        document.getElementById('btn-import-save').addEventListener('click', () => {
+          document.getElementById('inp-import-save').click();
+        });
+        document.getElementById('inp-import-save').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) importRunJsonFile(file);
+          e.target.value = '';
+        });
         document.getElementById('btn-new-run').addEventListener('click', () => openSetupModal(false));
+        document.getElementById('btn-help').addEventListener('click', () => {
+          if (isHelpModalOpen()) closeHelpModal();
+          else openHelpModal();
+        });
+        document.getElementById('btn-help-close').addEventListener('click', closeHelpModal);
+        document.getElementById('btn-help-ok').addEventListener('click', closeHelpModal);
+        document.getElementById('modal-help').addEventListener('click', (e) => {
+          if (e.target.id === 'modal-help') closeHelpModal();
+        });
+
+        // Accessible hover & keyboard-focus tooltips
+        document.addEventListener('mouseover', (e) => {
+          const t = e.target && e.target.closest ? e.target.closest('[data-tooltip]') : null;
+          if (t) showTooltip(t);
+        });
+        document.addEventListener('mouseout', (e) => {
+          if (!activeTooltipTarget) return;
+          const next = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-tooltip]') : null;
+          if (next !== activeTooltipTarget) hideTooltip();
+        });
+        document.addEventListener('focusin', (e) => {
+          const t = e.target && e.target.closest ? e.target.closest('[data-tooltip]') : null;
+          if (t) showTooltip(t);
+          else hideTooltip();
+        });
+        document.addEventListener('focusout', () => {
+          hideTooltip();
+        });
+        window.addEventListener('scroll', hideTooltip, true);
+        window.addEventListener('resize', hideTooltip);
+
+        // CSV Export Controls
+        document.querySelectorAll('.csv-export-btn').forEach(btn => {
+          btn.addEventListener('click', () => exportHistoryCsv());
+        });
 
         // Collapsible Goal & Briefing Drawer
         const toggleBriefDrawer = () => {
@@ -3521,6 +5178,13 @@
         document.getElementById('btn-toggle-brief').addEventListener('click', toggleBriefDrawer);
 
         // Setup Modal
+        document.querySelectorAll('.setup-preset-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.pendingSetupMode = btn.dataset.presetMode;
+            state.pendingSetupMandate = btn.dataset.presetMandate;
+            syncSetupModalSelection();
+          });
+        });
         document.querySelectorAll('.setup-mode-opt').forEach(btn => {
           btn.addEventListener('click', () => {
             state.pendingSetupMode = btn.dataset.setupMode;
@@ -3534,17 +5198,71 @@
           });
         });
         document.getElementById('btn-setup-cancel').addEventListener('click', () => {
-          document.getElementById('modal-setup').classList.add('hidden');
-          if (setupFromReport) {
-            setupFromReport = false;
-            document.getElementById('modal-report').classList.remove('hidden');
-          } else {
-            state.modalOpen = false;
-            renderAll();
-          }
+          cancelSetupModal();
         });
         document.getElementById('btn-setup-start').addEventListener('click', () => {
+          markOnboardingComplete();
           startNewRun(state.pendingSetupMode, state.pendingSetupMandate);
+        });
+
+        // Native <dialog> cancel / Escape policy & close sync
+        Object.keys(MODAL_CONFIG).forEach((id) => {
+          const dialog = document.getElementById(id);
+          if (!dialog) return;
+          dialog.addEventListener('cancel', (e) => {
+            e.preventDefault();
+            hideTooltip();
+            if (!isModalDismissible(id)) return;
+            if (id === 'modal-setup') {
+              cancelSetupModal();
+            } else if (id === 'modal-overnight') {
+              cancelOvernightModal();
+            } else if (id === 'modal-help') {
+              closeHelpModal();
+            }
+          });
+          dialog.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+              hideTooltip();
+              if (!isModalDismissible(id)) {
+                e.preventDefault();
+                return;
+              }
+            }
+            if ((e.key === 'F1' || (e.key === '?' && state.shortcutsEnabled && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing)) && id === 'modal-help') {
+              const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+              const isEditable = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable);
+              if (!isEditable && !e.repeat) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeHelpModal();
+                return;
+              }
+            }
+            if (e.key === 'Tab') {
+              const focusables = getFocusableElements(dialog);
+              if (focusables.length === 0) {
+                e.preventDefault();
+                return;
+              }
+              const first = focusables[0];
+              const last = focusables[focusables.length - 1];
+              if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+                e.preventDefault();
+                last.focus();
+              } else if (!e.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+                e.preventDefault();
+                first.focus();
+              }
+            }
+          });
+          dialog.addEventListener('close', () => {
+            const idx = modalStack.findIndex(entry => entry.id === id);
+            if (idx !== -1) {
+              modalStack.splice(idx, 1);
+              syncModalOpenState();
+            }
+          });
         });
 
         // Theme toggle
@@ -3554,7 +5272,7 @@
           document.documentElement.setAttribute('data-theme', next);
           try { localStorage.setItem('fx_minimal_sim_v2_theme', next); } catch (_) {}
           drawKlineChart();
-          drawEquityCurve();
+          drawEquityCurve(true);
         });
 
         // Instrument tabs & chart toggles
@@ -3562,15 +5280,21 @@
           const btn = e.target.closest('.inst-tab');
           if (!btn) return;
           state.activeSymbol = btn.dataset.sym;
+          savePreferences();
+          saveRunSnapshot(true);
           renderAll();
         });
         document.getElementById('btn-ma').addEventListener('click', () => {
           state.showMa = !state.showMa;
+          savePreferences();
+          saveRunSnapshot(true);
           renderChartHeader();
           drawKlineChart();
         });
         document.getElementById('btn-donchian').addEventListener('click', () => {
           state.showDonchian = !state.showDonchian;
+          savePreferences();
+          saveRunSnapshot(true);
           renderChartHeader();
           drawKlineChart();
         });
@@ -3592,27 +5316,42 @@
           const btn = e.target.closest('.lev-btn');
           if (!btn || btn.disabled) return;
           state.leverage = Number(btn.dataset.lev);
+          saveRunSnapshot(true);
           renderOrderPanel();
         });
         document.getElementById('alloc-pills').addEventListener('click', (e) => {
           const btn = e.target.closest('.alloc-btn');
           if (!btn) return;
           state.allocPct = Number(btn.dataset.alloc);
+          saveRunSnapshot(true);
+          renderOrderPanel();
+        });
+        document.getElementById('active-alloc-pills').addEventListener('click', (e) => {
+          const btn = e.target.closest('.alloc-btn');
+          if (!btn) return;
+          state.allocPct = Number(btn.dataset.alloc);
+          saveRunSnapshot(true);
           renderOrderPanel();
         });
         document.getElementById('btn-sltp-mode').addEventListener('click', () => {
           state.sltpMode = state.sltpMode === 'pct' ? 'custom' : 'pct';
+          saveRunSnapshot(true);
           renderOrderPanel();
         });
         document.querySelectorAll('.sl-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             if (btn.disabled) return;
             state.slPct = Number(btn.dataset.sl);
+            saveRunSnapshot(true);
             renderOrderPanel();
           });
         });
         document.querySelectorAll('.tp-btn').forEach(btn => {
-          btn.addEventListener('click', () => { state.tpPct = Number(btn.dataset.tp); renderOrderPanel(); });
+          btn.addEventListener('click', () => {
+            state.tpPct = Number(btn.dataset.tp);
+            saveRunSnapshot(true);
+            renderOrderPanel();
+          });
         });
 
         document.getElementById('btn-long').addEventListener('click', () => openPosition(1));
@@ -3630,40 +5369,53 @@
         document.querySelectorAll('.bottom-tab').forEach(btn => {
           btn.addEventListener('click', () => {
             state.bottomTab = btn.dataset.tab;
+            savePreferences();
+            saveRunSnapshot(true);
             renderBottomPanel();
-            drawEquityCurve();
+            drawEquityCurve(true);
           });
         });
         document.getElementById('btn-close-all').addEventListener('click', () => {
-          for (const sym of Object.keys(state.positions)) closePosition(sym, 1.0, '全部平仓');
+          const openSyms = Object.keys(state.positions);
+          if (!openSyms.length) return;
+          for (const sym of openSyms) closePosition(sym, 1.0, '全部平仓', true);
+          saveRunSnapshot(true);
+          renderAll();
         });
         document.getElementById('pos-list').addEventListener('click', (e) => {
           const btn = e.target.closest('.pos-btn');
           if (!btn || btn.disabled) return;
           const sym = btn.dataset.sym;
           const act = btn.dataset.act;
-          if (act === 'focus') { state.activeSymbol = sym; renderAll(); }
+          if (act === 'focus') { state.activeSymbol = sym; savePreferences(); saveRunSnapshot(true); renderAll(); }
           else if (act === 'half') closePosition(sym, 0.5, '分批减仓50%');
           else if (act === 'close') closePosition(sym, 1.0, '手动平仓');
         });
 
         // Overnight Modal
+        document.getElementById('btn-ov-cancel').addEventListener('click', cancelOvernightModal);
         document.getElementById('btn-ov-close').addEventListener('click', () => {
-          state.modalOpen = false;
-          document.getElementById('modal-overnight').classList.add('hidden');
-          for (const sym of Object.keys(state.positions)) closePosition(sym, 1.0, '日内收盘平仓');
+          overnightCancellable = false;
+          document.getElementById('btn-ov-cancel').classList.add('hidden');
+          const returnTarget = closeModal('modal-overnight', { restoreFocus: false });
+          const openSyms = Object.keys(state.positions);
+          for (const sym of openSyms) closePosition(sym, 1.0, '日内收盘平仓', true);
+          saveRunSnapshot(true);
+          renderAll();
           if (!state.modalOpen) advanceToNextDay(false);
+          if (!state.modalOpen) restoreFocusTarget(returnTarget);
         });
         document.getElementById('btn-ov-hold').addEventListener('click', () => {
-          state.modalOpen = false;
-          document.getElementById('modal-overnight').classList.add('hidden');
+          overnightCancellable = false;
+          document.getElementById('btn-ov-cancel').classList.add('hidden');
+          const returnTarget = closeModal('modal-overnight', { restoreFocus: false });
           advanceToNextDay(true);
+          if (!state.modalOpen) restoreFocusTarget(returnTarget);
         });
 
         // Checkpoint Modal
         document.getElementById('btn-cp-next').addEventListener('click', () => {
-          state.modalOpen = false;
-          document.getElementById('modal-checkpoint').classList.add('hidden');
+          closeModal('modal-checkpoint');
           proceedIntoDay(state.day + 1);
         });
 
@@ -3671,25 +5423,57 @@
         document.getElementById('btn-rep-copy').addEventListener('click', () => copySummaryText(state.lastReportSummary));
         document.getElementById('btn-rep-practice').addEventListener('click', () => {
           state.mode = 'practice';
-          state.modalOpen = false;
-          document.getElementById('modal-report').classList.add('hidden');
+          closeModal('modal-report');
           proceedIntoDay(state.day + 1);
         });
         document.getElementById('btn-rep-restart').addEventListener('click', () => openSetupModal(true));
 
+        document.getElementById('btn-shortcuts-toggle').addEventListener('click', () => {
+          state.shortcutsEnabled = !state.shortcutsEnabled;
+          saveShortcutsEnabled(state.shortcutsEnabled);
+          renderAll();
+        });
+
         // Keyboard shortcuts
+        const INTERACTIVE_KEY_TARGET_SELECTOR = 'button, a[href], input, select, textarea, [contenteditable=""], [contenteditable="true"], [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"]';
         document.addEventListener('keydown', (e) => {
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-          if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-          if (state.modalOpen) return;
-          if (e.key === 'Escape' && state.briefDrawerOpen) {
-            state.briefDrawerOpen = false;
-            syncBriefDrawer();
+          const isEditable = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable);
+
+          if (e.key === 'Escape') {
+            hideTooltip();
+            if (isHelpModalOpen()) {
+              e.preventDefault();
+              closeHelpModal();
+            } else if (!state.modalOpen && state.briefDrawerOpen) {
+              state.briefDrawerOpen = false;
+              syncBriefDrawer();
+            }
             return;
           }
+
+          if (isEditable) return;
+
+          if (e.key === 'F1' || (e.key === '?' && state.shortcutsEnabled && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing)) {
+            if (e.repeat) return;
+            e.preventDefault();
+            if (isHelpModalOpen()) {
+              closeHelpModal();
+            } else if (!isAnyBlockingModalOpen()) {
+              openHelpModal();
+            }
+            return;
+          }
+
+          if (state.modalOpen) return;
+          if (!state.shortcutsEnabled) return;
+          if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+          if (e.repeat) return;
+          if (e.target instanceof Element && e.target.closest(INTERACTIVE_KEY_TARGET_SELECTOR)) return;
           if (e.code === 'Space') {
             e.preventDefault();
             state.paused = !state.paused;
+            saveRunSnapshot(true);
             renderAll();
           } else if (e.key === 'b' || e.key === 'B') {
             openPosition(1);
@@ -3700,18 +5484,47 @@
           }
         });
 
+        // Combined lifecycle persistence flushes
+        const flushAllPersistence = () => {
+          flushRecord();
+          saveRunSnapshot(true);
+        };
+        window.addEventListener('pagehide', flushAllPersistence);
+        window.addEventListener('beforeunload', flushAllPersistence);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') flushAllPersistence();
+        });
+
         // Resize sync
-        const ro = new ResizeObserver(() => { drawKlineChart(); drawEquityCurve(); });
+        const ro = new ResizeObserver(() => { drawKlineChart(); drawEquityCurve(true); });
         ro.observe(document.getElementById('chart-wrap'));
         ro.observe(document.getElementById('equity-wrap'));
       }
 
       // Boot
-      initMarkets();
+      applyPreferences(loadPreferences());
+      const bootRestore = restoreRunOnBoot();
+      if (!bootRestore.restored) {
+        initMarkets();
+        saveRunSnapshot(true);
+      }
       bindEvents();
       syncBriefDrawer();
+      if (!bootRestore.restored && !hasCompletedOnboarding()) {
+        openSetupModal(false, true);
+      }
       renderAll();
       restartTimer();
+      if (bootRestore.restored) {
+        showToast(
+          bootRestore.hasOpenPositions
+            ? `已恢复第 ${state.day} 日存档（当前有持仓，已自动暂停行情）`
+            : `已自动恢复第 ${state.day} 日存档`,
+          'info'
+        );
+      } else if (bootRestore.invalid) {
+        showToast('检测到损坏或版本不兼容的本地存档，已自动重置为新对局', 'warning');
+      }
     })();
   </script>
 </body>
