@@ -425,7 +425,7 @@
     }
 
     .bar-track { width: 100%; height: 6px; border-radius: 999px; background-color: var(--track); overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 999px; transition: width .25s ease, background-color .25s ease; }
+    .bar-fill { width: 100%; height: 100%; border-radius: 999px; transform-origin: left center; transition: transform .25s ease, background-color .25s ease; }
 
     /* ============================================================
        Header
@@ -466,9 +466,11 @@
     }
     .day-progress { flex: 1; height: 4px; border-radius: 999px; background: var(--track); overflow: hidden; }
     .day-progress > div {
-      height: 100%; width: 0%; border-radius: 999px;
+      height: 100%; width: 100%; border-radius: 999px;
+      transform: scaleX(0);
+      transform-origin: left center;
       background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 60%, transparent), var(--primary));
-      transition: width .3s linear;
+      transition: transform .3s linear;
     }
     .timer { font-size: 12px; font-weight: 600; color: var(--muted-foreground); min-width: 46px; text-align: right; }
     .hdr-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -913,7 +915,7 @@
             <span id="goal-pct-text" class="mono bold text-sm">83.3%</span>
           </div>
           <div class="bar-track">
-            <div id="goal-bar" class="bar-fill" style="width: 83.3%; background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 55%, var(--success)), var(--primary));"></div>
+            <div id="goal-bar" class="bar-fill" style="transform: scaleX(0.833); background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 55%, var(--success)), var(--primary));"></div>
           </div>
           <div class="row-wrap text-xs muted">
             <span id="checkpoint-info" class="tip-term" tabindex="0" data-tooltip="阶段考核（每5日）：第5/10/15/20/25/30日收盘考核净值；达标免运营费并获5日VIP点差-25%，未达标扣除运营费并降低10点专注度。">下期考核：第 5 日 · 未达标扣费 ¥15,000</span>
@@ -963,7 +965,7 @@
           <span id="kpi-dd" class="mono bold" style="color: var(--foreground);">0.0%</span>
         </div>
         <div class="bar-track" style="margin-top: 8px;">
-          <div id="kpi-dd-bar" class="bar-fill" style="width: 0%; background: linear-gradient(90deg, var(--warning), var(--error));"></div>
+          <div id="kpi-dd-bar" class="bar-fill" style="transform: scaleX(0); background: linear-gradient(90deg, var(--warning), var(--error));"></div>
         </div>
       </div>
       <div class="card kpi">
@@ -972,7 +974,7 @@
           <span id="kpi-comp-status" class="mono bold" style="color: var(--success);">100 · 平稳</span>
         </div>
         <div class="bar-track" style="margin-top: 8px;">
-          <div id="kpi-comp-bar" class="bar-fill" style="width: 100%; background-color: var(--success);"></div>
+          <div id="kpi-comp-bar" class="bar-fill" style="transform: scaleX(1); background-color: var(--success);"></div>
         </div>
       </div>
     </section>
@@ -1171,7 +1173,7 @@
                 <span id="pos-buffer-txt" class="mono bold">100%</span>
               </div>
               <div class="bar-track">
-                <div id="pos-buffer-bar" class="bar-fill" style="width: 100%; background-color: var(--success);"></div>
+                <div id="pos-buffer-bar" class="bar-fill" style="transform: scaleX(1); background-color: var(--success);"></div>
               </div>
             </div>
           </div>
@@ -1761,6 +1763,10 @@
       let storageWarned = false;
       let sessionSettled = false;
       const midPrevBySym = {};
+      const canvasSizes = {
+        chart: { w: 0, h: 0 },
+        equity: { w: 0, h: 0 }
+      };
 
       // Revision counters & render caches for low-frequency panels
       let briefsRev = 0;
@@ -3823,9 +3829,17 @@
         const canvas = document.getElementById('kline-canvas');
         const wrap = document.getElementById('chart-wrap');
         if (!canvas || !wrap) return;
-        const rect = wrap.getBoundingClientRect();
-        const w = rect.width;
-        const h = rect.height;
+        let w = canvasSizes.chart.w;
+        let h = canvasSizes.chart.h;
+        if (w <= 0 || h <= 0) {
+          const rect = wrap.getBoundingClientRect();
+          w = rect.width;
+          h = rect.height;
+          if (w > 0 && h > 0) {
+            canvasSizes.chart.w = w;
+            canvasSizes.chart.h = h;
+          }
+        }
         if (w <= 0 || h <= 0) return;
 
         const dpr = window.devicePixelRatio || 1;
@@ -4217,9 +4231,17 @@
         const canvas = document.getElementById('equity-canvas');
         const wrap = document.getElementById('equity-wrap');
         if (!canvas || !wrap || state.bottomTab !== 'analytics') return;
-        const rect = wrap.getBoundingClientRect();
-        const w = rect.width;
-        const h = rect.height;
+        let w = canvasSizes.equity.w;
+        let h = canvasSizes.equity.h;
+        if (w <= 0 || h <= 0) {
+          const rect = wrap.getBoundingClientRect();
+          w = rect.width;
+          h = rect.height;
+          if (w > 0 && h > 0) {
+            canvasSizes.equity.w = w;
+            canvasSizes.equity.h = h;
+          }
+        }
         if (w <= 0 || h <= 0) return;
 
         const dpr = window.devicePixelRatio || 1;
@@ -4404,7 +4426,8 @@
         document.getElementById('hdr-day-badge').textContent =
           state.mode === 'challenge' ? `第 ${state.day} / ${MAX_DAYS} 日` : `自由练习 · 第 ${state.day} 日`;
         document.getElementById('hdr-timer-text').textContent = `${(state.dayTimeLeftMs / 1000).toFixed(1)}s`;
-        document.getElementById('hdr-day-progress').style.width = `${Math.max(0, Math.min(100, (1 - state.dayTimeLeftMs / DAY_MS) * 100))}%`;
+        const dayRatio = Math.max(0, Math.min(1, 1 - state.dayTimeLeftMs / DAY_MS));
+        document.getElementById('hdr-day-progress').style.transform = `scaleX(${dayRatio})`;
 
         const live = document.getElementById('hdr-live');
         const isPaused = state.paused || state.modalOpen;
@@ -4428,7 +4451,8 @@
         document.getElementById('goal-target-label').textContent = formatJpy(displayTarget);
         const pct = (metrics.equity / displayTarget) * 100;
         document.getElementById('goal-pct-text').textContent = `${pct.toFixed(1)}%`;
-        document.getElementById('goal-bar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        const goalRatio = Math.max(0, Math.min(1, pct / 100));
+        document.getElementById('goal-bar').style.transform = `scaleX(${goalRatio})`;
         document.getElementById('checkpoint-info').textContent = state.mode === 'challenge'
           ? `下期考核：第 ${nextCp.day} 日 (${formatJpy(nextCp.target)}) · 未达标扣费 ${formatJpy(nextCp.fee)}`
           : '自由练习模式 · 无阶段考核与运营费';
@@ -4464,7 +4488,8 @@
         pnlEl.style.color = metrics.floatingPnl > 0 ? 'var(--up)' : metrics.floatingPnl < 0 ? 'var(--down)' : 'var(--foreground)';
         document.getElementById('kpi-margin').textContent = `${formatJpy(metrics.usedMargin)} / ${formatJpy(state.cash)}`;
         document.getElementById('kpi-dd').textContent = `${metrics.curDdPct.toFixed(1)}%`;
-        document.getElementById('kpi-dd-bar').style.width = `${Math.min(100, metrics.curDdPct)}%`;
+        const ddRatio = Math.max(0, Math.min(1, metrics.curDdPct / 100));
+        document.getElementById('kpi-dd-bar').style.transform = `scaleX(${ddRatio})`;
 
         const compEl = document.getElementById('kpi-comp-status');
         const compBar = document.getElementById('kpi-comp-bar');
@@ -4474,14 +4499,15 @@
         else if (state.composure < 70) { compLabel = '波动'; compCol = 'var(--warning)'; }
         compEl.textContent = `${state.composure} · ${compLabel}`;
         compEl.style.color = compCol;
-        compBar.style.width = `${state.composure}%`;
+        const compRatio = Math.max(0, Math.min(1, state.composure / 100));
+        compBar.style.transform = `scaleX(${compRatio})`;
         compBar.style.backgroundColor = compCol;
       }
 
       function renderInstTabs() {
         const box = document.getElementById('inst-tabs');
-        const prevScroll = box.scrollLeft;
         if (box.children.length !== SYMBOLS.length) {
+          const prevScroll = box.scrollLeft;
           box.innerHTML = SYMBOLS.map(sym => `
             <button type="button" data-sym="${sym}" class="btn inst-tab">
               <span class="bold">${sym}</span>
@@ -4489,6 +4515,7 @@
               <span class="inst-pos-dot hidden" style="width: 6px; height: 6px; border-radius: 999px; background-color: var(--primary);"></span>
             </button>
           `).join('');
+          box.scrollLeft = prevScroll;
         }
         Array.from(box.children).forEach(btn => {
           const sym = btn.dataset.sym;
@@ -4497,7 +4524,6 @@
           btn.querySelector('.inst-price').textContent = formatPrice(sym, state.markets[sym].mid);
           btn.querySelector('.inst-pos-dot').classList.toggle('hidden', !state.positions[sym]);
         });
-        box.scrollLeft = prevScroll;
       }
 
       function renderChartHeader() {
@@ -4668,7 +4694,8 @@
             : `(已持 ${heldCandles} 根)`;
           document.getElementById('pos-buffer-txt').textContent = `${buf.toFixed(0)}%`;
           const bufBar = document.getElementById('pos-buffer-bar');
-          bufBar.style.width = `${buf}%`;
+          const bufRatio = Math.max(0, Math.min(1, buf / 100));
+          bufBar.style.transform = `scaleX(${bufRatio})`;
           bufBar.style.backgroundColor = buf < 30 ? 'var(--error)' : buf < 60 ? 'var(--warning)' : 'var(--success)';
 
           const halfBtn = document.getElementById('btn-close-half');
@@ -5401,9 +5428,28 @@
         });
 
         // Resize sync
-        const ro = new ResizeObserver(() => { drawKlineChart(); drawEquityCurve(true); });
-        ro.observe(document.getElementById('chart-wrap'));
-        ro.observe(document.getElementById('equity-wrap'));
+        const chartWrap = document.getElementById('chart-wrap');
+        const equityWrap = document.getElementById('equity-wrap');
+        const ro = new ResizeObserver((entries) => {
+          let redrawChart = false;
+          let redrawEquity = false;
+          for (const entry of entries) {
+            const { width, height } = entry.contentRect;
+            if (entry.target === chartWrap) {
+              canvasSizes.chart.w = width;
+              canvasSizes.chart.h = height;
+              redrawChart = true;
+            } else if (entry.target === equityWrap) {
+              canvasSizes.equity.w = width;
+              canvasSizes.equity.h = height;
+              redrawEquity = true;
+            }
+          }
+          if (redrawChart) drawKlineChart();
+          if (redrawEquity) drawEquityCurve(true);
+        });
+        if (chartWrap) ro.observe(chartWrap);
+        if (equityWrap) ro.observe(equityWrap);
       }
 
       // Boot
