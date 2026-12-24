@@ -1089,6 +1089,7 @@
           <button id="btn-ov-close" type="button" class="btn btn-secondary btn-lg">日内平仓并结算</button>
           <button id="btn-ov-hold" type="button" class="btn btn-primary btn-lg">保留持仓过夜</button>
         </div>
+        <button id="btn-ov-cancel" type="button" class="btn btn-ghost hidden">取消 / 返回交易</button>
       </div>
     </div>
 
@@ -1310,6 +1311,7 @@
       let timerId = null;
       let toastTimer = null;
       let setupFromReport = false;
+      let overnightCancellable = false;
       const midPrevBySym = {};
 
       // ============================================================
@@ -1714,7 +1716,7 @@
 
         state.dayTimeLeftMs = Math.max(0, state.dayTimeLeftMs - TICK_MS_1X);
         if (state.dayTimeLeftMs <= 0) {
-          handleDayEnd();
+          handleDayEnd(false);
         }
 
         renderAll();
@@ -1957,12 +1959,21 @@
         }
       }
 
+      function isStopAtOrBetterThanBreakeven(pos) {
+        if (!pos || pos.sl === null) return false;
+        return pos.dir === 1 ? pos.sl >= pos.entryPrice : pos.sl <= pos.entryPrice;
+      }
+
       function moveToBreakeven(sym) {
         const pos = state.positions[sym];
         if (!pos) return;
         const pnl = calcPositionPnl(pos);
         if (pnl <= 0) {
           showToast('仅在浮盈状态下可移至保本', 'warning');
+          return;
+        }
+        if (isStopAtOrBetterThanBreakeven(pos)) {
+          showToast('当前止损已锁定保本或盈利，无需移回开仓价', 'warning');
           return;
         }
         pos.sl = pos.entryPrice;
@@ -2053,10 +2064,11 @@
         return Math.round(state.mandate === 'swing' ? raw * 0.5 : raw);
       }
 
-      function handleDayEnd() {
+      function handleDayEnd(isManual = false) {
         const openSyms = Object.keys(state.positions);
         if (openSyms.length > 0) {
           state.modalOpen = true;
+          overnightCancellable = Boolean(isManual && state.dayTimeLeftMs > 0);
           document.getElementById('ov-title').textContent = `第 ${state.day} 日收盘 · 持仓处理`;
           let totalSwap = 0;
           const lines = openSyms.map(sym => {
@@ -2068,6 +2080,7 @@
           });
           lines.push(`<div class="row-wrap bold" style="border-top: 1px solid var(--card-border); padding-top: 4px;"><span>合计预估隔夜成本${state.mandate === 'swing' ? ' (波段减半)' : ''}</span><span>-${formatJpy(totalSwap)}</span></div>`);
           document.getElementById('ov-summary').innerHTML = lines.join('');
+          document.getElementById('btn-ov-cancel').classList.toggle('hidden', !overnightCancellable);
           document.getElementById('modal-overnight').classList.remove('hidden');
         } else {
           // Deliberate flat rest recovers composure
@@ -2339,9 +2352,11 @@
         state.equityCurve = [{ label: '初始', equity: INITIAL_CASH }];
         state.paused = false;
         state.modalOpen = false;
+        overnightCancellable = false;
         state.macroNotice = '';
         document.getElementById('modal-setup').classList.add('hidden');
         document.getElementById('modal-overnight').classList.add('hidden');
+        document.getElementById('btn-ov-cancel').classList.add('hidden');
         document.getElementById('modal-checkpoint').classList.add('hidden');
         document.getElementById('modal-report').classList.add('hidden');
         initMarkets();
@@ -3167,7 +3182,10 @@
           halfBtn.disabled = pos.margin < 2000;
           halfBtn.title = pos.margin < 2000 ? '保证金低于 ¥2,000 时请全部平仓' : '平仓 50%';
 
-          document.getElementById('btn-breakeven').disabled = pnl <= 0;
+          const beBtn = document.getElementById('btn-breakeven');
+          const slLocked = isStopAtOrBetterThanBreakeven(pos);
+          beBtn.disabled = pnl <= 0 || slLocked;
+          beBtn.title = slLocked ? '当前止损已锁定保本或盈利' : pnl <= 0 ? '仅在浮盈状态下可移至保本' : '将止损移至开仓保本价';
           const trBtn = document.getElementById('btn-trailing');
           trBtn.textContent = pos.trailingActive ? '追踪止损: 开' : '追踪止损: 关';
           trBtn.className = pos.trailingActive ? 'btn btn-primary' : 'btn';
@@ -3332,9 +3350,39 @@
         }, ms);
       }
 
+      function closeSetupModal() {
+        document.getElementById('modal-setup').classList.add('hidden');
+        if (setupFromReport) {
+          setupFromReport = false;
+          document.getElementById('modal-report').classList.remove('hidden');
+        } else {
+          state.modalOpen = false;
+          renderAll();
+        }
+      }
+
+      function cancelOvernightModal() {
+        if (!overnightCancellable) return;
+        overnightCancellable = false;
+        state.modalOpen = false;
+        document.getElementById('modal-overnight').classList.add('hidden');
+        document.getElementById('btn-ov-cancel').classList.add('hidden');
+        renderAll();
+      }
+
       function bindEvents() {
         document.getElementById('sel-mode').addEventListener('change', (e) => {
-          startNewRun(e.target.value, state.mandate);
+          const nextMode = e.target.value;
+          if (nextMode === state.mode) return;
+          const hasProgress = state.day > 1
+            || Object.keys(state.positions).length > 0
+            || state.history.length > 0
+            || state.cash !== INITIAL_CASH;
+          if (hasProgress && !window.confirm('切换模式将重置当前模拟局的进度、持仓与资金，确认切换吗？')) {
+            e.target.value = state.mode;
+            return;
+          }
+          startNewRun(nextMode, state.mandate);
         });
         document.getElementById('btn-pause').addEventListener('click', () => {
           state.paused = !state.paused;
@@ -3348,7 +3396,7 @@
           });
         });
         document.getElementById('btn-end-day').addEventListener('click', () => {
-          if (!state.modalOpen) handleDayEnd();
+          if (!state.modalOpen) handleDayEnd(true);
         });
         document.getElementById('btn-color-conv').addEventListener('click', () => {
           state.cnColors = !state.cnColors;
@@ -3369,16 +3417,7 @@
             syncSetupModalSelection();
           });
         });
-        document.getElementById('btn-setup-cancel').addEventListener('click', () => {
-          document.getElementById('modal-setup').classList.add('hidden');
-          if (setupFromReport) {
-            setupFromReport = false;
-            document.getElementById('modal-report').classList.remove('hidden');
-          } else {
-            state.modalOpen = false;
-            renderAll();
-          }
-        });
+        document.getElementById('btn-setup-cancel').addEventListener('click', closeSetupModal);
         document.getElementById('btn-setup-start').addEventListener('click', () => {
           startNewRun(state.pendingSetupMode, state.pendingSetupMandate);
         });
@@ -3485,16 +3524,21 @@
 
         // Overnight Modal
         document.getElementById('btn-ov-close').addEventListener('click', () => {
+          overnightCancellable = false;
           state.modalOpen = false;
           document.getElementById('modal-overnight').classList.add('hidden');
+          document.getElementById('btn-ov-cancel').classList.add('hidden');
           for (const sym of Object.keys(state.positions)) closePosition(sym, 1.0, '日内收盘平仓');
           if (!state.modalOpen) advanceToNextDay(false);
         });
         document.getElementById('btn-ov-hold').addEventListener('click', () => {
+          overnightCancellable = false;
           state.modalOpen = false;
           document.getElementById('modal-overnight').classList.add('hidden');
+          document.getElementById('btn-ov-cancel').classList.add('hidden');
           advanceToNextDay(true);
         });
+        document.getElementById('btn-ov-cancel').addEventListener('click', cancelOvernightModal);
 
         // Checkpoint Modal
         document.getElementById('btn-cp-next').addEventListener('click', () => {
@@ -3515,13 +3559,28 @@
 
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
-          const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-          if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+          if (state.modalOpen && e.key === 'Escape') {
+            if (!document.getElementById('modal-setup').classList.contains('hidden')) {
+              e.preventDefault();
+              closeSetupModal();
+            } else if (!document.getElementById('modal-overnight').classList.contains('hidden') && overnightCancellable) {
+              e.preventDefault();
+              cancelOvernightModal();
+            }
+            return;
+          }
+          const target = e.target;
+          const tag = (target && target.tagName) ? target.tagName.toUpperCase() : '';
+          if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (target && target.isContentEditable)) return;
           if (state.modalOpen) return;
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
           if (e.code === 'Space') {
             e.preventDefault();
+            if (e.repeat) return;
             state.paused = !state.paused;
             renderAll();
+          } else if (e.repeat) {
+            return;
           } else if (e.key === 'b' || e.key === 'B') {
             openPosition(1);
           } else if (e.key === 's' || e.key === 'S') {
