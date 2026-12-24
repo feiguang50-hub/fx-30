@@ -1295,6 +1295,7 @@
         markets: {},
         positions: {},
         history: [],
+        perfStats: { totalTrades: 0, wins: 0, grossProfit: 0, grossLoss: 0, totalPnl: 0 },
         equityCurve: [{ label: '初始', equity: INITIAL_CASH }],
         macroCalendar: [],
         macroTriggeredDay: {},
@@ -1557,16 +1558,34 @@
         });
       }
 
+      function updateMarketIndicators(m) {
+        const candles = m.candles;
+        const len = candles.length;
+        const ma10 = new Array(len);
+        const ma30 = new Array(len);
+        let sum10 = 0;
+        let sum30 = 0;
+        for (let i = 0; i < len; i++) {
+          const close = candles[i].close;
+          sum10 += close;
+          sum30 += close;
+          if (i >= 10) sum10 -= candles[i - 10].close;
+          if (i >= 30) sum30 -= candles[i - 30].close;
+          ma10[i] = sum10 / (i < 10 ? i + 1 : 10);
+          ma30[i] = sum30 / (i < 30 ? i + 1 : 30);
+        }
+        m.ma10 = ma10;
+        m.ma30 = ma30;
+      }
+
       function getObservableTechState(sym) {
-        const candles = state.markets[sym].candles;
+        const m = state.markets[sym];
+        const candles = m.candles;
         if (candles.length < 30) {
           return { text: '均线粘合 · 波动平稳', bias: 'range' };
         }
-        const closes = candles.map(d => d.close);
-        const ma10 = computeSma(closes, 10);
-        const ma30 = computeSma(closes, 30);
-        const m10 = ma10[ma10.length - 1];
-        const m30 = ma30[ma30.length - 1];
+        const m10 = m.ma10[m.ma10.length - 1];
+        const m30 = m.ma30[m.ma30.length - 1];
 
         let trendLabel = '均线粘合';
         let bias = 'range';
@@ -1605,7 +1624,9 @@
             rangeAnchor: inst.base,
             lastReturn: 0,
             macroStepBias: 0,
-            candles: []
+            candles: [],
+            ma10: [],
+            ma30: []
           };
 
           for (let i = 0; i < 70; i++) {
@@ -1626,6 +1647,7 @@
               vol: ((high - low) / open) * 10000
             });
           }
+          updateMarketIndicators(m);
           state.markets[sym] = m;
         }
         generateDailyBriefs();
@@ -1682,6 +1704,7 @@
             if (m.mid < c.low) c.low = m.mid;
             c.vol += (Math.abs(m.mid - prevClose) / prevClose) * 10000;
           }
+          updateMarketIndicators(m);
         }
 
         if (state.macroBurstTicks > 0) {
@@ -1898,7 +1921,7 @@
           adjustComposure(penalty + discBonus);
         }
 
-        state.history.unshift({
+        recordClosedTrade({
           day: state.day,
           symbol: sym,
           dir: pos.dir,
@@ -1912,8 +1935,7 @@
         });
 
         const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
-        if (state.equityCurve.length > 120) state.equityCurve.shift();
+        appendEquityPoint(metrics.equity);
 
         const rebateNote = spreadRebate > 0 ? `（含退还点差 +${formatJpy(spreadRebate)}）` : '';
         showToast(`${reason}：${sym} ${formatJpy(realizedPnl, true)}${rebateNote}`, realizedPnl >= 0 ? 'success' : 'warning');
@@ -1935,7 +1957,7 @@
         state.lossStreak += 1;
         adjustComposure(-30);
 
-        state.history.unshift({
+        recordClosedTrade({
           day: state.day,
           symbol: sym,
           dir: pos.dir,
@@ -1949,7 +1971,7 @@
         });
 
         const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
+        appendEquityPoint(metrics.equity);
         showToast(`${sym} 触发强平，损失保证金 ${formatJpy(lostMargin)}，专注度 -30`, 'error');
 
         if (metrics.equity < 1000 && Object.keys(state.positions).length === 0) {
@@ -2122,14 +2144,14 @@
               vol: Math.abs(gapPct) * 12000
             });
             if (m.candles.length > MAX_CANDLES) m.candles.shift();
+            updateMarketIndicators(m);
           }
           evaluatePositionsOnTick();
           if (state.modalOpen) return;
         }
 
         const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
-        if (state.equityCurve.length > 120) state.equityCurve.shift();
+        appendEquityPoint(metrics.equity);
 
         // Check Day 30 final end
         if (state.mode === 'challenge' && state.day >= MAX_DAYS) {
@@ -2212,15 +2234,30 @@
         document.getElementById('modal-checkpoint').classList.remove('hidden');
       }
 
+      function recordClosedTrade(trade) {
+        state.history.push(trade);
+        const ps = state.perfStats;
+        ps.totalTrades += 1;
+        ps.totalPnl += trade.pnl;
+        if (trade.pnl > 0) {
+          ps.wins += 1;
+          ps.grossProfit += trade.pnl;
+        } else if (trade.pnl < 0) {
+          ps.grossLoss += -trade.pnl;
+        }
+      }
+
+      function appendEquityPoint(equity) {
+        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(equity) });
+        if (state.equityCurve.length > 120) state.equityCurve.shift();
+      }
+
       function computePerfStats() {
-        const total = state.history.length;
-        const wins = state.history.filter(h => h.pnl > 0);
-        const losses = state.history.filter(h => h.pnl <= 0);
-        const winRate = total ? (wins.length / total) * 100 : 0;
-        const grossProfit = wins.reduce((s, h) => s + h.pnl, 0);
-        const grossLoss = Math.abs(losses.reduce((s, h) => s + h.pnl, 0));
-        const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? Infinity : null);
-        const expectancy = total ? state.history.reduce((s, h) => s + h.pnl, 0) / total : 0;
+        const ps = state.perfStats;
+        const total = ps.totalTrades;
+        const winRate = total ? (ps.wins / total) * 100 : 0;
+        const profitFactor = ps.grossLoss > 0 ? ps.grossProfit / ps.grossLoss : (ps.grossProfit > 0 ? Infinity : null);
+        const expectancy = total ? ps.totalPnl / total : 0;
         const metrics = getAccountMetrics();
         const totalRetPct = ((metrics.equity - INITIAL_CASH) / INITIAL_CASH) * 100;
         return { total, winRate, profitFactor, expectancy, totalRetPct, equity: metrics.equity };
@@ -2336,6 +2373,7 @@
         if (mandate === 'institutional' && state.slPct === 0) state.slPct = 0.01;
         state.positions = {};
         state.history = [];
+        state.perfStats = { totalTrades: 0, wins: 0, grossProfit: 0, grossLoss: 0, totalPnl: 0 };
         state.equityCurve = [{ label: '初始', equity: INITIAL_CASH }];
         state.paused = false;
         state.modalOpen = false;
@@ -2373,17 +2411,6 @@
         };
       }
 
-      function computeSma(arr, period) {
-        const out = [];
-        let sum = 0;
-        for (let i = 0; i < arr.length; i++) {
-          sum += arr[i];
-          if (i >= period) sum -= arr[i - period];
-          out.push(sum / Math.min(period, i + 1));
-        }
-        return out;
-      }
-
       function pillPath(ctx, x, y, w, h, r) {
         ctx.beginPath();
         if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r);
@@ -2418,6 +2445,7 @@
         const m = state.markets[sym];
         const visible = m.candles.slice(-VISIBLE_CANDLES);
         if (!visible.length) { ctx.restore(); return; }
+        const offset = m.candles.length - visible.length;
 
         const padL = 8;
         const padR = w < 420 ? 64 : 74;
@@ -2427,10 +2455,6 @@
         const plotH = Math.max(60, h - padT - padB);
         const volH = Math.round(plotH * 0.14);
         const priceH = plotH - volH - 6;
-
-        const closesAll = m.candles.map(d => d.close);
-        const ma10 = computeSma(closesAll, 10).slice(-visible.length);
-        const ma30 = computeSma(closesAll, 30).slice(-visible.length);
 
         const q = getQuote(sym);
         let minP = Infinity;
@@ -2514,29 +2538,45 @@
 
         // 20-period Donchian Channel
         if (state.showDonchian && visible.length >= 20) {
-          const drawChannel = (isUpper) => {
-            ctx.save();
-            ctx.strokeStyle = c.muted;
-            ctx.lineWidth = 1;
-            ctx.setLineDash([3, 3]);
-            ctx.globalAlpha = 0.7;
+          const n = visible.length;
+          const upper = new Array(n);
+          const lower = new Array(n);
+          const maxDq = [];
+          const minDq = [];
+          let maxHead = 0;
+          let minHead = 0;
+          for (let i = 0; i < n; i++) {
+            const start = i - 19;
+            while (maxHead < maxDq.length && maxDq[maxHead] < start) maxHead++;
+            while (minHead < minDq.length && minDq[minHead] < start) minHead++;
+            const hi = visible[i].high;
+            const lo = visible[i].low;
+            while (maxDq.length > maxHead && visible[maxDq[maxDq.length - 1]].high <= hi) maxDq.pop();
+            maxDq.push(i);
+            while (minDq.length > minHead && visible[minDq[minDq.length - 1]].low >= lo) minDq.pop();
+            minDq.push(i);
+            upper[i] = visible[maxDq[maxHead]].high;
+            lower[i] = visible[minDq[minHead]].low;
+          }
+
+          ctx.save();
+          ctx.strokeStyle = c.muted;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.globalAlpha = 0.7;
+          const strokeSeries = (series) => {
             ctx.beginPath();
-            for (let i = 0; i < visible.length; i++) {
-              const start = Math.max(0, i - 19);
-              let ext = isUpper ? -Infinity : Infinity;
-              for (let j = start; j <= i; j++) {
-                ext = isUpper ? Math.max(ext, visible[j].high) : Math.min(ext, visible[j].low);
-              }
+            for (let i = 0; i < n; i++) {
               const cx = padL + i * slotW + slotW / 2;
-              const cy = toY(ext);
+              const cy = toY(series[i]);
               if (i === 0) ctx.moveTo(cx, cy);
               else ctx.lineTo(cx, cy);
             }
             ctx.stroke();
-            ctx.restore();
           };
-          drawChannel(true);
-          drawChannel(false);
+          strokeSeries(upper);
+          strokeSeries(lower);
+          ctx.restore();
         }
 
         // Volume Bars
@@ -2571,13 +2611,15 @@
 
         // Moving Averages + Legend
         if (state.showMa) {
+          const ma10 = m.ma10;
+          const ma30 = m.ma30;
           const drawMa = (arr, color) => {
             ctx.strokeStyle = color;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
-            for (let i = 0; i < arr.length; i++) {
+            for (let i = 0; i < visible.length; i++) {
               const cx = padL + i * slotW + slotW / 2;
-              const cy = toY(arr[i]);
+              const cy = toY(arr[offset + i]);
               if (i === 0) ctx.moveTo(cx, cy);
               else ctx.lineTo(cx, cy);
             }
@@ -3268,10 +3310,13 @@
           return;
         }
         emptyEl.classList.add('hidden');
-        listEl.innerHTML = state.history.slice(0, 40).map(h => {
+        const start = Math.max(0, state.history.length - 40);
+        const rows = [];
+        for (let i = state.history.length - 1; i >= start; i--) {
+          const h = state.history[i];
           const col = h.pnl >= 0 ? 'var(--up)' : 'var(--down)';
           const rStr = h.rMult !== null ? ` (${h.rMult >= 0 ? '+' : ''}${h.rMult.toFixed(2)}R)` : '';
-          return `
+          rows.push(`
             <div class="subcard row-wrap text-xs">
               <div class="row" style="flex-wrap: wrap; gap: 8px;">
                 <span class="mono muted">D${h.day}</span>
@@ -3282,8 +3327,9 @@
               </div>
               <div class="mono bold" style="color: ${col};">${formatJpy(h.pnl, true)}${rStr}</div>
             </div>
-          `;
-        }).join('');
+          `);
+        }
+        listEl.innerHTML = rows.join('');
       }
 
       function renderAnalytics() {
