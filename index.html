@@ -1262,29 +1262,39 @@
         } catch (_) {}
       }
 
+      function createRunState(mode = 'challenge', mandate = 'standard') {
+        return {
+          mode, // 'challenge' | 'practice'
+          mandate, // 'standard' | 'swing' | 'institutional'
+          day: 1,
+          dayTimeLeftMs: DAY_MS,
+          cash: INITIAL_CASH,
+          peakEquity: INITIAL_CASH,
+          maxDrawdownPct: 0,
+          composure: 100,
+          lossStreak: 0,
+          vipDiscountDays: 0,
+          checkpointsPassed: 0,
+          dailyEntries: 0,
+          heavyDrawdownTicks: 0,
+          leverage: Math.min(25, MANDATES[mandate].maxLev),
+          positions: {},
+          history: [],
+          equityCurve: [{ label: '初始', equity: INITIAL_CASH }],
+          paused: false,
+          modalOpen: false,
+          macroNotice: ''
+        };
+      }
+
       const state = {
         record: loadRecord(),
-        mode: 'challenge', // 'challenge' | 'practice'
-        mandate: 'standard', // 'standard' | 'swing' | 'institutional'
-        day: 1,
-        dayTimeLeftMs: DAY_MS,
-        cash: INITIAL_CASH,
-        peakEquity: INITIAL_CASH,
-        maxDrawdownPct: 0,
-        composure: 100,
-        lossStreak: 0,
-        vipDiscountDays: 0,
-        checkpointsPassed: 0,
-        dailyEntries: 0,
-        heavyDrawdownTicks: 0,
+        ...createRunState(),
         activeSymbol: 'USD/JPY',
-        leverage: 25,
         allocPct: 0.25,
         sltpMode: 'pct',
         slPct: 0.01,
         tpPct: 0.02,
-        paused: false,
-        modalOpen: false,
         speed: 1,
         cnColors: false,
         showMa: true,
@@ -1293,13 +1303,9 @@
         tickCount: 0,
         candleProgress: 0,
         markets: {},
-        positions: {},
-        history: [],
-        equityCurve: [{ label: '初始', equity: INITIAL_CASH }],
         macroCalendar: [],
         macroTriggeredDay: {},
         macroBurstTicks: 0,
-        macroNotice: '',
         dailyBriefs: [],
         crosshair: null,
         pendingSetupMode: 'challenge',
@@ -2319,27 +2325,8 @@
       }
 
       function startNewRun(mode, mandate) {
-        state.mode = mode;
-        state.mandate = mandate;
-        state.day = 1;
-        state.dayTimeLeftMs = DAY_MS;
-        state.cash = INITIAL_CASH;
-        state.peakEquity = INITIAL_CASH;
-        state.maxDrawdownPct = 0;
-        state.composure = 100;
-        state.lossStreak = 0;
-        state.vipDiscountDays = 0;
-        state.checkpointsPassed = 0;
-        state.dailyEntries = 0;
-        state.heavyDrawdownTicks = 0;
-        state.leverage = Math.min(25, MANDATES[mandate].maxLev);
+        Object.assign(state, createRunState(mode, mandate));
         if (mandate === 'institutional' && state.slPct === 0) state.slPct = 0.01;
-        state.positions = {};
-        state.history = [];
-        state.equityCurve = [{ label: '初始', equity: INITIAL_CASH }];
-        state.paused = false;
-        state.modalOpen = false;
-        state.macroNotice = '';
         document.getElementById('modal-setup').classList.add('hidden');
         document.getElementById('modal-overnight').classList.add('hidden');
         document.getElementById('modal-checkpoint').classList.add('hidden');
