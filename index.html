@@ -885,6 +885,17 @@
     @media (min-width: 1024px) { .metrics-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
     .metric .k { font-size: 12px; color: var(--muted-foreground); }
     .metric .v { font-size: 16px; font-weight: 650; margin-top: 2px; }
+    .cost-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 640px) { .cost-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .cost-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    .sym-table-wrap { width: 100%; overflow-x: auto; }
+    .sym-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .sym-table th, .sym-table td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--card-border); white-space: nowrap; }
+    .sym-table th { font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+    .sym-table th:first-child, .sym-table td:first-child { text-align: left; }
+    .sym-table tbody tr:last-child td { border-bottom: none; }
+    .hist-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .hist-filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
     #hist-list .subcard { transition: border-color .15s ease, background-color .15s ease; }
     #hist-list .subcard:hover { border-color: var(--border-strong); }
     .empty {
@@ -1091,6 +1102,7 @@
             <button type="button" data-speed="4" class="btn speed-btn" aria-pressed="false">4x</button>
           </div>
           <button id="btn-end-day" type="button" class="btn" title="结束当前交易日（空仓休整可恢复专注度）">结束本日</button>
+          <button id="btn-open-report" type="button" class="btn btn-primary hidden" title="重新打开本轮结算报告">查看结算报告</button>
           <span class="tb-sep" aria-hidden="true"></span>
           <button id="btn-color-conv" type="button" class="btn btn-ghost" title="切换涨跌配色" aria-pressed="false">绿涨红跌</button>
           <button id="btn-theme-offline" type="button" class="btn btn-ghost icon-btn" title="切换明暗主题" aria-label="切换明暗主题" aria-pressed="false">
@@ -1535,18 +1547,31 @@
 
       <!-- Tab 2: Trade History -->
       <div id="tab-history" role="tabpanel" aria-labelledby="tab-btn-history" class="hidden col" style="gap: 8px;">
-        <div class="row-wrap">
-          <span class="text-xs muted">已平仓记录（展示最近 40 笔，导出包含全部记录）</span>
-          <button id="btn-export-csv-history" type="button" class="btn btn-secondary csv-export-btn" disabled title="暂无已平仓交易记录">
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            导出 CSV
-          </button>
+        <div id="hist-filters" class="hist-filters chips">
+          <div class="row-wrap" style="gap: 8px;">
+            <div id="hist-sym-filters" class="hist-filter-group" role="group" aria-label="品种筛选"></div>
+            <div id="hist-outcome-filters" class="hist-filter-group" role="group" aria-label="盈亏筛选">
+              <button type="button" data-hist-outcome="all" class="btn hist-outcome-btn btn-primary" aria-pressed="true">全部</button>
+              <button type="button" data-hist-outcome="win" class="btn hist-outcome-btn" aria-pressed="false">盈利</button>
+              <button type="button" data-hist-outcome="loss" class="btn hist-outcome-btn" aria-pressed="false">亏损</button>
+            </div>
+          </div>
+          <div class="row" style="gap: 8px;">
+            <span id="hist-filter-count" class="text-xs mono muted"></span>
+            <button id="btn-export-csv-history" type="button" class="btn btn-secondary csv-export-btn" disabled title="暂无已平仓交易记录">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              导出 CSV
+            </button>
+          </div>
         </div>
         <div id="hist-empty" class="empty">
           <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
-          暂无已平仓交易记录。
+          <span id="hist-empty-text">暂无已平仓交易记录。</span>
         </div>
         <div id="hist-list" class="col" style="gap: 6px;"></div>
+        <div id="hist-more-wrap" class="hidden row" style="justify-content: center; padding-top: 4px;">
+          <button id="btn-hist-more" type="button" class="btn btn-secondary">加载更多</button>
+        </div>
       </div>
 
       <!-- Tab 3: Performance & Equity Curve -->
@@ -1593,6 +1618,35 @@
                 <tbody id="equity-table-body"></tbody>
               </table>
             </section>
+          </div>
+        </div>
+
+        <div class="col" style="gap: 6px;">
+          <span class="section-label">品种表现明细</span>
+          <div class="subcard sym-table-wrap" style="padding: 6px 10px;">
+            <table class="sym-table">
+              <thead>
+                <tr>
+                  <th>品种</th>
+                  <th>平仓笔数</th>
+                  <th>胜率</th>
+                  <th>净盈亏</th>
+                  <th>平均 R</th>
+                </tr>
+              </thead>
+              <tbody id="an-by-symbol"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="col" style="gap: 6px;">
+          <span class="section-label">交易摩擦与费用统计</span>
+          <div id="an-costs" class="cost-grid">
+            <div class="subcard metric"><div class="k">点差成本</div><div id="an-cost-spread" class="v mono">¥0</div></div>
+            <div class="subcard metric"><div class="k">点差返还</div><div id="an-cost-rebate" class="v mono">¥0</div></div>
+            <div class="subcard metric"><div class="k">隔夜利息</div><div id="an-cost-swap" class="v mono">¥0</div></div>
+            <div class="subcard metric"><div class="k">考核运营费</div><div id="an-cost-fee" class="v mono">¥0</div></div>
+            <div class="subcard metric"><div class="k">净摩擦成本</div><div id="an-cost-net" class="v mono">¥0</div></div>
           </div>
         </div>
 
@@ -1763,6 +1817,7 @@
           </button>
         </div>
         <textarea id="rep-copy-fallback" class="hidden copy-fallback mono" readonly rows="5" aria-label="战绩摘要手动复制框"></textarea>
+        <button id="btn-rep-review" type="button" class="btn btn-secondary">查看复盘明细</button>
         <span id="rep-copy-status" class="sr-only" role="status" aria-live="polite"></span>
 
         <div class="grid-2" style="gap: 10px;">
@@ -2042,8 +2097,17 @@
           pendingOrderSeq: 1,
           history: [],
           equityCurve: [{ label: '初始', equity: INITIAL_CASH }],
+          historyFilterSym: 'ALL',
+          historyFilterOutcome: 'all',
+          historyLimit: 40,
+          totalSpreadCost: 0,
+          totalSpreadRebate: 0,
+          totalSwapCost: 0,
+          totalCheckpointFee: 0,
           paused: false,
           modalOpen: false,
+          runEnded: false,
+          lastReportArgs: null,
           macroNotice: ''
         };
       }
@@ -2425,7 +2489,11 @@
             macroTriggeredDay: { ...state.macroTriggeredDay },
             macroBurstTicks: state.macroBurstTicks,
             macroNotice: state.macroNotice,
-            dailyBriefs: [...state.dailyBriefs]
+            dailyBriefs: [...state.dailyBriefs],
+            totalSpreadCost: state.totalSpreadCost,
+            totalSpreadRebate: state.totalSpreadRebate,
+            totalSwapCost: state.totalSwapCost,
+            totalCheckpointFee: state.totalCheckpointFee
           }
         };
       }
@@ -2789,6 +2857,21 @@
           return { ok: false, error: '每日简报数据无效' };
         }
 
+        const totalSpreadCost = d.totalSpreadCost === undefined ? 0 : d.totalSpreadCost;
+        const totalSpreadRebate = d.totalSpreadRebate === undefined ? 0 : d.totalSpreadRebate;
+        const totalSwapCost = d.totalSwapCost === undefined ? 0 : d.totalSwapCost;
+        const totalCheckpointFee = d.totalCheckpointFee === undefined ? 0 : d.totalCheckpointFee;
+        for (const [ck, cv] of [
+          ['totalSpreadCost', totalSpreadCost],
+          ['totalSpreadRebate', totalSpreadRebate],
+          ['totalSwapCost', totalSwapCost],
+          ['totalCheckpointFee', totalCheckpointFee]
+        ]) {
+          if (!isFiniteNum(cv) || cv < 0) {
+            return { ok: false, error: `字段 ${ck} 数值无效` };
+          }
+        }
+
         return {
           ok: true,
           data: {
@@ -2833,7 +2916,11 @@
             macroTriggeredDay: cleanTriggered,
             macroBurstTicks: d.macroBurstTicks,
             macroNotice: d.macroNotice,
-            dailyBriefs: [...d.dailyBriefs]
+            dailyBriefs: [...d.dailyBriefs],
+            totalSpreadCost,
+            totalSpreadRebate,
+            totalSwapCost,
+            totalCheckpointFee
           }
         };
       }
@@ -2880,6 +2967,15 @@
         state.macroBurstTicks = data.macroBurstTicks;
         state.macroNotice = data.macroNotice;
         state.dailyBriefs = data.dailyBriefs;
+        state.totalSpreadCost = data.totalSpreadCost || 0;
+        state.totalSpreadRebate = data.totalSpreadRebate || 0;
+        state.totalSwapCost = data.totalSwapCost || 0;
+        state.totalCheckpointFee = data.totalCheckpointFee || 0;
+        state.historyFilterSym = 'ALL';
+        state.historyFilterOutcome = 'all';
+        state.historyLimit = 40;
+        state.runEnded = false;
+        state.lastReportArgs = null;
 
         // Reset transient UI state & rebuild caches/revisions
         const hasOpenPositions = Object.keys(state.positions).length > 0;
@@ -3839,6 +3935,7 @@
         isPendingFill = false,
         sourceLabel = ''
       }) {
+        if (state.runEnded) return { ok: false, silentError: true };
         if (state.positions[sym]) {
           const msg = isPendingFill
             ? `挂单未成交（${sym}）：已有持仓，挂单已自动撤销`
@@ -3981,6 +4078,7 @@
         const trailDist = sl !== null ? Math.abs(entry - sl) : entry * 0.008;
         const entrySpreadCost = calcSpreadCost(margin, lev, getEffectiveSpreadBps(sym));
 
+        state.totalSpreadCost += entrySpreadCost;
         state.cash -= margin;
         state.dailyEntries += 1;
         state.positions[sym] = {
@@ -4011,7 +4109,7 @@
       }
 
       function openPosition(dir) {
-        if (state.modalOpen) return;
+        if (state.modalOpen || state.runEnded) return;
         const sym = state.activeSymbol;
         const slInp = document.getElementById('inp-custom-sl');
         const tpInp = document.getElementById('inp-custom-tp');
@@ -4039,7 +4137,7 @@
       }
 
       function placePendingOrder(dir) {
-        if (state.modalOpen) return;
+        if (state.modalOpen || state.runEnded) return;
         const sym = state.activeSymbol;
         if (state.positions[sym]) {
           showToast(`${sym} 已有持仓，请通过持仓面板加仓或平仓`, 'warning');
@@ -4129,7 +4227,7 @@
       }
 
       function evaluatePendingOrdersOnTick() {
-        if (!state.pendingOrders.length) return;
+        if (state.runEnded || !state.pendingOrders.length) return;
         const remaining = [];
         let changed = false;
         for (const order of state.pendingOrders) {
@@ -4242,6 +4340,7 @@
         let spreadRebate = 0;
         if (state.mandate === 'swing' && heldCandles >= 12 && pos.entrySpreadCost > 0) {
           spreadRebate = Math.round(pos.entrySpreadCost * sliceRatio);
+          state.totalSpreadRebate += spreadRebate;
         }
 
         const realizedPnl = rawRealizedPnl + spreadRebate;
@@ -4374,13 +4473,19 @@
         const newLiq = calcLiqPrice(newAvg, pos.dir, pos.leverage);
         const addSpreadCost = calcSpreadCost(addMargin, pos.leverage, getEffectiveSpreadBps(sym));
 
+        state.totalSpreadCost += addSpreadCost;
         state.cash -= addMargin;
         pos.margin = newMargin;
         pos.entryPrice = newAvg;
         pos.liqPrice = newLiq;
         pos.entrySpreadCost += addSpreadCost;
         if (pos.sl !== null) {
-          pos.initialRiskJpy = calcInitialRiskJpy(newMargin, pos.leverage, newAvg, pos.sl);
+          if (pos.initialRiskJpy > 0) {
+            const slDist = pos.dir === 1 ? Math.max(0, execPrice - pos.sl) : Math.max(0, pos.sl - execPrice);
+            pos.initialRiskJpy += addMargin * pos.leverage * slDist / execPrice;
+          } else if (newAvg > 0) {
+            pos.initialRiskJpy = calcInitialRiskJpy(newMargin, pos.leverage, newAvg, pos.sl);
+          }
         }
 
         showToast(`${sym} 已加仓 ${formatJpy(addMargin)}，新均价 ${formatPrice(sym, newAvg)}`, 'info');
@@ -4432,7 +4537,9 @@
         pos.tp = newTp;
         if (newSl !== null) {
           pos.trailDist = Math.abs(pos.entryPrice - newSl);
-          pos.initialRiskJpy = calcInitialRiskJpy(pos.margin, pos.leverage, pos.entryPrice, newSl);
+          if (pos.initialRiskJpy === 0) {
+            pos.initialRiskJpy = calcInitialRiskJpy(pos.margin, pos.leverage, pos.entryPrice, newSl);
+          }
         }
         showToast(`${sym} 止损/止盈已更新`, 'success');
         saveRunSnapshot(true);
@@ -4448,6 +4555,7 @@
       }
 
       function handleDayEnd(isManual = false) {
+        if (state.runEnded) return;
         const openSyms = Object.keys(state.positions);
         if (openSyms.length > 0) {
           overnightCancellable = Boolean(isManual && state.dayTimeLeftMs > 0);
@@ -4489,6 +4597,7 @@
           feePaid = Math.min(state.cash, cp.fee);
           if (feePaid < cp.fee) cashShort = true;
           state.cash -= feePaid;
+          state.totalCheckpointFee += feePaid;
           adjustComposure(-10);
         }
         const postMetrics = getAccountMetrics();
@@ -4503,6 +4612,7 @@
             totalSwap += calcOvernightSwap(state.positions[sym]);
           }
           state.cash = Math.max(0, state.cash - totalSwap);
+          state.totalSwapCost += totalSwap;
 
           for (const sym of SYMBOLS) {
             const m = state.markets[sym];
@@ -4621,8 +4731,13 @@
           let grossProfit = 0;
           let grossLoss = 0;
           let netPnl = 0;
+          const symAcc = {};
+          for (const sym of SYMBOLS) {
+            symAcc[sym] = { count: 0, wins: 0, netPnl: 0, rSum: 0, rCount: 0 };
+          }
           for (let i = 0; i < total; i++) {
-            const pnl = state.history[i].pnl;
+            const h = state.history[i];
+            const pnl = h.pnl;
             netPnl += pnl;
             if (pnl > 0) {
               winCount += 1;
@@ -4630,22 +4745,51 @@
             } else {
               grossLoss -= pnl;
             }
+            const acc = symAcc[h.symbol];
+            if (acc) {
+              acc.count += 1;
+              if (pnl > 0) acc.wins += 1;
+              acc.netPnl += pnl;
+              if (h.rMult !== null && Number.isFinite(h.rMult)) {
+                acc.rSum += h.rMult;
+                acc.rCount += 1;
+              }
+            }
           }
           const winRate = total ? (winCount / total) * 100 : 0;
           const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? Infinity : null);
           const expectancy = total ? netPnl / total : 0;
-          perfStatsCache = { total, winRate, profitFactor, expectancy };
+          const bySymbol = SYMBOLS.map(sym => {
+            const acc = symAcc[sym];
+            return {
+              symbol: sym,
+              count: acc.count,
+              winRate: acc.count ? (acc.wins / acc.count) * 100 : 0,
+              netPnl: acc.netPnl,
+              avgR: acc.rCount ? acc.rSum / acc.rCount : null
+            };
+          });
+          perfStatsCache = { total, winRate, profitFactor, expectancy, bySymbol };
           perfStatsCacheRev = historyRev;
         }
         const m = metrics || getAccountMetrics();
         const totalRetPct = ((m.equity - INITIAL_CASH) / INITIAL_CASH) * 100;
+        const costs = {
+          spread: state.totalSpreadCost,
+          rebate: state.totalSpreadRebate,
+          swap: state.totalSwapCost,
+          checkpointFee: state.totalCheckpointFee,
+          netCost: state.totalSpreadCost - state.totalSpreadRebate + state.totalSwapCost + state.totalCheckpointFee
+        };
         return {
           total: perfStatsCache.total,
           winRate: perfStatsCache.winRate,
           profitFactor: perfStatsCache.profitFactor,
           expectancy: perfStatsCache.expectancy,
           totalRetPct,
-          equity: m.equity
+          equity: m.equity,
+          bySymbol: perfStatsCache.bySymbol,
+          costs
         };
       }
 
@@ -4745,6 +4889,8 @@
       }
 
       function openReportModal(isBankrupt, cp30Res = null, cp30 = null) {
+        state.runEnded = true;
+        state.lastReportArgs = { isBankrupt, cp30Res, cp30 };
         resetManualCopyFallback();
         const stats = computePerfStats();
         flushRecord();
@@ -4773,6 +4919,7 @@
         clearRunSnapshot();
         syncCsvExportButtons();
         openModal('modal-report');
+        renderAll();
       }
 
       function startNewRun(mode, mandate) {
@@ -5705,13 +5852,15 @@
 
         const pauseBtn = document.getElementById('btn-pause');
         pauseBtn.textContent = state.paused ? '继续' : '暂停';
+        pauseBtn.disabled = state.runEnded;
         syncPressedGroup(pauseBtn, state.paused);
+        document.getElementById('btn-end-day').disabled = state.runEnded;
+        document.getElementById('btn-open-report').classList.toggle('hidden', !state.runEnded);
 
         syncPressedGroup(
           document.getElementById('btn-theme-offline'),
           document.documentElement.getAttribute('data-theme') === 'light'
         );
-
         const modeLabel = state.mode === 'challenge' ? '30日挑战' : '自由练习';
         document.getElementById('hdr-mode-label').textContent = modeLabel;
         document.getElementById('hdr-mode-tag').setAttribute('aria-label', `当前模式：${modeLabel}，点击切换模式`);
@@ -5732,9 +5881,9 @@
         setProgressBar(document.getElementById('hdr-day-progress'), dayProgressPct, { label: '本日进度' });
 
         const live = document.getElementById('hdr-live');
-        const isPaused = state.paused || state.modalOpen;
+        const isPaused = state.paused || state.modalOpen || state.runEnded;
         live.classList.toggle('is-paused', isPaused);
-        live.querySelector('b').textContent = isPaused ? 'PAUSED' : 'LIVE';
+        live.querySelector('b').textContent = state.runEnded ? 'ENDED' : (isPaused ? 'PAUSED' : 'LIVE');
 
         const speedBtns = document.querySelectorAll('.speed-btn');
         speedBtns.forEach(btn => {
@@ -5876,14 +6025,14 @@
         techEl.textContent = tech.text;
         techEl.dataset.bias = tech.bias;
 
-        document.getElementById('chart-paused').classList.toggle('hidden', !state.paused || state.klineTableView);
+        document.getElementById('chart-paused').classList.toggle('hidden', !state.paused || state.runEnded || state.klineTableView);
         document.getElementById('chart-paused-text').textContent =
           state.shortcutsEnabled ? '已暂停 · 按 Space 继续' : '已暂停 · 点击「继续」恢复';
         document.getElementById('kbd-row').classList.toggle('shortcuts-off', !state.shortcutsEnabled);
         const shortcutsToggleBtn = document.getElementById('btn-shortcuts-toggle');
         shortcutsToggleBtn.setAttribute('aria-pressed', String(state.shortcutsEnabled));
         shortcutsToggleBtn.textContent = state.shortcutsEnabled ? '快捷键：开' : '快捷键：关';
-        document.getElementById('chart-tick-label').textContent = `Tick #${state.tickCount}${state.paused ? ' (已暂停)' : ''}`;
+        document.getElementById('chart-tick-label').textContent = `Tick #${state.tickCount}${state.runEnded ? ' (已结束)' : (state.paused ? ' (已暂停)' : '')}`;
         const maBtn = document.getElementById('btn-ma');
         const donchianBtn = document.getElementById('btn-donchian');
         maBtn.className = state.showMa ? 'btn btn-primary' : 'btn';
@@ -6051,6 +6200,8 @@
           syncPressedGroup(sizingModeBtn, isRiskMode);
           document.getElementById('alloc-pills').classList.toggle('hidden', isRiskMode);
           document.getElementById('risk-pills').classList.toggle('hidden', !isRiskMode);
+          document.getElementById('btn-long').disabled = state.runEnded;
+          document.getElementById('btn-short').disabled = state.runEnded;
 
           const allocBtns = document.querySelectorAll('#alloc-pills .alloc-btn');
           allocBtns.forEach(btn => {
@@ -6373,18 +6524,62 @@
       }
 
       function renderHistoryList() {
+        const symBox = document.getElementById('hist-sym-filters');
+        if (symBox.children.length !== SYMBOLS.length + 1) {
+          symBox.innerHTML = [
+            `<button type="button" data-hist-sym="ALL" class="btn hist-sym-btn">全部</button>`,
+            ...SYMBOLS.map(sym => `<button type="button" data-hist-sym="${sym}" class="btn hist-sym-btn">${sym}</button>`)
+          ].join('');
+        }
+        const histSymBtns = symBox.querySelectorAll('.hist-sym-btn');
+        histSymBtns.forEach(btn => {
+          btn.className = btn.dataset.histSym === state.historyFilterSym ? 'btn hist-sym-btn btn-primary' : 'btn hist-sym-btn';
+        });
+        syncPressedGroup(histSymBtns, btn => btn.dataset.histSym === state.historyFilterSym);
+        const histOutcomeBtns = document.querySelectorAll('.hist-outcome-btn');
+        histOutcomeBtns.forEach(btn => {
+          btn.className = btn.dataset.histOutcome === state.historyFilterOutcome ? 'btn hist-outcome-btn btn-primary' : 'btn hist-outcome-btn';
+        });
+        syncPressedGroup(histOutcomeBtns, btn => btn.dataset.histOutcome === state.historyFilterOutcome);
+
         const emptyEl = document.getElementById('hist-empty');
+        const emptyTextEl = document.getElementById('hist-empty-text');
         const listEl = document.getElementById('hist-list');
-        const key = `${historyRev}|${state.cnColors ? 1 : 0}`;
+        const moreWrap = document.getElementById('hist-more-wrap');
+        const moreBtn = document.getElementById('btn-hist-more');
+        const countEl = document.getElementById('hist-filter-count');
+        const key = `${historyRev}|${state.cnColors ? 1 : 0}|${state.historyFilterSym}|${state.historyFilterOutcome}|${state.historyLimit}`;
         if (listEl.dataset.key === key) return;
         listEl.dataset.key = key;
         if (!state.history.length) {
+          emptyTextEl.textContent = '暂无已平仓交易记录。';
           emptyEl.classList.remove('hidden');
           listEl.innerHTML = '';
+          moreWrap.classList.add('hidden');
+          countEl.textContent = '';
           return;
         }
+
+        const filtered = state.history.filter(h => {
+          if (state.historyFilterSym !== 'ALL' && h.symbol !== state.historyFilterSym) return false;
+          if (state.historyFilterOutcome === 'win' && h.pnl <= 0) return false;
+          if (state.historyFilterOutcome === 'loss' && h.pnl > 0) return false;
+          return true;
+        });
+
+        countEl.textContent = `匹配 ${filtered.length} / ${state.history.length} 笔`;
+
+        if (!filtered.length) {
+          emptyTextEl.textContent = '当前筛选条件下无匹配交易记录。';
+          emptyEl.classList.remove('hidden');
+          listEl.innerHTML = '';
+          moreWrap.classList.add('hidden');
+          return;
+        }
+
         emptyEl.classList.add('hidden');
-        listEl.innerHTML = state.history.slice(0, 40).map(h => {
+        const visible = filtered.slice(0, state.historyLimit);
+        listEl.innerHTML = visible.map(h => {
           const col = h.pnl >= 0 ? 'var(--up)' : 'var(--down)';
           const rStr = h.rMult !== null ? ` (${h.rMult >= 0 ? '+' : ''}${h.rMult.toFixed(2)}R)` : '';
           return `
@@ -6400,11 +6595,19 @@
             </div>
           `;
         }).join('');
+
+        const remaining = filtered.length - visible.length;
+        if (remaining > 0) {
+          moreBtn.textContent = `加载更多（剩余 ${remaining} 笔）`;
+          moreWrap.classList.remove('hidden');
+        } else {
+          moreWrap.classList.add('hidden');
+        }
       }
 
       function renderAnalytics(metrics = null) {
         const m = metrics || getAccountMetrics();
-        const key = `${historyRev}|${Math.round(m.equity)}|${state.maxDrawdownPct.toFixed(2)}|${state.record.bestEquity}|${state.composure}|${state.checkpointsPassed}|${state.mode}`;
+        const key = `${historyRev}|${Math.round(m.equity)}|${state.maxDrawdownPct.toFixed(2)}|${state.record.bestEquity}|${state.composure}|${state.checkpointsPassed}|${state.mode}|${Math.round(state.totalSpreadCost)}|${Math.round(state.totalSpreadRebate)}|${Math.round(state.totalSwapCost)}|${Math.round(state.totalCheckpointFee)}`;
         if (lastAnalyticsKey === key) return;
         lastAnalyticsKey = key;
 
@@ -6420,6 +6623,44 @@
         expEl.style.color = s.expectancy >= 0 ? 'var(--up)' : 'var(--down)';
         document.getElementById('an-cnt').textContent = s.total;
         document.getElementById('an-best-record').textContent = `历史最高净值：${formatJpy(state.record.bestEquity)}`;
+
+        const bySymEl = document.getElementById('an-by-symbol');
+        bySymEl.innerHTML = s.bySymbol.map(row => {
+          const pnlCol = row.netPnl > 0 ? 'var(--up)' : row.netPnl < 0 ? 'var(--down)' : 'var(--muted-foreground)';
+          const wrStr = row.count > 0 ? `${row.winRate.toFixed(1)}%` : '-';
+          const rStr = row.avgR !== null ? `${row.avgR >= 0 ? '+' : ''}${row.avgR.toFixed(2)}R` : '-';
+          const rCol = row.avgR === null ? 'var(--muted-foreground)' : row.avgR >= 0 ? 'var(--up)' : 'var(--down)';
+          return `
+            <tr>
+              <td class="bold">${row.symbol}</td>
+              <td class="mono">${row.count}</td>
+              <td class="mono">${wrStr}</td>
+              <td class="mono bold" style="color: ${pnlCol};">${row.count > 0 ? formatJpy(row.netPnl, true) : '¥0'}</td>
+              <td class="mono" style="color: ${rCol};">${rStr}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const spreadEl = document.getElementById('an-cost-spread');
+        spreadEl.textContent = s.costs.spread > 0 ? `-${formatJpy(s.costs.spread)}` : '¥0';
+        spreadEl.style.color = s.costs.spread > 0 ? 'var(--down)' : 'var(--foreground)';
+
+        const rebateEl = document.getElementById('an-cost-rebate');
+        rebateEl.textContent = s.costs.rebate > 0 ? `+${formatJpy(s.costs.rebate)}` : '¥0';
+        rebateEl.style.color = s.costs.rebate > 0 ? 'var(--up)' : 'var(--foreground)';
+
+        const swapEl = document.getElementById('an-cost-swap');
+        swapEl.textContent = s.costs.swap > 0 ? `-${formatJpy(s.costs.swap)}` : '¥0';
+        swapEl.style.color = s.costs.swap > 0 ? 'var(--down)' : 'var(--foreground)';
+
+        const feeEl = document.getElementById('an-cost-fee');
+        feeEl.textContent = s.costs.checkpointFee > 0 ? `-${formatJpy(s.costs.checkpointFee)}` : '¥0';
+        feeEl.style.color = s.costs.checkpointFee > 0 ? 'var(--down)' : 'var(--foreground)';
+
+        const netCostEl = document.getElementById('an-cost-net');
+        netCostEl.textContent = s.costs.netCost > 0 ? `-${formatJpy(s.costs.netCost)}` : s.costs.netCost < 0 ? `+${formatJpy(Math.abs(s.costs.netCost))}` : '¥0';
+        netCostEl.style.color = s.costs.netCost > 0 ? 'var(--down)' : s.costs.netCost < 0 ? 'var(--up)' : 'var(--foreground)';
+
         document.getElementById('an-diagnosis').textContent = buildDiagnosis(s);
         syncChartViewUI('equity');
       }
@@ -6601,13 +6842,14 @@
         clearInterval(timerId);
         const ms = state.speed === 4 ? 75 : state.speed === 2 ? 150 : TICK_MS_1X;
         timerId = setInterval(() => {
-          if (!state.paused && !state.modalOpen) stepTick();
+          if (!state.paused && !state.modalOpen && !state.runEnded) stepTick();
         }, ms);
       }
 
       function bindEvents() {
         document.getElementById('hdr-mode-tag').addEventListener('click', () => openSetupModal(false));
         document.getElementById('btn-pause').addEventListener('click', () => {
+          if (state.runEnded) return;
           state.paused = !state.paused;
           saveRunSnapshot(true);
           renderAll();
@@ -6622,7 +6864,13 @@
           });
         });
         document.getElementById('btn-end-day').addEventListener('click', () => {
-          if (!state.modalOpen) handleDayEnd(true);
+          if (!state.modalOpen && !state.runEnded) handleDayEnd(true);
+        });
+        document.getElementById('btn-open-report').addEventListener('click', () => {
+          if (state.runEnded && state.lastReportArgs) {
+            const { isBankrupt, cp30Res, cp30 } = state.lastReportArgs;
+            openReportModal(isBankrupt, cp30Res, cp30);
+          }
         });
         document.getElementById('btn-color-conv').addEventListener('click', () => {
           state.cnColors = !state.cnColors;
@@ -6984,6 +7232,25 @@
           }
         });
 
+        document.getElementById('hist-sym-filters').addEventListener('click', (e) => {
+          const btn = e.target.closest('.hist-sym-btn');
+          if (!btn) return;
+          state.historyFilterSym = btn.dataset.histSym;
+          state.historyLimit = 40;
+          renderHistoryList();
+        });
+        document.getElementById('hist-outcome-filters').addEventListener('click', (e) => {
+          const btn = e.target.closest('.hist-outcome-btn');
+          if (!btn) return;
+          state.historyFilterOutcome = btn.dataset.histOutcome;
+          state.historyLimit = 40;
+          renderHistoryList();
+        });
+        document.getElementById('btn-hist-more').addEventListener('click', () => {
+          state.historyLimit += 40;
+          renderHistoryList();
+        });
+
         // Overnight Modal
         document.getElementById('btn-ov-cancel').addEventListener('click', cancelOvernightModal);
         document.getElementById('btn-ov-close').addEventListener('click', () => {
@@ -7013,8 +7280,17 @@
 
         // Final Report Modal
         document.getElementById('btn-rep-copy').addEventListener('click', () => copySummaryText(state.lastReportSummary));
+        document.getElementById('btn-rep-review').addEventListener('click', () => {
+          closeModal('modal-report', { restoreFocus: false });
+          state.bottomTab = 'analytics';
+          renderAll();
+          restoreFocusTarget(document.getElementById('btn-open-report'));
+        });
         document.getElementById('btn-rep-practice').addEventListener('click', () => {
           state.mode = 'practice';
+          state.mode = 'practice';
+          state.runEnded = false;
+          state.lastReportArgs = null;
           resetManualCopyFallback();
           closeModal('modal-report');
           proceedIntoDay(state.day + 1);
@@ -7055,7 +7331,7 @@
             return;
           }
 
-          if (state.modalOpen) return;
+          if (state.modalOpen || state.runEnded) return;
           if (!state.shortcutsEnabled) return;
           if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
           if (e.repeat) return;
