@@ -339,20 +339,10 @@
       border-color: color-mix(in srgb, var(--primary) 35%, transparent);
       background: color-mix(in srgb, var(--primary) 10%, transparent);
     }
-    .tag-warn {
-      color: var(--warning);
-      border-color: color-mix(in srgb, var(--warning) 40%, transparent);
-      background: color-mix(in srgb, var(--warning) 10%, transparent);
-    }
     .tag-ok {
       color: var(--success);
       border-color: color-mix(in srgb, var(--success) 40%, transparent);
       background: color-mix(in srgb, var(--success) 10%, transparent);
-    }
-    .tag-err {
-      color: var(--error);
-      border-color: color-mix(in srgb, var(--error) 40%, transparent);
-      background: color-mix(in srgb, var(--error) 10%, transparent);
     }
     .tag-btn {
       font-family: inherit;
@@ -758,6 +748,24 @@
       pointer-events: none;
       white-space: normal;
       overflow-wrap: break-word;
+    }
+    .copy-fallback {
+      width: 100%;
+      min-height: 112px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--control-border);
+      background-color: var(--content);
+      color: var(--foreground);
+      font-size: 12px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+    .copy-fallback:focus {
+      outline: 2px solid transparent;
+      outline-offset: 2px;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent);
     }
     @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -1368,6 +1376,7 @@
             导出交易 CSV
           </button>
         </div>
+        <textarea id="rep-copy-fallback" class="hidden copy-fallback mono" readonly rows="5" aria-label="战绩摘要手动复制框"></textarea>
         <span id="rep-copy-status" class="sr-only" role="status" aria-live="polite"></span>
 
         <div class="grid-2" style="gap: 10px;">
@@ -3596,54 +3605,62 @@
         return lines.join('\n');
       }
 
+      function announceReportStatus(msg) {
+        const statusEl = document.getElementById('rep-copy-status');
+        if (statusEl) {
+          statusEl.textContent = '';
+          void statusEl.offsetWidth;
+          statusEl.textContent = msg;
+        }
+      }
+
+      function resetManualCopyFallback() {
+        const el = document.getElementById('rep-copy-fallback');
+        if (!el) return;
+        el.value = '';
+        el.classList.add('hidden');
+      }
+
+      function showManualCopyFallback(text) {
+        const el = document.getElementById('rep-copy-fallback');
+        if (!el) {
+          const msg = '自动复制不可用，请按 Ctrl+C / Cmd+C 手动复制';
+          announceReportStatus(msg);
+          showToast(msg, 'warning');
+          return;
+        }
+        el.value = text;
+        el.classList.remove('hidden');
+        el.focus();
+        el.select();
+        el.setSelectionRange(0, el.value.length);
+        const msg = '自动复制不可用，已选中文本，请按 Ctrl+C / Cmd+C 手动复制';
+        announceReportStatus(msg);
+        showToast(msg, 'warning');
+      }
+
       function copySummaryText(text) {
         if (!text) return;
-        const announceReportStatus = (msg) => {
-          const statusEl = document.getElementById('rep-copy-status');
-          if (statusEl) {
-            statusEl.textContent = '';
-            void statusEl.offsetWidth;
-            statusEl.textContent = msg;
-          }
-        };
         const onSuccess = () => {
+          resetManualCopyFallback();
           const msg = '已复制战绩摘要到剪贴板';
           announceReportStatus(msg);
           showToast(msg, 'success');
         };
-        const onError = () => {
-          const msg = '复制失败，请检查浏览器剪贴板权限';
-          announceReportStatus(msg);
-          showToast(msg, 'error');
-        };
-        const fallback = () => {
-          const prevActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const onFallback = () => showManualCopyFallback(text);
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           try {
-            const container = document.querySelector('dialog[open]') || document.body;
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            container.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            container.removeChild(ta);
-            if (isElementFocusable(prevActive)) prevActive.focus();
-            onSuccess();
+            navigator.clipboard.writeText(text).then(onSuccess).catch(onFallback);
           } catch (_) {
-            if (isElementFocusable(prevActive)) prevActive.focus();
-            onError();
+            onFallback();
           }
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(onSuccess).catch(fallback);
         } else {
-          fallback();
+          onFallback();
         }
       }
 
       function openReportModal(isBankrupt, cp30Res = null, cp30 = null) {
+        resetManualCopyFallback();
         const stats = computePerfStats();
         flushRecord();
         state.lastReportSummary = buildShareSummary(stats, isBankrupt);
@@ -3706,6 +3723,7 @@
         document.getElementById('btn-ov-cancel').classList.add('hidden');
         for (const sym of Object.keys(midPrevBySym)) delete midPrevBySym[sym];
         closeAllModals({ restoreFocus: false });
+        resetManualCopyFallback();
         initMarkets();
         saveRunSnapshot(true);
         renderAll();
@@ -5255,6 +5273,7 @@
         document.getElementById('btn-rep-copy').addEventListener('click', () => copySummaryText(state.lastReportSummary));
         document.getElementById('btn-rep-practice').addEventListener('click', () => {
           state.mode = 'practice';
+          resetManualCopyFallback();
           closeModal('modal-report');
           proceedIntoDay(state.day + 1);
         });
