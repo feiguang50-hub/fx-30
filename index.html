@@ -2390,14 +2390,14 @@
         else ctx.rect(x, y, w, h);
       }
 
-      function drawKlineChart() {
-        const canvas = document.getElementById('kline-canvas');
-        const wrap = document.getElementById('chart-wrap');
-        if (!canvas || !wrap) return;
+      function prepareCanvas(canvasId, wrapId) {
+        const canvas = document.getElementById(canvasId);
+        const wrap = document.getElementById(wrapId);
+        if (!canvas || !wrap) return null;
         const rect = wrap.getBoundingClientRect();
         const w = rect.width;
         const h = rect.height;
-        if (w <= 0 || h <= 0) return;
+        if (w <= 0 || h <= 0) return null;
 
         const dpr = window.devicePixelRatio || 1;
         if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
@@ -2406,12 +2406,34 @@
         }
 
         const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
         ctx.save();
         ctx.scale(dpr, dpr);
 
         const c = readTheme();
         ctx.fillStyle = c.bg;
         ctx.fillRect(0, 0, w, h);
+
+        return { ctx, w, h, c };
+      }
+
+      function drawAxisPill(ctx, x, y, width, text, bgColor, textColor, textOffsetX = 5) {
+        ctx.save();
+        pillPath(ctx, x, y - 10, width, 20, 5);
+        ctx.fillStyle = bgColor;
+        ctx.fill();
+        ctx.fillStyle = textColor;
+        ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x + textOffsetX, y + 0.5);
+        ctx.restore();
+      }
+
+      function drawKlineChart() {
+        const prepared = prepareCanvas('kline-canvas', 'chart-wrap');
+        if (!prepared) return;
+        const { ctx, w, h, c } = prepared;
 
         const sym = state.activeSymbol;
         const inst = INSTRUMENTS[sym];
@@ -2707,16 +2729,7 @@
         const yBid = Math.round(toY(q.bid)) + 0.5;
         if (yBid >= padT - 6 && yBid <= padT + priceH + 6) {
           drawHorizLine(yBid, c.down, false);
-          ctx.save();
-          pillPath(ctx, w - padR + 3, yBid - 10, padR - 6, 20, 5);
-          ctx.fillStyle = c.down;
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(q.bid.toFixed(inst.decimals), w - padR + 8, yBid + 0.5);
-          ctx.restore();
+          drawAxisPill(ctx, w - padR + 3, yBid, padR - 6, q.bid.toFixed(inst.decimals), c.down, '#ffffff', 5);
         }
 
         // Crosshair
@@ -2740,14 +2753,7 @@
             const idx = Math.max(0, Math.min(visible.length - 1, Math.floor((x - padL) / slotW)));
             displayCandle = visible[idx];
             const hoverP = toPrice(y);
-            pillPath(ctx, w - padR + 3, y - 10, padR - 6, 20, 5);
-            ctx.fillStyle = c.fg;
-            ctx.fill();
-            ctx.fillStyle = c.bg;
-            ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(hoverP.toFixed(inst.decimals), w - padR + 8, y + 0.5);
+            drawAxisPill(ctx, w - padR + 3, y, padR - 6, hoverP.toFixed(inst.decimals), c.fg, c.bg, 5);
 
             ctx.save();
             ctx.globalAlpha = 0.06;
@@ -2770,27 +2776,10 @@
       }
 
       function drawEquityCurve() {
-        const canvas = document.getElementById('equity-canvas');
-        const wrap = document.getElementById('equity-wrap');
-        if (!canvas || !wrap || state.bottomTab !== 'analytics') return;
-        const rect = wrap.getBoundingClientRect();
-        const w = rect.width;
-        const h = rect.height;
-        if (w <= 0 || h <= 0) return;
-
-        const dpr = window.devicePixelRatio || 1;
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
-        }
-
-        const ctx = canvas.getContext('2d');
-        ctx.save();
-        ctx.scale(dpr, dpr);
-
-        const c = readTheme();
-        ctx.fillStyle = c.bg;
-        ctx.fillRect(0, 0, w, h);
+        if (state.bottomTab !== 'analytics') return;
+        const prepared = prepareCanvas('equity-canvas', 'equity-wrap');
+        if (!prepared) return;
+        const { ctx, w, h, c } = prepared;
 
         const pts = state.equityCurve.map(p => p.equity);
         if (pts.length < 2) {
@@ -2883,14 +2872,8 @@
         ctx.beginPath();
         ctx.arc(xs[xs.length - 1], ey, 3.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
         const pillW = Math.ceil(labelTextW) + 14;
-        pillPath(ctx, w - padR + 4, ey - 10, pillW, 20, 5);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(label, w - padR + 11, ey + 0.5);
+        drawAxisPill(ctx, w - padR + 4, ey, pillW, label, curveCol, '#ffffff', 7);
 
         ctx.restore();
       }
