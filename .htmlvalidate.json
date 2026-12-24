@@ -1,0 +1,8 @@
+{
+  "extends": ["html-validate:recommended"],
+  "rules": {
+    "element-permitted-content": "off",
+    "no-inline-style": "off",
+    "void-style": "off"
+  }
+}
