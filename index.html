@@ -1157,7 +1157,6 @@
 
       const INSTRUMENTS = {
         'USD/JPY': {
-          symbol: 'USD/JPY',
           name: '美元/日元',
           base: 152.000,
           decimals: 3,
@@ -1167,7 +1166,6 @@
           persistence: 0.25
         },
         'XAU/USD': {
-          symbol: 'XAU/USD',
           name: '现货黄金',
           base: 2680.00,
           decimals: 2,
@@ -1177,7 +1175,6 @@
           persistence: 0.18
         },
         'GBP/JPY': {
-          symbol: 'GBP/JPY',
           name: '英镑/日元',
           base: 194.500,
           decimals: 3,
@@ -1192,7 +1189,6 @@
 
       const MANDATES = {
         standard: {
-          id: 'standard',
           name: '标准账户',
           maxLev: 100,
           requireSl: false,
@@ -1201,7 +1197,6 @@
           hint: '标准账户：无额外开仓限制，最高 100x 杠杆'
         },
         swing: {
-          id: 'swing',
           name: '趋势波段',
           maxLev: 100,
           requireSl: false,
@@ -1210,7 +1205,6 @@
           hint: '趋势波段：持仓满 12 根 K 线返还点差且隔夜息减半'
         },
         institutional: {
-          id: 'institutional',
           name: '机构风控',
           maxLev: 25,
           requireSl: true,
@@ -1295,7 +1289,7 @@
         markets: {},
         positions: {},
         history: [],
-        equityCurve: [{ label: '初始', equity: INITIAL_CASH }],
+        equityCurve: [{ equity: INITIAL_CASH }],
         macroCalendar: [],
         macroTriggeredDay: {},
         macroBurstTicks: 0,
@@ -1837,7 +1831,6 @@
           trailingActive: false,
           trailDist,
           bestPrice: entry,
-          openDay: state.day,
           openTick: state.tickCount,
           entrySpreadCost
         };
@@ -1903,7 +1896,6 @@
           symbol: sym,
           dir: pos.dir,
           leverage: pos.leverage,
-          margin: closeMargin,
           entryPrice: pos.entryPrice,
           exitPrice,
           pnl: realizedPnl,
@@ -1912,7 +1904,7 @@
         });
 
         const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
+        state.equityCurve.push({ equity: Math.round(metrics.equity) });
         if (state.equityCurve.length > 120) state.equityCurve.shift();
 
         const rebateNote = spreadRebate > 0 ? `（含退还点差 +${formatJpy(spreadRebate)}）` : '';
@@ -1940,7 +1932,6 @@
           symbol: sym,
           dir: pos.dir,
           leverage: pos.leverage,
-          margin: lostMargin,
           entryPrice: pos.entryPrice,
           exitPrice,
           pnl: -lostMargin,
@@ -1949,7 +1940,7 @@
         });
 
         const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
+        state.equityCurve.push({ equity: Math.round(metrics.equity) });
         showToast(`${sym} 触发强平，损失保证金 ${formatJpy(lostMargin)}，专注度 -30`, 'error');
 
         if (metrics.equity < 1000 && Object.keys(state.positions).length === 0) {
@@ -2128,7 +2119,7 @@
         }
 
         const metrics = getAccountMetrics();
-        state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(metrics.equity) });
+        state.equityCurve.push({ equity: Math.round(metrics.equity) });
         if (state.equityCurve.length > 120) state.equityCurve.shift();
 
         // Check Day 30 final end
@@ -2336,7 +2327,7 @@
         if (mandate === 'institutional' && state.slPct === 0) state.slPct = 0.01;
         state.positions = {};
         state.history = [];
-        state.equityCurve = [{ label: '初始', equity: INITIAL_CASH }];
+        state.equityCurve = [{ equity: INITIAL_CASH }];
         state.paused = false;
         state.modalOpen = false;
         state.macroNotice = '';
@@ -2360,12 +2351,10 @@
         return {
           bg: get('--chart-bg', '#0c1018'),
           grid: get('--grid', '#171e29'),
-          card: get('--card', '#11161f'),
           border: get('--border', '#334155'),
           fg: get('--foreground', '#f1f5f9'),
           muted: get('--muted-foreground', '#94a3b8'),
           primary: get('--primary', '#3b82f6'),
-          warning: get('--warning', '#d97706'),
           chart1: get('--chart-1', '#38bdf8'),
           chart2: get('--chart-2', '#f59e0b'),
           up: state.cnColors ? error : success,
@@ -2944,7 +2933,7 @@
         // Milestone / Checkpoint progress
         const nextCp = state.mode === 'challenge'
           ? (CHECKPOINTS.find(c => c.day >= state.day) || CHECKPOINTS[CHECKPOINTS.length - 1])
-          : { day: state.day, target: ULTIMATE_JPY, fee: 0 };
+          : null;
 
         const displayTarget = state.mode === 'challenge'
           ? (metrics.equity >= 2000000 ? ULTIMATE_JPY : nextCp.target)
