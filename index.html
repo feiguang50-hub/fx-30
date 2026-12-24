@@ -123,7 +123,8 @@
       min-width: 0;
     }
     #app.cn-colors { --up: var(--error); --down: var(--success); }
-    @media (min-width: 640px) { #app { padding: 18px 20px 28px; gap: 14px; } }
+    @media (min-width: 640px) { #app { padding: 14px 18px 24px; gap: 12px; } }
+    @media (min-width: 1024px) { #app { padding: 10px 16px 24px; gap: 10px; } }
 
     .hidden { display: none !important; }
     .mono {
@@ -338,65 +339,135 @@
     .bar-fill { height: 100%; border-radius: 999px; transition: width .25s ease, background-color .25s ease; }
 
     /* ============================================================
-       Header
+       Header (Compact Command Bar + Collapsible Briefing Drawer)
        ============================================================ */
-    .hdr { display: flex; flex-direction: column; gap: 12px; }
-    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .hdr { padding: 0; overflow: hidden; display: flex; flex-direction: column; gap: 0; }
+    .hdr-bar {
+      position: relative;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 10px;
+      padding: 10px 12px 12px;
+    }
+    .hdr-left { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .brand-mark {
-      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
       display: grid; place-items: center; color: #ffffff;
       background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 40%, var(--success)));
-      box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--primary) 80%, transparent);
+      box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--primary) 80%, transparent);
     }
-    .brand-mark svg { width: 20px; height: 20px; }
-    .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-mark svg { width: 16px; height: 16px; }
+    .brand-name { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+    .brand-sub { display: none; }
     .live {
       display: inline-flex; align-items: center; gap: 5px;
-      font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
-      padding: 2px 8px 2px 7px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+      padding: 2px 7px 2px 6px; border-radius: 999px;
       color: var(--success);
       background: color-mix(in srgb, var(--success) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--success) 24%, transparent);
     }
     .live i { width: 6px; height: 6px; border-radius: 999px; background: currentColor; animation: pulse 1.6s ease-in-out infinite; }
-    .live.is-paused { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
+    .live.is-paused { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); border-color: color-mix(in srgb, var(--warning) 28%, transparent); }
     .live.is-paused i { animation: none; }
     @keyframes pulse {
       0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 60%, transparent); }
       50% { box-shadow: 0 0 0 4px transparent; opacity: .55; }
     }
-    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .tb-sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
-    .day-row { display: flex; align-items: center; gap: 12px; }
-    .day-badge {
-      font-size: 12px; font-weight: 600; white-space: nowrap;
-      padding: 3px 10px; border-radius: 999px;
+    .hdr-sep { width: 1px; height: 16px; background: var(--border); margin: 0 1px; flex-shrink: 0; }
+    .day-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 600; white-space: nowrap;
+      padding: 3px 9px; border-radius: 999px;
       color: var(--primary-text);
-      background: color-mix(in srgb, var(--primary) 13%, transparent);
-      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
     }
-    .day-progress { flex: 1; height: 4px; border-radius: 999px; background: var(--track); overflow: hidden; }
+    .day-pill .day-sep { opacity: 0.5; }
+    .day-pill .timer { font-size: 11.5px; font-weight: 500; color: var(--foreground); opacity: 0.85; min-width: 34px; text-align: right; }
+    .hdr-pill-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      font: inherit; font-size: 11.5px; font-weight: 500; line-height: 1.2;
+      padding: 4px 9px; border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--content);
+      color: var(--foreground);
+      cursor: pointer; white-space: nowrap; user-select: none;
+      transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+    }
+    .hdr-pill-btn:hover { background-color: var(--hover); border-color: var(--border-strong); }
+    .hdr-pill-btn:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent); outline-offset: 2px; }
+    .hdr-pill-btn.is-open {
+      background-color: color-mix(in srgb, var(--primary) 13%, var(--card));
+      border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+      color: var(--primary-text);
+    }
+    .hdr-pill-btn .pill-muted { color: var(--muted-foreground); }
+    .hdr-pill-btn .pill-val { font-weight: 600; color: var(--primary-text); }
+    .hdr-pill-btn .pill-caret {
+      font-size: 10px; color: var(--muted-foreground);
+      transition: transform .2s ease; display: inline-block;
+    }
+    .hdr-pill-btn.is-open .pill-caret { transform: rotate(180deg); color: var(--primary-text); }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .toolbar .select { padding: 5px 24px 5px 9px; font-size: 12px; background-position: right 8px center; }
+    .toolbar .btn { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+    .toolbar .icon-btn { padding: 5px; }
+    .toolbar .seg { padding: 2px; gap: 2px; border-radius: 8px; }
+    .toolbar .seg .btn { padding: 3px 7px; font-size: 11.5px; border-radius: 6px; }
+    .tb-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+
+    .day-progress {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      height: 2px; background: var(--track); overflow: hidden;
+    }
     .day-progress > div {
-      height: 100%; width: 0%; border-radius: 999px;
-      background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 60%, transparent), var(--primary));
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 65%, transparent), var(--primary));
+      box-shadow: 0 0 8px color-mix(in srgb, var(--primary) 60%, transparent);
       transition: width .3s linear;
     }
-    .timer { font-size: 12px; font-weight: 600; color: var(--muted-foreground); min-width: 46px; text-align: right; }
+
+    .hdr-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows .22s ease;
+    }
+    .hdr-drawer.is-open {
+      grid-template-rows: 1fr;
+      border-top: 1px solid var(--card-border);
+    }
+    .hdr-drawer-inner { overflow: hidden; min-height: 0; }
+    .hdr-drawer .hdr-grid { padding: 10px 12px 12px; }
     .hdr-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
     @media (min-width: 760px) { .hdr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .brief-list { display: flex; flex-direction: column; gap: 4px; }
     .brief-item { font-size: 12px; color: var(--foreground); line-height: 1.45; display: flex; gap: 6px; }
     .brief-item::before { content: "·"; color: var(--primary-text); font-weight: 700; flex-shrink: 0; }
 
+    @media (min-width: 1024px) {
+      .hdr-bar { flex-wrap: nowrap; padding: 8px 12px 10px; min-height: 46px; }
+      .hdr-left { flex-wrap: nowrap; gap: 6px; }
+      .toolbar { flex-wrap: nowrap; gap: 5px; flex-shrink: 0; }
+    }
+    @media (max-width: 1180px) and (min-width: 1024px) {
+      .hdr-bar { flex-wrap: wrap; }
+    }
+    @media (max-width: 639px) {
+      .hdr-sep { display: none; }
+    }
+
     /* ============================================================
-       KPI Strip (2 -> 3 -> 6 cols)
+       KPI Strip (Mobile: 2->3 cols cards | Desktop: Single Inline Telemetry Bar)
        ============================================================ */
-    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (min-width: 1024px) { .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; } }
-    .kpi { position: relative; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
-    .kpi-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted-foreground); }
-    .kpi-value { font-size: 18px; font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .kpi-value.sm { font-size: 13.5px; padding-top: 3px; white-space: normal; word-break: break-all; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } }
+    .kpi { position: relative; overflow: hidden; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .kpi-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted-foreground); white-space: nowrap; }
+    .kpi-value { font-size: 16px; font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-value.sm { font-size: 13px; padding-top: 2px; white-space: normal; word-break: break-all; }
+    .kpi .bar-track { margin-top: 6px; }
     .kpi-accent { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); }
     .kpi-accent::before {
       content: ""; position: absolute; inset: 0 0 auto 0; height: 2px;
@@ -408,13 +479,61 @@
       pointer-events: none;
     }
 
+    @media (min-width: 1024px) {
+      .kpi-grid {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 0;
+        background-color: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 5px 8px;
+        min-height: 40px;
+        box-shadow: var(--shadow);
+      }
+      .kpi-grid .kpi {
+        flex: 0 1 auto;
+        flex-direction: row; align-items: center; gap: 7px;
+        padding: 3px 11px;
+        background: transparent;
+        border: none;
+        border-right: 1px solid var(--card-border);
+        border-radius: 0;
+        box-shadow: none;
+        overflow: visible;
+      }
+      .kpi-grid .kpi:last-child { border-right: none; padding-right: 6px; }
+      .kpi-grid .kpi:first-child { padding-left: 6px; }
+      .kpi-grid .kpi-label { font-size: 11.5px; gap: 7px; flex-shrink: 0; }
+      .kpi-grid .kpi-value { font-size: 13px; font-weight: 650; line-height: 1.2; padding-top: 0; white-space: nowrap; overflow: visible; }
+      .kpi-grid .kpi-value.sm { font-size: 12.5px; padding-top: 0; white-space: nowrap; word-break: normal; }
+      .kpi-grid .kpi .bar-track { width: 48px; height: 5px; margin-top: 0; flex-shrink: 0; }
+      .kpi-grid .kpi-accent {
+        border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+        border-radius: 7px;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 12%, transparent) 0%, color-mix(in srgb, var(--primary) 3%, transparent) 100%);
+        padding: 4px 11px;
+        margin: 0 4px;
+      }
+      .kpi-grid .kpi-accent::before,
+      .kpi-grid .kpi-accent::after { display: none; }
+      .kpi-grid .kpi-accent .kpi-label { color: var(--primary-text); }
+      .kpi-grid .kpi-accent .kpi-value { font-weight: 700; }
+    }
+    @media (min-width: 1024px) and (max-width: 1220px) {
+      .kpi-grid .kpi { padding: 3px 7px; gap: 5px; }
+      .kpi-grid .kpi-label { font-size: 11px; }
+      .kpi-grid .kpi-value, .kpi-grid .kpi-value.sm { font-size: 12px; }
+      .kpi-grid .kpi .bar-track { width: 34px; }
+    }
+
     /* ============================================================
        Main Workspace
        ============================================================ */
     .main-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
     @media (min-width: 1024px) {
       .main-grid { grid-template-columns: minmax(0, 1fr) minmax(330px, 380px); }
-      .ticket { position: sticky; top: 16px; }
+      .ticket { position: sticky; top: 12px; gap: 11px; }
+      #panel-flat { gap: 11px !important; }
     }
 
     .chart-card { gap: 12px; }
@@ -452,8 +571,8 @@
       border: 1px solid var(--card-border);
       overflow: hidden;
     }
-    @media (min-width: 640px) { .chart-box { height: 400px; } }
-    @media (min-width: 1280px) { .chart-box { height: 440px; } }
+    @media (min-width: 640px) { .chart-box { height: 390px; } }
+    @media (min-width: 1280px) { .chart-box { height: 420px; } }
     .chart-paused {
       position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
       display: inline-flex; align-items: center; gap: 6px;
@@ -615,22 +734,37 @@
 <body>
   <div id="app">
 
-    <!-- 1. Top Bar -->
+    <!-- 1. Top Command Bar + Collapsible Briefing Drawer -->
     <header class="card hdr">
-      <div class="row-wrap" style="gap: 12px;">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>
-          </div>
-          <div class="col" style="gap: 2px; min-width: 0;">
-            <div class="row" style="gap: 8px; flex-wrap: wrap;">
-              <span class="brand-name">FX 30</span>
-              <span id="hdr-live" class="live"><i></i><b>LIVE</b></span>
-              <span id="hdr-mandate-tag" class="tag tag-accent">标准账户</span>
-              <span id="hdr-vip-tag" class="tag tag-ok hidden">VIP 费率 -25%</span>
+      <div class="hdr-bar">
+        <div class="hdr-left">
+          <div class="brand">
+            <div class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>
             </div>
-            <span class="text-xs muted">外汇风控与交易模拟</span>
+            <span class="brand-name">FX 30</span>
+            <span class="brand-sub text-xs muted">外汇风控与交易模拟</span>
           </div>
+          <span id="hdr-live" class="live"><i></i><b>LIVE</b></span>
+          <span id="hdr-mandate-tag" class="tag tag-accent">标准账户</span>
+          <span id="hdr-vip-tag" class="tag tag-ok hidden">VIP 费率 -25%</span>
+          <span class="hdr-sep" aria-hidden="true"></span>
+          <div class="day-pill mono" title="当前交易日与剩余时间">
+            <span id="hdr-day-badge">第 1 / 30 日</span>
+            <span class="day-sep" aria-hidden="true">·</span>
+            <span id="hdr-timer-text" class="timer">45.0s</span>
+          </div>
+          <button id="btn-toggle-goal" type="button" class="hdr-pill-btn" aria-expanded="false" aria-controls="hdr-brief-drawer" title="展开或收起阶段目标与每日简报">
+            <span class="pill-muted">目标</span>
+            <span id="hdr-goal-pill-pct" class="pill-val mono">83.3%</span>
+            <span class="pill-caret" aria-hidden="true">▾</span>
+          </button>
+          <button id="btn-toggle-brief" type="button" class="hdr-pill-btn" aria-expanded="false" aria-controls="hdr-brief-drawer" title="展开或收起每日市场简报与宏观日历">
+            <span>简报</span>
+            <span class="pill-muted" aria-hidden="true">·</span>
+            <span id="hdr-cal-pill-status" class="pill-muted mono">近期无数据</span>
+            <span class="pill-caret" aria-hidden="true">▾</span>
+          </button>
         </div>
 
         <div class="toolbar">
@@ -655,50 +789,50 @@
             新建/重置
           </button>
         </div>
-      </div>
 
-      <div class="day-row">
-        <span id="hdr-day-badge" class="day-badge mono">第 1 / 30 日</span>
         <div class="day-progress" title="本日进度"><div id="hdr-day-progress"></div></div>
-        <span id="hdr-timer-text" class="timer mono">45.0s</span>
       </div>
 
-      <div class="hdr-grid">
-        <div class="subcard col" style="gap: 8px;">
-          <div class="row-wrap">
-            <span class="section-label">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
-              阶段目标 <span id="goal-target-label" class="mono" style="color: var(--primary-text);">¥360,000</span>
-            </span>
-            <span id="goal-pct-text" class="mono bold text-sm">83.3%</span>
-          </div>
-          <div class="bar-track">
-            <div id="goal-bar" class="bar-fill" style="width: 83.3%; background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 55%, var(--success)), var(--primary));"></div>
-          </div>
-          <div class="row-wrap text-xs muted">
-            <span id="checkpoint-info">下期考核：第 5 日 · 未达标扣费 ¥15,000</span>
-            <span class="mono">终极参考 ¥20,000,000</span>
-          </div>
-        </div>
+      <div id="hdr-brief-drawer" class="hdr-drawer" aria-hidden="true">
+        <div class="hdr-drawer-inner">
+          <div class="hdr-grid">
+            <div class="subcard col" style="gap: 8px;">
+              <div class="row-wrap">
+                <span class="section-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+                  阶段目标 <span id="goal-target-label" class="mono" style="color: var(--primary-text);">¥360,000</span>
+                </span>
+                <span id="goal-pct-text" class="mono bold text-sm">83.3%</span>
+              </div>
+              <div class="bar-track">
+                <div id="goal-bar" class="bar-fill" style="width: 83.3%; background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 55%, var(--success)), var(--primary));"></div>
+              </div>
+              <div class="row-wrap text-xs muted">
+                <span id="checkpoint-info">下期考核：第 5 日 · 未达标扣费 ¥15,000</span>
+                <span class="mono">终极参考 ¥20,000,000</span>
+              </div>
+            </div>
 
-        <div class="subcard col" style="gap: 6px;">
-          <div class="row-wrap">
-            <span class="section-label">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-              每日市场简报与宏观日历
-            </span>
-            <span id="cal-status" class="tag mono">近期无数据</span>
+            <div class="subcard col" style="gap: 6px;">
+              <div class="row-wrap">
+                <span class="section-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  每日市场简报与宏观日历
+                </span>
+                <span id="cal-status" class="tag mono">近期无数据</span>
+              </div>
+              <div id="cal-headline" class="text-xs bold" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                宏观安排加载中
+              </div>
+              <div id="daily-brief-list" class="brief-list"></div>
+            </div>
           </div>
-          <div id="cal-headline" class="text-xs bold" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-            宏观安排加载中
-          </div>
-          <div id="daily-brief-list" class="brief-list"></div>
         </div>
       </div>
     </header>
 
-    <!-- 2. Account KPI Strip (6 Cards) -->
-    <section class="kpi-grid">
+    <!-- 2. Account KPI Telemetry Bar -->
+    <section class="kpi-grid" aria-label="账户核心指标">
       <div class="card kpi">
         <div class="kpi-label">账户余额</div>
         <div id="kpi-balance" class="kpi-value mono">¥300,000</div>
@@ -720,7 +854,7 @@
           <span>当前回撤</span>
           <span id="kpi-dd" class="mono bold" style="color: var(--foreground);">0.0%</span>
         </div>
-        <div class="bar-track" style="margin-top: 8px;">
+        <div class="bar-track">
           <div id="kpi-dd-bar" class="bar-fill" style="width: 0%; background: linear-gradient(90deg, var(--warning), var(--error));"></div>
         </div>
       </div>
@@ -729,7 +863,7 @@
           <span>专注度</span>
           <span id="kpi-comp-status" class="mono bold" style="color: var(--success);">100 · 平稳</span>
         </div>
-        <div class="bar-track" style="margin-top: 8px;">
+        <div class="bar-track">
           <div id="kpi-comp-bar" class="bar-fill" style="width: 100%; background-color: var(--success);"></div>
         </div>
       </div>
@@ -1289,6 +1423,7 @@
         cnColors: false,
         showMa: true,
         showDonchian: false,
+        briefDrawerOpen: false,
         bottomTab: 'positions',
         tickCount: 0,
         candleProgress: 0,
@@ -2952,7 +3087,10 @@
 
         document.getElementById('goal-target-label').textContent = formatJpy(displayTarget);
         const pct = (metrics.equity / displayTarget) * 100;
-        document.getElementById('goal-pct-text').textContent = `${pct.toFixed(1)}%`;
+        const pctStr = `${pct.toFixed(1)}%`;
+        document.getElementById('goal-pct-text').textContent = pctStr;
+        const goalPillPct = document.getElementById('hdr-goal-pill-pct');
+        if (goalPillPct) goalPillPct.textContent = pctStr;
         document.getElementById('goal-bar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
         document.getElementById('checkpoint-info').textContent = state.mode === 'challenge'
           ? `下期考核：第 ${nextCp.day} 日 (${formatJpy(nextCp.target)}) · 未达标扣费 ${formatJpy(nextCp.fee)}`
@@ -2979,10 +3117,28 @@
           calStatus.textContent = '暂无待公布数据';
           calHead.textContent = state.macroNotice || '近期无重磅宏观事件';
         }
+        const calPillStatus = document.getElementById('hdr-cal-pill-status');
+        if (calPillStatus) calPillStatus.textContent = calStatus.textContent;
 
         document.getElementById('daily-brief-list').innerHTML = state.dailyBriefs
           .map(b => `<div class="brief-item">${b}</div>`)
           .join('');
+      }
+
+      function syncBriefDrawer() {
+        const drawer = document.getElementById('hdr-brief-drawer');
+        const btnGoal = document.getElementById('btn-toggle-goal');
+        const btnBrief = document.getElementById('btn-toggle-brief');
+        const open = Boolean(state.briefDrawerOpen);
+        if (drawer) {
+          drawer.classList.toggle('is-open', open);
+          drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+        }
+        [btnGoal, btnBrief].forEach(btn => {
+          if (!btn) return;
+          btn.classList.toggle('is-open', open);
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
       }
 
       function renderKpis(metrics) {
@@ -3356,6 +3512,14 @@
         });
         document.getElementById('btn-new-run').addEventListener('click', () => openSetupModal(false));
 
+        // Collapsible Goal & Briefing Drawer
+        const toggleBriefDrawer = () => {
+          state.briefDrawerOpen = !state.briefDrawerOpen;
+          syncBriefDrawer();
+        };
+        document.getElementById('btn-toggle-goal').addEventListener('click', toggleBriefDrawer);
+        document.getElementById('btn-toggle-brief').addEventListener('click', toggleBriefDrawer);
+
         // Setup Modal
         document.querySelectorAll('.setup-mode-opt').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -3518,6 +3682,11 @@
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
           if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
           if (state.modalOpen) return;
+          if (e.key === 'Escape' && state.briefDrawerOpen) {
+            state.briefDrawerOpen = false;
+            syncBriefDrawer();
+            return;
+          }
           if (e.code === 'Space') {
             e.preventDefault();
             state.paused = !state.paused;
@@ -3540,6 +3709,7 @@
       // Boot
       initMarkets();
       bindEvents();
+      syncBriefDrawer();
       renderAll();
       restartTimer();
     })();
