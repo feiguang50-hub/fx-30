@@ -126,6 +126,58 @@
     @media (min-width: 640px) { #app { padding: 18px 20px 28px; gap: 14px; } }
 
     .hidden { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .skip-link {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .skip-link:focus-visible {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 8px 14px;
+      overflow: visible;
+      clip: auto;
+      white-space: nowrap;
+      border-radius: 8px;
+      background-color: var(--foreground);
+      color: var(--background);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: var(--shadow-lg);
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    #main-content {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    #main-content:focus { outline: none; }
+    @media (min-width: 640px) { #main-content { gap: 14px; } }
     .mono {
       font-family: "JetBrains Mono", "Cascadia Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-variant-numeric: tabular-nums;
@@ -166,6 +218,7 @@
     .divider-b { border-bottom: 1px solid var(--card-border); padding-bottom: 12px; }
     .section-label {
       display: inline-flex; align-items: center; gap: 6px;
+      margin: 0;
       font-size: 12px; font-weight: 600; color: var(--foreground);
     }
     .section-label svg { width: 14px; height: 14px; color: var(--muted-foreground); }
@@ -349,7 +402,7 @@
       box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--primary) 80%, transparent);
     }
     .brand-mark svg { width: 20px; height: 20px; }
-    .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-name { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.5; }
     .live {
       display: inline-flex; align-items: center; gap: 5px;
       font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
@@ -481,6 +534,7 @@
        ============================================================ */
     .ticket { gap: 13px; }
     .ticket-head { padding-bottom: 10px; border-bottom: 1px solid var(--card-border); }
+    #ticket-title { margin: 0; }
     .tag.is-live { color: var(--primary-text); border-color: color-mix(in srgb, var(--primary) 40%, transparent); background: color-mix(in srgb, var(--primary) 12%, transparent); }
 
     .quote-grid { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -613,6 +667,7 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">跳至主要内容</a>
   <div id="app">
 
     <!-- 1. Top Bar -->
@@ -624,8 +679,9 @@
           </div>
           <div class="col" style="gap: 2px; min-width: 0;">
             <div class="row" style="gap: 8px; flex-wrap: wrap;">
-              <span class="brand-name">FX 30</span>
+              <h1 class="brand-name">FX 30</h1>
               <span id="hdr-live" class="live"><i></i><b>LIVE</b></span>
+              <span id="hdr-mode-tag" class="tag tag-accent">30日挑战</span>
               <span id="hdr-mandate-tag" class="tag tag-accent">标准账户</span>
               <span id="hdr-vip-tag" class="tag tag-ok hidden">VIP 费率 -25%</span>
             </div>
@@ -634,10 +690,6 @@
         </div>
 
         <div class="toolbar">
-          <select id="sel-mode" class="select" aria-label="模式选择">
-            <option value="challenge">30日挑战</option>
-            <option value="practice">自由练习</option>
-          </select>
           <button id="btn-pause" type="button" class="btn">暂停</button>
           <div class="seg" role="group" aria-label="模拟速度">
             <button type="button" data-speed="1" class="btn speed-btn">1x</button>
@@ -697,8 +749,10 @@
       </div>
     </header>
 
-    <!-- 2. Account KPI Strip (6 Cards) -->
-    <section class="kpi-grid">
+    <main id="main-content" tabindex="-1">
+      <!-- 2. Account KPI Strip (6 Cards) -->
+      <section class="kpi-grid" aria-labelledby="kpi-heading">
+        <h2 id="kpi-heading" class="sr-only">账户关键指标</h2>
       <div class="card kpi">
         <div class="kpi-label">账户余额</div>
         <div id="kpi-balance" class="kpi-value mono">¥300,000</div>
@@ -735,10 +789,11 @@
       </div>
     </section>
 
-    <!-- 3. Main Workspace -->
-    <main class="main-grid">
-      <!-- Left: Chart -->
-      <section class="card col chart-card">
+      <!-- 3. Main Workspace -->
+      <div class="main-grid">
+        <!-- Left: Chart -->
+        <section class="card col chart-card" aria-labelledby="chart-heading">
+          <h2 id="chart-heading" class="sr-only">行情图表</h2>
         <div class="row-wrap">
           <div id="inst-tabs" class="scroll-x inst-tabs"></div>
           <div class="row chips" style="gap: 6px; flex-wrap: wrap;">
@@ -784,9 +839,9 @@
       </section>
 
       <!-- Right: Order Ticket / Position Manager -->
-      <aside class="card col ticket">
+      <aside class="card col ticket" aria-labelledby="ticket-title">
         <div class="row-wrap ticket-head">
-          <span id="ticket-title" class="text-base bold">开仓委托 · USD/JPY</span>
+          <h2 id="ticket-title" class="text-base bold">开仓委托 · USD/JPY</h2>
           <span id="ticket-status" class="tag">当前空仓</span>
         </div>
 
@@ -958,10 +1013,11 @@
           </div>
         </div>
       </aside>
-    </main>
+      </div>
 
-    <!-- 4. Bottom Analytics & Records Panel -->
-    <section class="card col" style="gap: 14px;">
+      <!-- 4. Bottom Analytics & Records Panel -->
+      <section class="card col" style="gap: 14px;" aria-labelledby="records-heading">
+        <h2 id="records-heading" class="sr-only">持仓与绩效复盘</h2>
       <div class="row-wrap divider-b" style="align-items: flex-end;">
         <div class="tabs">
           <button type="button" data-tab="positions" class="btn bottom-tab btn-primary">当前持仓 <span id="cnt-pos" class="count mono">0</span></button>
@@ -1002,7 +1058,7 @@
 
         <div class="col" style="gap: 6px;">
           <div class="row-wrap text-xs">
-            <span class="section-label">净值曲线</span>
+            <h3 class="section-label">净值曲线</h3>
             <span id="an-best-record" class="mono muted">历史最高净值：¥300,000</span>
           </div>
           <div id="equity-wrap" class="equity-box">
@@ -1014,16 +1070,17 @@
           完成几笔交易后，系统将根据你的胜率、盈亏比、回撤控制与纪律表现生成复盘诊断。
         </div>
       </div>
-    </section>
+      </section>
+
+      <!-- Floating toast -->
+      <div id="toast" class="hidden toast-box" role="status" aria-live="polite"></div>
+    </main>
 
     <!-- Footer Disclaimer -->
     <footer class="row-wrap text-xs muted" style="padding: 2px 4px;">
       <span>本地随机行情模型生成，仅供模拟交易与风控练习，不构成任何投资建议。</span>
       <a href="https://github.com/feiguang50-hub/fx-30" target="_blank" rel="noopener noreferrer" style="color: var(--primary-text); text-decoration: none;">GitHub · fx-30</a>
     </footer>
-
-    <!-- Floating toast -->
-    <div id="toast" class="hidden toast-box" role="status" aria-live="polite"></div>
 
     <!-- ==================== MODALS ==================== -->
 
@@ -2915,7 +2972,7 @@
         app.classList.toggle('cn-colors', state.cnColors);
         document.getElementById('btn-color-conv').textContent = state.cnColors ? '红涨绿跌' : '绿涨红跌';
         document.getElementById('btn-pause').textContent = state.paused ? '继续' : '暂停';
-        document.getElementById('sel-mode').value = state.mode;
+        document.getElementById('hdr-mode-tag').textContent = state.mode === 'challenge' ? '30日挑战' : '自由练习';
         document.getElementById('hdr-mandate-tag').textContent = MANDATES[state.mandate].name;
 
         const vipTag = document.getElementById('hdr-vip-tag');
@@ -3333,9 +3390,6 @@
       }
 
       function bindEvents() {
-        document.getElementById('sel-mode').addEventListener('change', (e) => {
-          startNewRun(e.target.value, state.mandate);
-        });
         document.getElementById('btn-pause').addEventListener('click', () => {
           state.paused = !state.paused;
           renderAll();
