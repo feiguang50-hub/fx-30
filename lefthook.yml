@@ -1,0 +1,15 @@
+pre-commit:
+  parallel: true
+  commands:
+    lint-html:
+      glob: '*.html'
+      run: npx --no-install htmlhint {staged_files}
+    lint-css:
+      glob: '*.html'
+      run: npx --no-install stylelint {staged_files}
+    lint-js:
+      glob: '*.{html,mjs,js}'
+      run: npx --no-install eslint {staged_files}
+    format-check:
+      glob: '*.{html,mjs,js,json,yml,yaml,md}'
+      run: npx --no-install prettier --check {staged_files}

@@ -1,0 +1,27 @@
+{
+  "name": "fx-30",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Minimalist offline FX risk management and 30-day trading discipline simulator",
+  "scripts": {
+    "lint:html": "htmlhint index.html",
+    "lint:css": "stylelint index.html",
+    "lint:js": "eslint index.html eslint.config.mjs",
+    "format:check": "prettier --check index.html eslint.config.mjs package.json .htmlhintrc .stylelintrc.json .prettierrc.json lefthook.yml AGENTS.md",
+    "format": "prettier --write index.html eslint.config.mjs package.json .htmlhintrc .stylelintrc.json .prettierrc.json lefthook.yml AGENTS.md",
+    "check": "npm run lint:html && npm run lint:css && npm run lint:js && npm run format:check",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.25.0",
+    "eslint": "^9.25.0",
+    "eslint-plugin-html": "^8.1.2",
+    "globals": "^16.0.0",
+    "htmlhint": "^1.1.4",
+    "lefthook": "^1.11.12",
+    "postcss-html": "^1.8.0",
+    "prettier": "^3.5.3",
+    "stylelint": "^16.19.1",
+    "stylelint-config-standard": "^38.0.0"
+  }
+}
