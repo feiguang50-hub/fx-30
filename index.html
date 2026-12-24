@@ -535,6 +535,53 @@
       .brief-headline { font-size: 11.5px; }
     }
 
+    /* Macro Calendar Popover Drawer */
+    .macro-subcard-wrap { position: relative; min-width: 0; }
+    .macro-subcard-wrap > .brief-details { height: 100%; }
+    .macro-subcard-wrap.is-open > .brief-details { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+    .cal-toggle-btn { padding: 3px 8px; font-size: 12px; border-radius: 7px; gap: 4px; }
+    .cal-toggle-btn svg { width: 13px; height: 13px; transition: transform .18s ease; }
+    .macro-subcard-wrap.is-open .cal-toggle-btn .cal-chevron { transform: rotate(180deg); }
+    .cal-drawer {
+      position: absolute; top: calc(100% + 8px); right: 0; z-index: 45;
+      width: min(500px, calc(100vw - 32px));
+      max-height: min(68vh, 480px);
+      display: flex; flex-direction: column; gap: 10px;
+      padding: 14px;
+      border-radius: 14px;
+      background-color: var(--card);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+      cursor: default;
+      animation: pop-in .18s ease;
+    }
+    @media (max-width: 759px) {
+      .cal-drawer { left: 0; right: 0; width: auto; }
+    }
+    .cal-drawer-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--card-border);
+    }
+    .cal-drawer-list {
+      display: flex; flex-direction: column; gap: 8px;
+      overflow-y: auto; padding-right: 2px;
+    }
+    .cal-evt-row {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 9px 11px; border-radius: 10px;
+      background-color: var(--content);
+      border: 1px solid var(--card-border);
+    }
+    .cal-evt-row.is-today {
+      border-color: color-mix(in srgb, var(--warning) 45%, var(--card-border));
+      background-color: color-mix(in srgb, var(--warning) 6%, var(--content));
+    }
+    .cal-evt-row.is-released { opacity: 0.65; }
+    .cal-impacts { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .cal-impact-tag { font-size: 11.5px; padding: 1px 7px; }
+    .cal-tag-med { background-color: var(--warning-soft); color: var(--warning-text); border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
+    .cal-tag-high { background-color: var(--error-soft); color: var(--error-text); border-color: color-mix(in srgb, var(--error) 35%, transparent); }
+
     /* ============================================================
        KPI Strip (3 -> 3 -> 6 cols)
        ============================================================ */
@@ -1096,6 +1143,14 @@
 
         <div class="toolbar">
           <button id="btn-pause" type="button" class="btn" aria-pressed="false">暂停</button>
+          <button id="btn-step-candle" type="button" class="btn" title="暂停并向前推进 1 根完整 K 线（快捷键 . 或 →）">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+            步进1根
+          </button>
+          <button id="btn-jump-macro" type="button" class="btn" title="快进至下一场待公布宏观事件前并自动暂停">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg>
+            跳至下个事件
+          </button>
           <div class="seg" role="group" aria-label="模拟速度">
             <button type="button" data-speed="1" class="btn speed-btn" aria-pressed="true">1x</button>
             <button type="button" data-speed="2" class="btn speed-btn" aria-pressed="false">2x</button>
@@ -1152,24 +1207,43 @@
           </div>
         </div>
 
-        <details id="daily-brief-details" class="subcard brief-details" open>
-          <summary class="brief-summary">
-            <div class="row-wrap brief-summary-head">
-              <span class="section-label">
-                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                每日市场简报与宏观日历
-              </span>
-              <span class="row brief-summary-meta">
-                <span id="cal-status" class="tag mono">近期无数据</span>
-                <svg class="brief-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
-              </span>
+        <div id="macro-subcard" class="macro-subcard-wrap">
+          <details id="daily-brief-details" class="subcard brief-details" open>
+            <summary class="brief-summary">
+              <div class="row-wrap brief-summary-head">
+                <span class="section-label">
+                  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  每日市场简报与宏观日历
+                </span>
+                <span class="row brief-summary-meta" style="gap: 6px;">
+                  <span id="cal-status" class="tag mono">近期无数据</span>
+                  <button id="btn-cal-drawer" type="button" class="btn btn-secondary cal-toggle-btn" aria-expanded="false" aria-controls="macro-calendar-drawer" title="展开完整 30 日宏观经济日历">
+                    完整日历
+                    <svg aria-hidden="true" focusable="false" class="cal-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <svg class="brief-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+              </div>
+              <div id="cal-headline" class="text-xs bold brief-headline">
+                宏观安排加载中
+              </div>
+            </summary>
+            <div id="daily-brief-list" class="brief-list"></div>
+          </details>
+
+          <div id="macro-calendar-drawer" class="cal-drawer hidden" role="dialog" aria-label="完整宏观经济日历">
+            <div class="cal-drawer-head">
+              <div class="col" style="gap: 2px;">
+                <span class="text-sm bold">完整宏观经济日历</span>
+                <span id="cal-drawer-meta" class="text-xs muted">仅展示预期波动等级，公布方向保持未知</span>
+              </div>
+              <button id="btn-cal-close" type="button" class="btn btn-ghost icon-btn" aria-label="关闭宏观日历" title="关闭 (Esc)">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
             </div>
-            <div id="cal-headline" class="text-xs bold brief-headline">
-              宏观安排加载中
-            </div>
-          </summary>
-          <div id="daily-brief-list" class="brief-list"></div>
-        </details>
+            <div id="cal-drawer-list" class="cal-drawer-list"></div>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -1276,6 +1350,7 @@
           <div id="kbd-row" class="kbd-row">
             <button id="btn-shortcuts-toggle" type="button" class="btn btn-ghost" aria-pressed="true">快捷键：开</button>
             <span><kbd>Space</kbd>暂停</span>
+            <span><kbd>.</kbd>/<kbd>→</kbd>步进1根</span>
             <span><kbd>B</kbd>做多</span>
             <span><kbd>S</kbd>做空</span>
             <span><kbd>C</kbd>平仓</span>
@@ -2138,6 +2213,7 @@
         macroCalendar: [],
         macroTriggeredDay: {},
         macroBurstTicks: 0,
+        calendarOpen: false,
         dailyBriefs: [],
         crosshair: null,
         pendingSetupMode: 'challenge',
@@ -2153,6 +2229,8 @@
       let lastAutoSaveTs = 0;
       let storageWarned = false;
       let sessionSettled = false;
+      let fastForwardActive = false;
+      let fastForwardRafId = null;
       const midPrevBySym = {};
       const canvasSizes = {
         chart: { w: 0, h: 0 },
@@ -3592,7 +3670,8 @@
         }
       }
 
-      function stepTick() {
+      function stepTick(options = {}) {
+        const silent = Boolean(options && options.silent);
         state.tickCount += 1;
         state.candleProgress += 1;
         const newCandle = state.candleProgress > TICKS_PER_CANDLE;
@@ -3654,18 +3733,18 @@
         }
 
         evaluatePendingOrdersOnTick();
-        evaluatePositionsOnTick();
+        evaluatePositionsOnTick(silent);
 
         state.dayTimeLeftMs = Math.max(0, state.dayTimeLeftMs - TICK_MS_1X);
         if (state.dayTimeLeftMs <= 0) {
-          handleDayEnd(false);
+          handleDayEnd(false, options);
         }
 
         saveRunSnapshot(false);
-        renderTick();
+        if (!silent) renderTick();
       }
 
-      function evaluatePositionsOnTick() {
+      function evaluatePositionsOnTick(silent = false) {
         for (const sym of Object.keys(state.positions)) {
           const pos = state.positions[sym];
           if (!pos) continue;
@@ -3695,13 +3774,140 @@
           }
 
           if (pos.dir === 1) {
-            if (pos.sl !== null && mark <= pos.sl) closePosition(sym, 1.0, '止损平仓');
-            else if (pos.tp !== null && mark >= pos.tp) closePosition(sym, 1.0, '止盈平仓');
+            if (pos.sl !== null && mark <= pos.sl) closePosition(sym, 1.0, '止损平仓', { silent });
+            else if (pos.tp !== null && mark >= pos.tp) closePosition(sym, 1.0, '止盈平仓', { silent });
           } else {
-            if (pos.sl !== null && mark >= pos.sl) closePosition(sym, 1.0, '止损平仓');
-            else if (pos.tp !== null && mark <= pos.tp) closePosition(sym, 1.0, '止盈平仓');
+            if (pos.sl !== null && mark >= pos.sl) closePosition(sym, 1.0, '止损平仓', { silent });
+            else if (pos.tp !== null && mark <= pos.tp) closePosition(sym, 1.0, '止盈平仓', { silent });
           }
         }
+      }
+
+      function getNextUpcomingMacroEvent() {
+        return state.macroCalendar.find(c =>
+          (c.day === state.day && !state.macroTriggeredDay[c.day]) || c.day > state.day
+        ) || null;
+      }
+
+      function cancelFastForward() {
+        fastForwardActive = false;
+        if (fastForwardRafId !== null) {
+          cancelAnimationFrame(fastForwardRafId);
+          fastForwardRafId = null;
+        }
+      }
+
+      function stepOneCandle() {
+        if (state.modalOpen || state.runEnded) return;
+        cancelFastForward();
+        state.paused = true;
+        const ticksToRun = (state.candleProgress > 0 && state.candleProgress < TICKS_PER_CANDLE)
+          ? (TICKS_PER_CANDLE - state.candleProgress)
+          : TICKS_PER_CANDLE;
+        for (let i = 0; i < ticksToRun; i++) {
+          if (state.modalOpen || state.runEnded) break;
+          stepTick({ silent: true });
+        }
+        saveRunSnapshot(true);
+        renderAll();
+      }
+
+      function isOneTickBeforeMacro(evt) {
+        return Boolean(
+          evt &&
+          state.day === evt.day &&
+          !state.macroTriggeredDay[evt.day] &&
+          state.dayTimeLeftMs <= evt.triggerAtMs + TICK_MS_1X
+        );
+      }
+
+      function jumpToNextMacroEvent() {
+        if (state.modalOpen || state.runEnded || fastForwardActive) return;
+        const targetEvt = getNextUpcomingMacroEvent();
+        if (!targetEvt) {
+          renderHeader(getAccountMetrics());
+          return;
+        }
+
+        if (isOneTickBeforeMacro(targetEvt)) {
+          state.paused = true;
+          saveRunSnapshot(true);
+          renderAll();
+          showToast(`即将公布：第 ${targetEvt.day} 日${targetEvt.slotLabel} ${targetEvt.name}（已自动暂停）`, 'warning');
+          return;
+        }
+
+        fastForwardActive = true;
+        renderHeader(getAccountMetrics());
+        const MAX_TICKS_PER_FRAME = 120;
+        const MAX_TOTAL_TICKS = 6000;
+        let totalTicks = 0;
+
+        const runChunk = () => {
+          fastForwardRafId = null;
+          if (!fastForwardActive) return;
+
+          let frameTicks = 0;
+          while (frameTicks < MAX_TICKS_PER_FRAME && totalTicks < MAX_TOTAL_TICKS) {
+            if (state.modalOpen || state.runEnded) {
+              fastForwardActive = false;
+              saveRunSnapshot(true);
+              renderAll();
+              return;
+            }
+            if (isOneTickBeforeMacro(targetEvt)) {
+              fastForwardActive = false;
+              state.paused = true;
+              saveRunSnapshot(true);
+              renderAll();
+              showToast(`即将公布：第 ${targetEvt.day} 日${targetEvt.slotLabel} ${targetEvt.name}（已自动暂停）`, 'warning');
+              return;
+            }
+            if (state.day > targetEvt.day || state.macroTriggeredDay[targetEvt.day]) {
+              fastForwardActive = false;
+              state.paused = true;
+              saveRunSnapshot(true);
+              renderAll();
+              return;
+            }
+
+            const prevHistLen = state.history.length;
+            stepTick({ silent: true });
+            frameTicks += 1;
+            totalTicks += 1;
+
+            if (state.modalOpen || state.runEnded) {
+              fastForwardActive = false;
+              saveRunSnapshot(true);
+              renderAll();
+              return;
+            }
+            if (state.history.length > prevHistLen) {
+              fastForwardActive = false;
+              state.paused = true;
+              renderAll();
+              return;
+            }
+            if (isOneTickBeforeMacro(targetEvt)) {
+              fastForwardActive = false;
+              state.paused = true;
+              renderAll();
+              showToast(`即将公布：第 ${targetEvt.day} 日${targetEvt.slotLabel} ${targetEvt.name}（已自动暂停）`, 'warning');
+              return;
+            }
+          }
+
+          if (totalTicks >= MAX_TOTAL_TICKS) {
+            fastForwardActive = false;
+            state.paused = true;
+            renderAll();
+            return;
+          }
+
+          fastForwardRafId = requestAnimationFrame(runChunk);
+        };
+
+        runChunk();
       }
 
       // ============================================================
@@ -4315,7 +4521,9 @@
         return false;
       }
 
-      function closePosition(sym, fraction = 1.0, reason = '手动平仓', skipRender = false) {
+      function closePosition(sym, fraction = 1.0, reason = '手动平仓', skipRenderOrOpts = false) {
+        const silent = typeof skipRenderOrOpts === 'object' ? Boolean(skipRenderOrOpts && skipRenderOrOpts.silent) : Boolean(skipRenderOrOpts);
+        const skipRender = silent;
         const pos = state.positions[sym];
         if (!pos) return;
         const q = getQuote(sym);
@@ -4554,8 +4762,9 @@
         return Math.round(state.mandate === 'swing' ? raw * 0.5 : raw);
       }
 
-      function handleDayEnd(isManual = false) {
+      function handleDayEnd(isManual = false, options = {}) {
         if (state.runEnded) return;
+        const silent = Boolean(options && options.silent);
         const openSyms = Object.keys(state.positions);
         if (openSyms.length > 0) {
           overnightCancellable = Boolean(isManual && state.dayTimeLeftMs > 0);
@@ -4576,10 +4785,10 @@
           // Deliberate flat rest recovers composure
           const prevC = state.composure;
           adjustComposure(18);
-          if (state.composure > prevC) {
+          if (!silent && state.composure > prevC) {
             showToast('空仓休整，专注度恢复', 'info');
           }
-          advanceToNextDay(false);
+          advanceToNextDay(false, options);
         }
       }
 
@@ -4605,7 +4814,8 @@
         return { passed, feePaid, cashShort, postEquity: postMetrics.equity };
       }
 
-      function advanceToNextDay(applyOvernight) {
+      function advanceToNextDay(applyOvernight, options = {}) {
+        const silent = Boolean(options && options.silent);
         if (applyOvernight) {
           let totalSwap = 0;
           for (const sym of Object.keys(state.positions)) {
@@ -4631,7 +4841,7 @@
             updateMarketIndicators(m);
           }
           evaluatePendingOrdersOnTick();
-          evaluatePositionsOnTick();
+          evaluatePositionsOnTick(silent);
           if (state.modalOpen) return;
         }
 
@@ -4647,7 +4857,7 @@
           }
           if (openSyms.length > 0) {
             saveRunSnapshot(true);
-            renderAll();
+            if (!silent) renderAll();
           }
           if (state.modalOpen) return;
           const cp30 = CHECKPOINTS.find(c => c.day === 30);
@@ -4672,11 +4882,12 @@
           }
         }
 
-        proceedIntoDay(state.day + 1);
+        proceedIntoDay(state.day + 1, options);
       }
 
-      function proceedIntoDay(nextDay) {
+      function proceedIntoDay(nextDay, options = {}) {
         sessionSettled = false;
+        const silent = Boolean(options && options.silent);
         state.day = nextDay;
         state.dayTimeLeftMs = DAY_MS;
         state.dailyEntries = 0;
@@ -4685,11 +4896,11 @@
         generateDailyBriefs();
 
         const upcoming = state.macroCalendar.find(c => c.day === state.day);
-        if (upcoming) {
+        if (!silent && upcoming) {
           showToast(`第 ${state.day} 日开盘：今日${upcoming.slotLabel}将公布 ${upcoming.name}`, 'info');
         }
         saveRunSnapshot(true);
-        renderAll();
+        if (!silent) renderAll();
       }
 
       function openCheckpointModal(cp, res) {
@@ -4923,6 +5134,8 @@
       }
 
       function startNewRun(mode, mandate) {
+        cancelFastForward();
+        toggleMacroCalendar(false);
         const hadOpenModal = state.modalOpen || modalStack.length > 0;
         sessionSettled = false;
         clearRunSnapshot();
@@ -5892,6 +6105,17 @@
         });
         syncPressedGroup(speedBtns, btn => Number(btn.dataset.speed) === state.speed);
 
+        const stepBtn = document.getElementById('btn-step-candle');
+        if (stepBtn) stepBtn.disabled = state.modalOpen || state.runEnded;
+        const jumpBtn = document.getElementById('btn-jump-macro');
+        if (jumpBtn) {
+          const nextMacro = getNextUpcomingMacroEvent();
+          jumpBtn.disabled = state.modalOpen || state.runEnded || fastForwardActive || !nextMacro;
+          jumpBtn.title = nextMacro
+            ? `快进至第 ${nextMacro.day} 日${nextMacro.slotLabel}「${nextMacro.name}」公布前并自动暂停`
+            : '当前已无待公布宏观事件';
+        }
+
         // Milestone / Checkpoint progress
         const nextCp = state.mode === 'challenge'
           ? (CHECKPOINTS.find(c => c.day >= state.day) || CHECKPOINTS[CHECKPOINTS.length - 1])
@@ -5933,6 +6157,89 @@
           calStatus.textContent = '暂无待公布数据';
           calHead.textContent = state.macroNotice || '近期无重磅宏观事件';
         }
+        if (state.calendarOpen) {
+          renderMacroCalendarDrawer();
+        }
+      }
+
+      function getMacroImpactSeverity(absImpact) {
+        if (absImpact >= 0.0060) return { label: '高', cls: 'cal-tag-high' };
+        if (absImpact >= 0.0035) return { label: '中', cls: 'cal-tag-med' };
+        return { label: '低', cls: '' };
+      }
+
+      function renderMacroCalendarDrawer() {
+        const listEl = document.getElementById('cal-drawer-list');
+        const metaEl = document.getElementById('cal-drawer-meta');
+        if (!listEl || !metaEl) return;
+
+        const events = [...state.macroCalendar].sort((a, b) => a.day - b.day);
+        const upcomingCount = events.filter(evt =>
+          evt.day > state.day || (evt.day === state.day && !state.macroTriggeredDay[evt.day])
+        ).length;
+        metaEl.textContent = `共 ${events.length} 场 · 待公布 ${upcomingCount} 场（仅示预期波动等级，方向公布前未知）`;
+
+        if (!events.length) {
+          listEl.innerHTML = '<div class="empty">当前周期暂无已排期宏观事件</div>';
+          return;
+        }
+
+        listEl.innerHTML = events.map(evt => {
+          const isReleased = evt.day < state.day || (evt.day === state.day && Boolean(state.macroTriggeredDay[evt.day]));
+          const isToday = evt.day === state.day && !isReleased;
+          let statusLabel = '';
+          let statusCls = '';
+          let rowCls = 'cal-evt-row';
+
+          if (isReleased) {
+            statusLabel = '已公布';
+            statusCls = 'tag';
+            rowCls += ' is-released';
+          } else if (isToday) {
+            const secLeft = Math.max(0, (state.dayTimeLeftMs - evt.triggerAtMs) / 1000);
+            statusLabel = `今日 · ${secLeft.toFixed(0)}s 后`;
+            statusCls = 'tag cal-tag-med mono';
+            rowCls += ' is-today';
+          } else {
+            statusLabel = `待公布 · ${evt.day - state.day} 日后`;
+            statusCls = 'tag tag-accent mono';
+          }
+
+          const impactTags = Object.entries(evt.impacts || {})
+            .map(([sym, val]) => ({ sym, absVal: Math.abs(Number(val) || 0) }))
+            .filter(item => item.absVal > 0)
+            .sort((a, b) => b.absVal - a.absVal)
+            .map(item => {
+              const sev = getMacroImpactSeverity(item.absVal);
+              return `<span class="tag ${sev.cls} cal-impact-tag mono">${item.sym} · ${sev.label}波动</span>`;
+            })
+            .join('');
+
+          return `
+            <div class="${rowCls}" data-day="${evt.day}">
+              <div class="row-wrap" style="gap: 6px;">
+                <div class="row" style="gap: 6px; flex-wrap: wrap;">
+                  <span class="tag mono">第 ${evt.day} 日 · ${evt.slotLabel}</span>
+                  <span class="text-xs bold">${evt.name}</span>
+                </div>
+                <span class="${statusCls}">${statusLabel}</span>
+              </div>
+              <div class="cal-impacts">${impactTags}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function toggleMacroCalendar(forceState) {
+        const nextOpen = typeof forceState === 'boolean' ? forceState : !state.calendarOpen;
+        state.calendarOpen = nextOpen;
+        const drawer = document.getElementById('macro-calendar-drawer');
+        const subcard = document.getElementById('macro-subcard');
+        const btn = document.getElementById('btn-cal-drawer');
+        if (drawer) drawer.classList.toggle('hidden', !nextOpen);
+        if (subcard) subcard.classList.toggle('is-open', nextOpen);
+        if (btn) btn.setAttribute('aria-expanded', String(nextOpen));
+        if (nextOpen) renderMacroCalendarDrawer();
       }
 
       function renderKpis(metrics) {
@@ -6730,6 +7037,8 @@
       }
 
       function openSetupModal(fromReport = false, isFirstVisit = false) {
+        cancelFastForward();
+        toggleMacroCalendar(false);
         hideTooltip();
         setupFromReport = fromReport;
         state.pendingSetupMode = state.mode;
@@ -6842,7 +7151,7 @@
         clearInterval(timerId);
         const ms = state.speed === 4 ? 75 : state.speed === 2 ? 150 : TICK_MS_1X;
         timerId = setInterval(() => {
-          if (!state.paused && !state.modalOpen && !state.runEnded) stepTick();
+          if (!state.paused && !state.modalOpen && !state.runEnded && !fastForwardActive) stepTick();
         }, ms);
       }
 
@@ -6850,9 +7159,16 @@
         document.getElementById('hdr-mode-tag').addEventListener('click', () => openSetupModal(false));
         document.getElementById('btn-pause').addEventListener('click', () => {
           if (state.runEnded) return;
+          cancelFastForward();
           state.paused = !state.paused;
           saveRunSnapshot(true);
           renderAll();
+        });
+        document.getElementById('btn-step-candle').addEventListener('click', () => {
+          stepOneCandle();
+        });
+        document.getElementById('btn-jump-macro').addEventListener('click', () => {
+          jumpToNextMacroEvent();
         });
         document.querySelectorAll('.speed-btn').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -6864,12 +7180,34 @@
           });
         });
         document.getElementById('btn-end-day').addEventListener('click', () => {
+          cancelFastForward();
           if (!state.modalOpen && !state.runEnded) handleDayEnd(true);
         });
         document.getElementById('btn-open-report').addEventListener('click', () => {
           if (state.runEnded && state.lastReportArgs) {
             const { isBankrupt, cp30Res, cp30 } = state.lastReportArgs;
             openReportModal(isBankrupt, cp30Res, cp30);
+          }
+        });
+
+        // Macro Calendar Drawer toggle & outside click
+        document.getElementById('btn-cal-drawer').addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleMacroCalendar();
+        });
+        document.getElementById('btn-cal-close').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleMacroCalendar(false);
+        });
+        document.getElementById('macro-calendar-drawer').addEventListener('click', (e) => {
+          e.stopPropagation();
+        });
+        document.addEventListener('click', (e) => {
+          if (!state.calendarOpen) return;
+          const subcard = document.getElementById('macro-subcard');
+          if (subcard && !subcard.contains(e.target)) {
+            toggleMacroCalendar(false);
           }
         });
         document.getElementById('btn-color-conv').addEventListener('click', () => {
@@ -7306,6 +7644,11 @@
         // Keyboard shortcuts
         const INTERACTIVE_KEY_TARGET_SELECTOR = 'button, a[href], input, select, textarea, [contenteditable=""], [contenteditable="true"], [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"], .chart-table-scroll';
         document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && state.calendarOpen) {
+            e.preventDefault();
+            toggleMacroCalendar(false);
+            return;
+          }
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
           const isEditable = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable);
 
@@ -7339,9 +7682,13 @@
           if (e.code === 'Space') {
             if (tag === 'BUTTON' || tag === 'A' || (e.target && e.target.closest && e.target.closest('.chart-table-scroll'))) return;
             e.preventDefault();
+            cancelFastForward();
             state.paused = !state.paused;
             saveRunSnapshot(true);
             renderAll();
+          } else if (e.key === '.' || e.code === 'Period' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            stepOneCandle();
           } else if (e.key === 'b' || e.key === 'B') {
             submitOrder(1);
           } else if (e.key === 's' || e.key === 'S') {
