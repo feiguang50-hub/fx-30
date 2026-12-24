@@ -78,7 +78,26 @@ async function run() {
     const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     assert.ok(theme === 'dark' || theme === 'light', `Expected data-theme to be dark or light, got: ${theme}`);
 
-    // 2. Verify initMarkets() and renderAll() populated instruments, quotes, and daily brief
+    // 2. Verify first-run guided setup opens as native <dialog open> with presets & 6 checkpoints
+    const setupOpen = await page.locator('#modal-setup').evaluate((el) => el.tagName === 'DIALOG' && el.open);
+    assert.equal(setupOpen, true, 'Expected native <dialog id="modal-setup"> to open on first run');
+
+    const presetCount = await page.locator('.setup-preset-opt').count();
+    assert.equal(presetCount, 3, `Expected 3 quick-start presets in setup modal, got ${presetCount}`);
+
+    const cpCellCount = await page.locator('#setup-checkpoints-grid .cp-cell').count();
+    assert.equal(cpCellCount, 6, `Expected 6 checkpoint schedule cells in challenge mode, got ${cpCellCount}`);
+
+    const warningHiddenOnFirstVisit = await page.locator('#setup-reset-warning').evaluate((el) => el.classList.contains('hidden'));
+    assert.equal(warningHiddenOnFirstVisit, true, 'Expected reset warning banner hidden during first-run onboarding');
+
+    await page.click('#btn-setup-start');
+    const setupClosedAfterStart = await page.locator('#modal-setup').evaluate((el) => !el.open);
+    assert.equal(setupClosedAfterStart, true, 'Expected #modal-setup to close after confirming start');
+    const onboardedFlag = await page.evaluate(() => localStorage.getItem('fx_minimal_sim_v2_onboarded'));
+    assert.equal(onboardedFlag, '1', 'Expected onboarding completion flag to be persisted');
+
+    // 3. Verify initMarkets() and renderAll() populated instruments, quotes, and daily brief
     const instTabCount = await page.locator('#inst-tabs button').count();
     assert.equal(instTabCount, 3, `Expected 3 instrument tabs from initMarkets(), got ${instTabCount}`);
 
@@ -88,12 +107,14 @@ async function run() {
     const midPrice = (await page.locator('#chart-mid-price').textContent())?.trim() || '';
     assert.ok(midPrice.length > 0 && midPrice !== '-', `Expected rendered mid price, got "${midPrice}"`);
 
-    // 3. Verify key controls mount cleanly
-    for (const selector of ['#btn-pause', '#btn-long', '#btn-short', '#sel-mode', '#btn-new-run']) {
+    // 4. Verify key controls mount cleanly (#hdr-mode-tag replaced #sel-mode)
+    const selModeCount = await page.locator('#sel-mode').count();
+    assert.equal(selModeCount, 0, 'Expected legacy #sel-mode dropdown to be removed');
+    for (const selector of ['#btn-pause', '#btn-long', '#btn-short', '#hdr-mode-tag', '#btn-new-run', '#btn-help', '#btn-export-save', '#btn-import-save']) {
       await page.waitForSelector(selector, { state: 'visible', timeout: 5000 });
     }
 
-    // 4. Verify K-line canvas mounted and rendered with non-zero dimensions
+    // 5. Verify K-line canvas mounted and rendered with non-zero dimensions
     const klineRect = await page.locator('#kline-canvas').evaluate((el) => {
       const rect = el.getBoundingClientRect();
       return { width: el.width, height: el.height, cssWidth: rect.width, cssHeight: rect.height };
@@ -106,23 +127,70 @@ async function run() {
       await page.screenshot({ path: process.env.SMOKE_SCREENSHOT_PATH, fullPage: false });
     }
 
-    // 5. Verify bindEvents() interactive flows: pause toggle, open/close position, analytics equity canvas
+    // 6. Verify shortcuts default ON, toggle persistence, and Space guard on focused button
+    const shortcutsDefault = await page.locator('#btn-shortcuts-toggle').getAttribute('aria-pressed');
+    assert.equal(shortcutsDefault, 'true', 'Expected #btn-shortcuts-toggle to default to aria-pressed="true"');
+
+    await page.focus('#btn-theme-offline');
+    await page.keyboard.press('Space');
+    const pausedAfterFocusedBtnSpace = await page.locator('#chart-paused').evaluate((el) => !el.classList.contains('hidden'));
+    assert.equal(pausedAfterFocusedBtnSpace, false, 'Expected Space on focused button not to pause simulation');
+
+    await page.click('#btn-shortcuts-toggle');
+    assert.equal(await page.locator('#btn-shortcuts-toggle').getAttribute('aria-pressed'), 'false', 'Expected shortcuts toggle to turn OFF');
+    await page.click('#btn-shortcuts-toggle');
+    assert.equal(await page.locator('#btn-shortcuts-toggle').getAttribute('aria-pressed'), 'true', 'Expected shortcuts toggle to turn back ON');
+
+    // Pause button flow
     await page.click('#btn-pause');
     const isPausedVisible = await page.locator('#chart-paused').evaluate((el) => !el.classList.contains('hidden'));
     assert.equal(isPausedVisible, true, 'Expected #chart-paused overlay to appear after clicking #btn-pause');
     await page.click('#btn-pause');
 
+    // 7. Verify open position, scale-in preview, breakeven guard, close position & CSV enablement
+    const csvDisabledBefore = await page.locator('#btn-export-csv-report').evaluate((el) => el.disabled);
+    assert.equal(csvDisabledBefore, true, 'Expected CSV export button disabled before any closed trade');
+
+    // Pause before opening so spread keeps immediate PnL negative for breakeven guard check
+    await page.click('#btn-pause');
     await page.click('#btn-long');
     const isActiveVisible = await page.locator('#panel-active').evaluate((el) => !el.classList.contains('hidden'));
     assert.equal(isActiveVisible, true, 'Expected #panel-active to appear after opening a long position');
-    const posCount = (await page.locator('#cnt-pos').textContent())?.trim();
-    assert.equal(posCount, '1', `Expected #cnt-pos to be "1" after opening a position, got "${posCount}"`);
+    await page.waitForSelector('#active-alloc-pills', { state: 'visible', timeout: 5000 });
+    const scalePreview = (await page.locator('#scale-amount-label').textContent())?.trim() || '';
+    assert.ok(scalePreview.includes('¥'), `Expected scale-in yen preview, got "${scalePreview}"`);
+    const breakevenDisabled = await page.locator('#btn-breakeven').evaluate((el) => el.disabled);
+    assert.equal(breakevenDisabled, true, 'Expected #btn-breakeven disabled when position is not profitable');
+    assert.equal((await page.locator('#cnt-pos').textContent())?.trim(), '1', 'Expected #cnt-pos to be "1" after opening a position');
 
     await page.click('#btn-close-full');
-    const posCountAfterClose = (await page.locator('#cnt-pos').textContent())?.trim();
-    assert.equal(posCountAfterClose, '0', `Expected #cnt-pos to return to "0" after closing position, got "${posCountAfterClose}"`);
+    assert.equal((await page.locator('#cnt-pos').textContent())?.trim(), '0', 'Expected #cnt-pos to return to "0" after closing position');
+    assert.equal((await page.locator('#cnt-hist').textContent())?.trim(), '1', 'Expected #cnt-hist to be "1" after closing position');
+    const csvDisabledAfter = await page.locator('#btn-export-csv-report').evaluate((el) => el.disabled);
+    assert.equal(csvDisabledAfter, false, 'Expected CSV export button enabled after closing a trade');
 
-    // 6. Switch to analytics tab and verify #equity-canvas mounts cleanly
+    // 8. Verify manual end-of-day overnight <dialog> is cancellable with open position
+    await page.click('#btn-long');
+    await page.click('#btn-end-day');
+    const ovOpen = await page.locator('#modal-overnight').evaluate((el) => el.tagName === 'DIALOG' && el.open);
+    assert.equal(ovOpen, true, 'Expected native <dialog id="modal-overnight"> to open on manual end-of-day with open position');
+    await page.waitForSelector('#btn-ov-cancel', { state: 'visible', timeout: 5000 });
+    await page.click('#btn-ov-cancel');
+    assert.equal(await page.locator('#modal-overnight').evaluate((el) => !el.open), true, 'Expected #modal-overnight to close on #btn-ov-cancel');
+    assert.equal((await page.locator('#cnt-pos').textContent())?.trim(), '1', 'Expected position to stay open after cancelling manual end-of-day');
+
+    // 9. Verify Help & Hotkeys native <dialog> & Escape close, plus accessible tooltip popover
+    await page.click('#btn-help');
+    const helpOpen = await page.locator('#modal-help').evaluate((el) => el.tagName === 'DIALOG' && el.open);
+    assert.equal(helpOpen, true, 'Expected native <dialog id="modal-help"> to open on #btn-help click');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#modal-help').evaluate((el) => !el.open), true, 'Expected Escape to close #modal-help');
+
+    await page.hover('.tip-term');
+    const tipVisible = await page.locator('#app-tooltip').evaluate((el) => !el.classList.contains('hidden') && Boolean(el.textContent?.trim()));
+    assert.equal(tipVisible, true, 'Expected #app-tooltip to display on hovering .tip-term');
+
+    // 10. Switch to analytics tab and verify #equity-canvas mounts cleanly
     await page.click('button.bottom-tab[data-tab="analytics"]');
     await page.waitForSelector('#equity-canvas', { state: 'visible', timeout: 5000 });
     const equityRect = await page.locator('#equity-canvas').evaluate((el) => {
@@ -132,11 +200,28 @@ async function run() {
     assert.ok(equityRect.width > 0 && equityRect.height > 0, `Expected #equity-canvas non-zero bitmap size, got ${JSON.stringify(equityRect)}`);
     assert.ok(equityRect.cssWidth > 0 && equityRect.cssHeight > 0, `Expected #equity-canvas non-zero layout size, got ${JSON.stringify(equityRect)}`);
 
+    // 11. Verify autosave & preference persistence across reload (with open position auto-paused)
+    await page.click('.speed-btn[data-speed="2"]');
+    const stored = await page.evaluate(() => ({
+      run: localStorage.getItem('fx_minimal_sim_v2_run'),
+      prefs: localStorage.getItem('fx_minimal_sim_v2_prefs'),
+    }));
+    assert.ok(stored.run, 'Expected fx_minimal_sim_v2_run snapshot in localStorage');
+    assert.ok(stored.prefs, 'Expected fx_minimal_sim_v2_prefs in localStorage');
+
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('#app', { state: 'visible', timeout: 10000 });
+    assert.equal(await page.locator('#modal-setup').evaluate((el) => el.open), false, 'Expected #modal-setup not to reopen when restoring saved run');
+    assert.equal((await page.locator('#cnt-pos').textContent())?.trim(), '1', 'Expected open position restored after reload');
+    assert.equal(await page.locator('#chart-paused').evaluate((el) => !el.classList.contains('hidden')), true, 'Expected restored run with open position to be auto-paused');
+    const speed2Active = await page.locator('.speed-btn[data-speed="2"]').evaluate((el) => el.classList.contains('btn-primary'));
+    assert.equal(speed2Active, true, 'Expected 2x speed preference to persist across reload');
+
     assert.deepEqual(pageErrors, [], `Unexpected pageerror events:\n${pageErrors.join('\n')}`);
     assert.deepEqual(consoleErrors, [], `Unexpected console.error messages:\n${consoleErrors.join('\n')}`);
     assert.deepEqual(failedRequests, [], `Unexpected failed network requests:\n${failedRequests.join('\n')}`);
 
-    console.log('Smoke test passed: index.html booted offline with zero errors, all controls and canvases verified.');
+    console.log('Smoke test passed: integrated index.html verified offline with zero errors across onboarding, shortcuts, safeguards, native dialogs, tooltips, CSV/autosave, and canvases.');
   } finally {
     await browser.close();
   }
