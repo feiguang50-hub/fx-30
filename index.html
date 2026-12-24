@@ -1153,6 +1153,7 @@
       const TICKS_PER_CANDLE = 6;
       const MAX_CANDLES = 120;
       const VISIBLE_CANDLES = 65;
+      const LIQ_BUFFER_FACTOR = 0.92;
       const STORAGE_KEY = 'fx_minimal_sim_v2';
 
       const INSTRUMENTS = {
@@ -1348,15 +1349,45 @@
         return { mid, bid: mid - half, ask: mid + half };
       }
 
+      function getMarkPrice(dir, quote) {
+        return dir === 1 ? quote.bid : quote.ask;
+      }
+
+      function calcLiqPrice(entryPrice, dir, leverage) {
+        return dir === 1
+          ? entryPrice * (1 - LIQ_BUFFER_FACTOR / leverage)
+          : entryPrice * (1 + LIQ_BUFFER_FACTOR / leverage);
+      }
+
+      function calcLiqDistancePct(leverage) {
+        return (LIQ_BUFFER_FACTOR * 100) / leverage;
+      }
+
+      function calcInitialRiskJpy(margin, leverage, entryPrice, stopLoss) {
+        return stopLoss !== null ? margin * leverage * Math.abs(entryPrice - stopLoss) / entryPrice : 0;
+      }
+
+      function calcAllocMargin(cash, allocPct) {
+        return allocPct >= 1 ? Math.floor(cash) : Math.floor(cash * allocPct);
+      }
+
+      function calcSpreadCost(margin, leverage, spreadBps) {
+        return margin * leverage * (spreadBps / 10000);
+      }
+
+      function calcHeldCandles(tickCount, openTick) {
+        return Math.floor((tickCount - openTick) / TICKS_PER_CANDLE);
+      }
+
       function calcPositionPnl(pos) {
         const q = getQuote(pos.symbol);
-        const mark = pos.dir === 1 ? q.bid : q.ask;
+        const mark = getMarkPrice(pos.dir, q);
         return pos.margin * pos.leverage * pos.dir * ((mark - pos.entryPrice) / pos.entryPrice);
       }
 
       function calcBufferPct(pos) {
         const q = getQuote(pos.symbol);
-        const mark = pos.dir === 1 ? q.bid : q.ask;
+        const mark = getMarkPrice(pos.dir, q);
         const total = Math.abs(pos.entryPrice - pos.liqPrice);
         if (total <= 0) return 0;
         const rem = pos.dir === 1 ? (mark - pos.liqPrice) : (pos.liqPrice - mark);
@@ -1725,7 +1756,7 @@
           const pos = state.positions[sym];
           if (!pos) continue;
           const q = getQuote(sym);
-          const mark = pos.dir === 1 ? q.bid : q.ask;
+          const mark = getMarkPrice(pos.dir, q);
 
           if (pos.trailingActive && pos.trailDist > 0) {
             if (pos.dir === 1) {
@@ -1782,7 +1813,7 @@
           showToast(`当前杠杆上限为 ${maxLev}x，已自动调整`, 'warning');
         }
 
-        const margin = state.allocPct >= 1 ? Math.floor(state.cash) : Math.floor(state.cash * state.allocPct);
+        const margin = calcAllocMargin(state.cash, state.allocPct);
         if (margin < 1000) {
           showToast('可用资金不足 ¥1,000，无法开仓', 'error');
           return;
@@ -1791,7 +1822,7 @@
         const q = getQuote(sym);
         const entry = dir === 1 ? q.ask : q.bid;
         const lev = state.leverage;
-        const liq = dir === 1 ? entry * (1 - 0.92 / lev) : entry * (1 + 0.92 / lev);
+        const liq = calcLiqPrice(entry, dir, lev);
 
         let sl = null;
         let tp = null;
@@ -1818,9 +1849,9 @@
           return;
         }
 
-        const initialRiskJpy = sl !== null ? margin * lev * Math.abs(entry - sl) / entry : 0;
+        const initialRiskJpy = calcInitialRiskJpy(margin, lev, entry, sl);
         const trailDist = sl !== null ? Math.abs(entry - sl) : entry * 0.008;
-        const entrySpreadCost = margin * lev * (getEffectiveSpreadBps(sym) / 10000);
+        const entrySpreadCost = calcSpreadCost(margin, lev, getEffectiveSpreadBps(sym));
 
         state.cash -= margin;
         state.dailyEntries += 1;
@@ -1850,7 +1881,7 @@
         const pos = state.positions[sym];
         if (!pos) return;
         const q = getQuote(sym);
-        const exitPrice = pos.dir === 1 ? q.bid : q.ask;
+        const exitPrice = getMarkPrice(pos.dir, q);
         const fullPnl = calcPositionPnl(pos);
 
         // Partial close floor guard: prevent tiny remainder or 0-margin history entries
@@ -1867,7 +1898,7 @@
         const rawRealizedPnl = actualFraction >= 1.0 ? fullPnl : fullPnl * sliceRatio;
 
         // Trend swing mandate: holding >= 12 candles rebates opening spread cost
-        const heldCandles = Math.floor((state.tickCount - pos.openTick) / TICKS_PER_CANDLE);
+        const heldCandles = calcHeldCandles(state.tickCount, pos.openTick);
         let spreadRebate = 0;
         if (state.mandate === 'swing' && heldCandles >= 12 && pos.entrySpreadCost > 0) {
           spreadRebate = Math.round(pos.entrySpreadCost * sliceRatio);
@@ -1928,7 +1959,7 @@
         const pos = state.positions[sym];
         if (!pos) return;
         const q = getQuote(sym);
-        const exitPrice = pos.dir === 1 ? q.bid : q.ask;
+        const exitPrice = getMarkPrice(pos.dir, q);
         const lostMargin = pos.margin;
         delete state.positions[sym];
 
@@ -1976,7 +2007,7 @@
         pos.trailingActive = !pos.trailingActive;
         if (pos.trailingActive) {
           const q = getQuote(sym);
-          const mark = pos.dir === 1 ? q.bid : q.ask;
+          const mark = getMarkPrice(pos.dir, q);
           pos.bestPrice = pos.dir === 1 ? Math.max(pos.entryPrice, mark) : Math.min(pos.entryPrice, mark);
           showToast(`${sym} 追踪止损已开启（回撤步长 ${(pos.trailDist / pos.entryPrice * 100).toFixed(2)}%）`, 'info');
         } else {
@@ -1988,7 +2019,7 @@
       function scaleInPosition(sym) {
         const pos = state.positions[sym];
         if (!pos) return;
-        const addMargin = state.allocPct >= 1 ? Math.floor(state.cash) : Math.floor(state.cash * state.allocPct);
+        const addMargin = calcAllocMargin(state.cash, state.allocPct);
         if (addMargin < 1000) {
           showToast('可用资金不足 ¥1,000，无法加仓', 'error');
           return;
@@ -1997,8 +2028,8 @@
         const execPrice = pos.dir === 1 ? q.ask : q.bid;
         const newAvg = (pos.margin + addMargin) / (pos.margin / pos.entryPrice + addMargin / execPrice);
         const newMargin = pos.margin + addMargin;
-        const newLiq = pos.dir === 1 ? newAvg * (1 - 0.92 / pos.leverage) : newAvg * (1 + 0.92 / pos.leverage);
-        const addSpreadCost = addMargin * pos.leverage * (getEffectiveSpreadBps(sym) / 10000);
+        const newLiq = calcLiqPrice(newAvg, pos.dir, pos.leverage);
+        const addSpreadCost = calcSpreadCost(addMargin, pos.leverage, getEffectiveSpreadBps(sym));
 
         state.cash -= addMargin;
         pos.margin = newMargin;
@@ -2006,7 +2037,7 @@
         pos.liqPrice = newLiq;
         pos.entrySpreadCost += addSpreadCost;
         if (pos.sl !== null) {
-          pos.initialRiskJpy = newMargin * pos.leverage * Math.abs(newAvg - pos.sl) / newAvg;
+          pos.initialRiskJpy = calcInitialRiskJpy(newMargin, pos.leverage, newAvg, pos.sl);
         }
 
         showToast(`${sym} 已加仓 ${formatJpy(addMargin)}，新均价 ${formatPrice(sym, newAvg)}`, 'info');
@@ -2017,7 +2048,7 @@
         const pos = state.positions[sym];
         if (!pos) return;
         const q = getQuote(sym);
-        const mark = pos.dir === 1 ? q.bid : q.ask;
+        const mark = getMarkPrice(pos.dir, q);
         const slRaw = document.getElementById('inp-pos-sl').value.trim();
         const tpRaw = document.getElementById('inp-pos-tp').value.trim();
         const newSl = slRaw === '' ? null : parseFloat(slRaw);
@@ -2039,7 +2070,7 @@
         pos.tp = newTp;
         if (newSl !== null) {
           pos.trailDist = Math.abs(pos.entryPrice - newSl);
-          pos.initialRiskJpy = pos.margin * pos.leverage * Math.abs(pos.entryPrice - newSl) / pos.entryPrice;
+          pos.initialRiskJpy = calcInitialRiskJpy(pos.margin, pos.leverage, pos.entryPrice, newSl);
         }
         showToast(`${sym} 止损/止盈已更新`, 'success');
         renderAll();
@@ -3091,9 +3122,10 @@
             btn.disabled = lv > maxLev;
             btn.className = lv === state.leverage ? 'btn lev-btn btn-primary' : 'btn lev-btn';
           });
+          const liqDistPct = calcLiqDistancePct(state.leverage).toFixed(2);
           document.getElementById('lev-dist-label').textContent = state.composure < 40
-            ? `过热锁定上限 25x · 反向 ${(92 / state.leverage).toFixed(2)}% 强平`
-            : `反向 ${(92 / state.leverage).toFixed(2)}% 强平`;
+            ? `过热锁定上限 25x · 反向 ${liqDistPct}% 强平`
+            : `反向 ${liqDistPct}% 强平`;
           document.getElementById('lev-dist-label').classList.toggle('warn', state.leverage >= 50 || state.composure < 40);
 
           document.getElementById('btn-long-px').textContent = `@ ${formatPrice(sym, q.ask)}`;
@@ -3102,7 +3134,7 @@
           document.querySelectorAll('.alloc-btn').forEach(btn => {
             btn.className = Number(btn.dataset.alloc) === state.allocPct ? 'btn alloc-btn btn-primary' : 'btn alloc-btn';
           });
-          const margin = state.allocPct >= 1 ? Math.floor(state.cash) : Math.floor(state.cash * state.allocPct);
+          const margin = calcAllocMargin(state.cash, state.allocPct);
           document.getElementById('alloc-amount-label').textContent = formatJpy(margin);
 
           document.getElementById('btn-sltp-mode').textContent = state.sltpMode === 'pct' ? '按百分比' : '自定义价格';
@@ -3133,8 +3165,8 @@
           const pnl = calcPositionPnl(pos);
           const roi = (pnl / pos.margin) * 100;
           const buf = calcBufferPct(pos);
-          const curPrice = pos.dir === 1 ? q.bid : q.ask;
-          const heldCandles = Math.floor((state.tickCount - pos.openTick) / TICKS_PER_CANDLE);
+          const curPrice = getMarkPrice(pos.dir, q);
+          const heldCandles = calcHeldCandles(state.tickCount, pos.openTick);
 
           const dirTag = document.getElementById('pos-dir-tag');
           dirTag.textContent = `${pos.dir === 1 ? '做多' : '做空'} · ${pos.leverage}x`;
@@ -3241,7 +3273,7 @@
           const pos = state.positions[sym];
           if (!card || !pos) continue;
           const q = getQuote(sym);
-          const cur = pos.dir === 1 ? q.bid : q.ask;
+          const cur = getMarkPrice(pos.dir, q);
           const pnl = calcPositionPnl(pos);
           const dirEl = card.querySelector('.p-dir');
           dirEl.textContent = `${pos.dir === 1 ? '多' : '空'} ${pos.leverage}x`;
