@@ -965,16 +965,16 @@
         </div>
 
         <div class="toolbar">
-          <button id="btn-pause" type="button" class="btn">暂停</button>
+          <button id="btn-pause" type="button" class="btn" aria-pressed="false">暂停</button>
           <div class="seg" role="group" aria-label="模拟速度">
-            <button type="button" data-speed="1" class="btn speed-btn">1x</button>
-            <button type="button" data-speed="2" class="btn speed-btn">2x</button>
-            <button type="button" data-speed="4" class="btn speed-btn">4x</button>
+            <button type="button" data-speed="1" class="btn speed-btn" aria-pressed="true">1x</button>
+            <button type="button" data-speed="2" class="btn speed-btn" aria-pressed="false">2x</button>
+            <button type="button" data-speed="4" class="btn speed-btn" aria-pressed="false">4x</button>
           </div>
           <button id="btn-end-day" type="button" class="btn" title="结束当前交易日（空仓休整可恢复专注度）">结束本日</button>
           <span class="tb-sep" aria-hidden="true"></span>
-          <button id="btn-color-conv" type="button" class="btn btn-ghost" title="切换涨跌配色">绿涨红跌</button>
-          <button id="btn-theme-offline" type="button" class="btn btn-ghost icon-btn" title="切换明暗主题" aria-label="切换明暗主题">
+          <button id="btn-color-conv" type="button" class="btn btn-ghost" title="切换涨跌配色" aria-pressed="false">绿涨红跌</button>
+          <button id="btn-theme-offline" type="button" class="btn btn-ghost icon-btn" title="切换明暗主题" aria-label="切换明暗主题" aria-pressed="false">
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
           </button>
           <button id="btn-help" type="button" class="btn btn-ghost icon-btn" title="帮助与快捷键 (? / F1)" aria-label="帮助与快捷键">
@@ -999,7 +999,7 @@
 
       <div class="day-row">
         <span id="hdr-day-badge" class="day-badge mono">第 1 / 30 日</span>
-        <div class="day-progress" title="本日进度"><div id="hdr-day-progress"></div></div>
+        <div class="day-progress" title="本日进度"><div id="hdr-day-progress" role="progressbar" aria-label="本日进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
         <span id="hdr-timer-text" class="timer mono">45.0s</span>
       </div>
 
@@ -1013,7 +1013,7 @@
             <span id="goal-pct-text" class="mono bold text-sm">83.3%</span>
           </div>
           <div class="bar-track">
-            <div id="goal-bar" class="bar-fill" style="transform: scaleX(0.833); background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 55%, var(--success)), var(--primary));"></div>
+            <div id="goal-bar" class="bar-fill" role="progressbar" aria-label="阶段目标进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="83" style="transform: scaleX(0.833); background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 55%, var(--success)), var(--primary));"></div>
           </div>
           <div class="row-wrap text-xs muted">
             <span id="checkpoint-info" class="tip-term" tabindex="0" data-tooltip="阶段考核（每5日）：第5/10/15/20/25/30日收盘考核净值；达标免运营费并获5日VIP点差-25%，未达标扣除运营费并降低10点专注度。">下期考核：第 5 日 · 未达标扣费 ¥15,000</span>
@@ -1068,7 +1068,7 @@
           <span id="kpi-dd" class="mono bold" style="color: var(--foreground);">0.0%</span>
         </div>
         <div class="bar-track" style="margin-top: 8px;">
-          <div id="kpi-dd-bar" class="bar-fill" style="transform: scaleX(0); background: linear-gradient(90deg, var(--warning), var(--error));"></div>
+          <div id="kpi-dd-bar" class="bar-fill" role="progressbar" aria-label="当前回撤" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="transform: scaleX(0); background: linear-gradient(90deg, var(--warning), var(--error));"></div>
         </div>
       </div>
       <div class="card kpi">
@@ -1077,7 +1077,7 @@
           <span id="kpi-comp-status" class="mono bold" style="color: var(--success);">100 · 平稳</span>
         </div>
         <div class="bar-track" style="margin-top: 8px;">
-          <div id="kpi-comp-bar" class="bar-fill" style="transform: scaleX(1); background-color: var(--success);"></div>
+          <div id="kpi-comp-bar" class="bar-fill" role="progressbar" aria-label="专注度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" style="transform: scaleX(1); background-color: var(--success);"></div>
         </div>
       </div>
     </section>
@@ -1088,13 +1088,13 @@
         <section class="card col chart-card" aria-labelledby="chart-heading">
           <h2 id="chart-heading" class="sr-only">行情图表</h2>
         <div class="row-wrap">
-          <div id="inst-tabs" class="scroll-x inst-tabs"></div>
+          <div id="inst-tabs" class="scroll-x inst-tabs" role="group" aria-label="交易品种"></div>
           <div class="row chips" style="gap: 6px; flex-wrap: wrap;">
-            <button id="btn-ma" type="button" class="btn btn-primary">
+            <button id="btn-ma" type="button" class="btn btn-primary" aria-pressed="true">
               <span class="row" style="gap: 3px;"><i class="dot" style="background: var(--chart-1);"></i><i class="dot" style="background: var(--chart-2);"></i></span>
               MA 10/30
             </button>
-            <button id="btn-donchian" type="button" class="btn" data-tooltip="20周期通道（唐奇安通道）：显示最近20根K线的最高价与最低价区间，用于辅助识别突破与震荡边界。"><i class="dash"></i>20周期通道</button>
+            <button id="btn-donchian" type="button" class="btn" aria-pressed="false" data-tooltip="20周期通道（唐奇安通道）：显示最近20根K线的最高价与最低价区间，用于辅助识别突破与震荡边界。"><i class="dash"></i>20周期通道</button>
           </div>
         </div>
 
@@ -1160,28 +1160,28 @@
         <div id="panel-flat" class="col" style="gap: 13px;">
           <div class="field">
             <div class="field-head">
-              <span class="field-label">杠杆倍数</span>
+              <span id="lev-pills-label" class="field-label">杠杆倍数</span>
               <span id="lev-dist-label" class="hint mono">反向 3.68% 强平</span>
             </div>
-            <div id="lev-pills" class="seg grid-5">
-              <span class="lev-wrap"><button type="button" data-lev="5" class="btn lev-btn">5x</button></span>
-              <span class="lev-wrap"><button type="button" data-lev="10" class="btn lev-btn">10x</button></span>
-              <span class="lev-wrap"><button type="button" data-lev="25" class="btn lev-btn">25x</button></span>
-              <span class="lev-wrap"><button type="button" data-lev="50" class="btn lev-btn">50x</button></span>
-              <span class="lev-wrap"><button type="button" data-lev="100" class="btn lev-btn">100x</button></span>
+            <div id="lev-pills" class="seg grid-5" role="group" aria-labelledby="lev-pills-label">
+              <span class="lev-wrap"><button type="button" data-lev="5" class="btn lev-btn" aria-pressed="false">5x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="10" class="btn lev-btn" aria-pressed="false">10x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="25" class="btn lev-btn" aria-pressed="true">25x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="50" class="btn lev-btn" aria-pressed="false">50x</button></span>
+              <span class="lev-wrap"><button type="button" data-lev="100" class="btn lev-btn" aria-pressed="false">100x</button></span>
             </div>
           </div>
 
           <div class="field">
             <div class="field-head">
-              <span class="field-label">保证金投入比例</span>
+              <span id="alloc-pills-label" class="field-label">保证金投入比例</span>
               <span id="alloc-amount-label" class="mono bold">¥75,000</span>
             </div>
-            <div id="alloc-pills" class="seg grid-4">
-              <button type="button" data-alloc="0.1" class="btn alloc-btn">10%</button>
-              <button type="button" data-alloc="0.25" class="btn alloc-btn">25%</button>
-              <button type="button" data-alloc="0.5" class="btn alloc-btn">50%</button>
-              <button type="button" data-alloc="1" class="btn alloc-btn">100%</button>
+            <div id="alloc-pills" class="seg grid-4" role="group" aria-labelledby="alloc-pills-label">
+              <button type="button" data-alloc="0.1" class="btn alloc-btn" aria-pressed="false">10%</button>
+              <button type="button" data-alloc="0.25" class="btn alloc-btn" aria-pressed="true">25%</button>
+              <button type="button" data-alloc="0.5" class="btn alloc-btn" aria-pressed="false">50%</button>
+              <button type="button" data-alloc="1" class="btn alloc-btn" aria-pressed="false">100%</button>
             </div>
           </div>
 
@@ -1191,26 +1191,26 @@
                 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 风控预设
               </span>
-              <button id="btn-sltp-mode" type="button" class="link-btn">按百分比</button>
+              <button id="btn-sltp-mode" type="button" class="link-btn" aria-pressed="false">按百分比</button>
             </div>
 
             <div id="sltp-pct-box" class="col" style="gap: 8px;">
               <div class="sltp-row">
-                <span class="muted">止损 SL</span>
-                <div class="seg seg-sm">
-                  <button type="button" data-sl="0" class="btn sl-btn">不设</button>
-                  <button type="button" data-sl="0.005" class="btn sl-btn">0.5%</button>
-                  <button type="button" data-sl="0.01" class="btn sl-btn">1.0%</button>
-                  <button type="button" data-sl="0.02" class="btn sl-btn">2.0%</button>
+                <span id="sl-group-label" class="muted">止损 SL</span>
+                <div class="seg seg-sm" role="group" aria-labelledby="sl-group-label">
+                  <button type="button" data-sl="0" class="btn sl-btn" aria-pressed="false">不设</button>
+                  <button type="button" data-sl="0.005" class="btn sl-btn" aria-pressed="false">0.5%</button>
+                  <button type="button" data-sl="0.01" class="btn sl-btn" aria-pressed="true">1.0%</button>
+                  <button type="button" data-sl="0.02" class="btn sl-btn" aria-pressed="false">2.0%</button>
                 </div>
               </div>
               <div class="sltp-row">
-                <span class="muted">止盈 TP</span>
-                <div class="seg seg-sm">
-                  <button type="button" data-tp="0" class="btn tp-btn">不设</button>
-                  <button type="button" data-tp="0.01" class="btn tp-btn">1.0%</button>
-                  <button type="button" data-tp="0.02" class="btn tp-btn">2.0%</button>
-                  <button type="button" data-tp="0.04" class="btn tp-btn">4.0%</button>
+                <span id="tp-group-label" class="muted">止盈 TP</span>
+                <div class="seg seg-sm" role="group" aria-labelledby="tp-group-label">
+                  <button type="button" data-tp="0" class="btn tp-btn" aria-pressed="false">不设</button>
+                  <button type="button" data-tp="0.01" class="btn tp-btn" aria-pressed="false">1.0%</button>
+                  <button type="button" data-tp="0.02" class="btn tp-btn" aria-pressed="true">2.0%</button>
+                  <button type="button" data-tp="0.04" class="btn tp-btn" aria-pressed="false">4.0%</button>
                 </div>
               </div>
             </div>
@@ -1276,7 +1276,7 @@
                 <span id="pos-buffer-txt" class="mono bold">100%</span>
               </div>
               <div class="bar-track">
-                <div id="pos-buffer-bar" class="bar-fill" style="transform: scaleX(1); background-color: var(--success);"></div>
+                <div id="pos-buffer-bar" class="bar-fill" role="progressbar" aria-label="强平安全缓冲" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" style="transform: scaleX(1); background-color: var(--success);"></div>
               </div>
             </div>
           </div>
@@ -1288,19 +1288,19 @@
 
           <div class="grid-2 tools">
             <button id="btn-breakeven" type="button" class="btn">移至保本</button>
-            <button id="btn-trailing" type="button" class="btn">追踪止损: 关</button>
+            <button id="btn-trailing" type="button" class="btn" aria-pressed="false">追踪止损: 关</button>
           </div>
 
           <div class="subcard col" style="gap: 8px;">
             <div class="field-head">
-              <span class="field-label">分批加仓</span>
+              <span id="active-alloc-pills-label" class="field-label">分批加仓</span>
               <span id="scale-amount-label" class="mono bold">¥0</span>
             </div>
-            <div id="active-alloc-pills" class="seg grid-4">
-              <button type="button" data-alloc="0.1" class="btn alloc-btn">10%</button>
-              <button type="button" data-alloc="0.25" class="btn alloc-btn">25%</button>
-              <button type="button" data-alloc="0.5" class="btn alloc-btn">50%</button>
-              <button type="button" data-alloc="1" class="btn alloc-btn">100%</button>
+            <div id="active-alloc-pills" class="seg grid-4" role="group" aria-labelledby="active-alloc-pills-label">
+              <button type="button" data-alloc="0.1" class="btn alloc-btn" aria-pressed="false">10%</button>
+              <button type="button" data-alloc="0.25" class="btn alloc-btn" aria-pressed="true">25%</button>
+              <button type="button" data-alloc="0.5" class="btn alloc-btn" aria-pressed="false">50%</button>
+              <button type="button" data-alloc="1" class="btn alloc-btn" aria-pressed="false">100%</button>
             </div>
             <button id="btn-scale-in" type="button" class="btn btn-secondary"><span>加仓 +<span id="scale-pct-label">25%</span></span></button>
           </div>
@@ -1327,16 +1327,16 @@
       <section class="card col" style="gap: 14px;" aria-labelledby="records-heading">
         <h2 id="records-heading" class="sr-only">持仓与绩效复盘</h2>
       <div class="row-wrap divider-b" style="align-items: flex-end;">
-        <div class="tabs">
-          <button type="button" data-tab="positions" class="btn bottom-tab btn-primary">当前持仓 <span id="cnt-pos" class="count mono">0</span></button>
-          <button type="button" data-tab="history" class="btn bottom-tab">交易记录 <span id="cnt-hist" class="count mono">0</span></button>
-          <button type="button" data-tab="analytics" class="btn bottom-tab">绩效复盘</button>
+        <div id="bottom-tabs" class="tabs" role="tablist" aria-label="底部数据面板">
+          <button id="tab-btn-positions" type="button" role="tab" aria-selected="true" aria-controls="tab-positions" tabindex="0" data-tab="positions" class="btn bottom-tab btn-primary">当前持仓 <span id="cnt-pos" class="count mono">0</span></button>
+          <button id="tab-btn-history" type="button" role="tab" aria-selected="false" aria-controls="tab-history" tabindex="-1" data-tab="history" class="btn bottom-tab">交易记录 <span id="cnt-hist" class="count mono">0</span></button>
+          <button id="tab-btn-analytics" type="button" role="tab" aria-selected="false" aria-controls="tab-analytics" tabindex="-1" data-tab="analytics" class="btn bottom-tab">绩效复盘</button>
         </div>
         <button id="btn-close-all" type="button" class="hidden btn btn-danger">全部平仓</button>
       </div>
 
       <!-- Tab 1: Open Positions -->
-      <div id="tab-positions">
+      <div id="tab-positions" role="tabpanel" aria-labelledby="tab-btn-positions">
         <div id="pos-empty" class="empty">
           <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
           当前无持仓。结合盘前简报与左侧图表结构，在右侧设置参数后开仓。
@@ -1345,7 +1345,7 @@
       </div>
 
       <!-- Tab 2: Trade History -->
-      <div id="tab-history" class="hidden col" style="gap: 8px;">
+      <div id="tab-history" role="tabpanel" aria-labelledby="tab-btn-history" class="hidden col" style="gap: 8px;">
         <div class="row-wrap">
           <span class="text-xs muted">已平仓记录（展示最近 40 笔，导出包含全部记录）</span>
           <button id="btn-export-csv-history" type="button" class="btn btn-secondary csv-export-btn" disabled title="暂无已平仓交易记录">
@@ -1361,7 +1361,7 @@
       </div>
 
       <!-- Tab 3: Performance & Equity Curve -->
-      <div id="tab-analytics" class="hidden col" style="gap: 12px;">
+      <div id="tab-analytics" role="tabpanel" aria-labelledby="tab-btn-analytics" class="hidden col" style="gap: 12px;">
         <div class="metrics-grid">
           <div class="subcard metric"><div class="k">总收益率</div><div id="an-ret" class="v mono">0.0%</div></div>
           <div class="subcard metric"><div class="k">最大回撤</div><div id="an-dd" class="v mono">0.0%</div></div>
@@ -1417,17 +1417,17 @@
         </div>
 
         <div class="col" style="gap: 6px;">
-          <span class="text-xs muted bold">快捷开局预设</span>
-          <div class="preset-grid">
-            <button type="button" data-preset-mode="practice" data-preset-mandate="standard" class="mandate-opt preset-opt setup-preset-opt">
+          <span id="setup-preset-label" class="text-xs muted bold">快捷开局预设</span>
+          <div class="preset-grid" role="group" aria-labelledby="setup-preset-label">
+            <button type="button" data-preset-mode="practice" data-preset-mandate="standard" class="mandate-opt preset-opt setup-preset-opt" aria-pressed="false">
               <span class="bold text-xs">新手练习</span>
               <span class="text-xs muted">自由练习 · 标准账户</span>
             </button>
-            <button type="button" data-preset-mode="challenge" data-preset-mandate="standard" class="mandate-opt preset-opt setup-preset-opt is-selected">
+            <button type="button" data-preset-mode="challenge" data-preset-mandate="standard" class="mandate-opt preset-opt setup-preset-opt is-selected" aria-pressed="true">
               <span class="bold text-xs">标准30日挑战</span>
               <span class="text-xs muted">30日挑战 · 标准账户</span>
             </button>
-            <button type="button" data-preset-mode="challenge" data-preset-mandate="swing" class="mandate-opt preset-opt setup-preset-opt">
+            <button type="button" data-preset-mode="challenge" data-preset-mandate="swing" class="mandate-opt preset-opt setup-preset-opt" aria-pressed="false">
               <span class="bold text-xs">纪律波段</span>
               <span class="text-xs muted">30日挑战 · 趋势波段</span>
             </button>
@@ -1443,13 +1443,13 @@
         </div>
 
         <div class="col" style="gap: 6px;">
-          <span class="text-xs muted bold">交易模式</span>
-          <div class="grid-2">
-            <button type="button" data-setup-mode="challenge" class="mandate-opt setup-mode-opt is-selected">
+          <span id="setup-mode-label" class="text-xs muted bold">交易模式</span>
+          <div class="grid-2" role="group" aria-labelledby="setup-mode-label">
+            <button type="button" data-setup-mode="challenge" class="mandate-opt setup-mode-opt is-selected" aria-pressed="true">
               <span class="bold text-sm">30日挑战</span>
               <span class="text-xs muted">初始 ¥300,000，每 5 日设阶段净值考核与费率激励。</span>
             </button>
-            <button type="button" data-setup-mode="practice" class="mandate-opt setup-mode-opt">
+            <button type="button" data-setup-mode="practice" class="mandate-opt setup-mode-opt" aria-pressed="false">
               <span class="bold text-sm">自由练习</span>
               <span class="text-xs muted">无天数上限与考核扣费，专注磨练盘感与仓位技巧。</span>
             </button>
@@ -1465,17 +1465,17 @@
         </div>
 
         <div class="col" style="gap: 6px;">
-          <span class="text-xs muted bold">交易流派约束</span>
-          <div class="col" style="gap: 8px;">
-            <button type="button" data-setup-mandate="standard" class="mandate-opt setup-mandate-opt is-selected">
+          <span id="setup-mandate-label" class="text-xs muted bold">交易流派约束</span>
+          <div class="col" style="gap: 8px;" role="group" aria-labelledby="setup-mandate-label">
+            <button type="button" data-setup-mandate="standard" class="mandate-opt setup-mandate-opt is-selected" aria-pressed="true">
               <div class="row-wrap"><span class="bold text-sm">标准账户</span><span class="tag">均衡无额外约束</span></div>
               <span class="text-xs muted">最高 100x 杠杆，无强制止损与开仓次数限制。</span>
             </button>
-            <button type="button" data-setup-mandate="swing" class="mandate-opt setup-mandate-opt">
+            <button type="button" data-setup-mandate="swing" class="mandate-opt setup-mandate-opt" aria-pressed="false">
               <div class="row-wrap"><span class="bold text-sm">趋势波段</span><span class="tag">持仓回报 / 防频繁交易</span></div>
               <span class="text-xs muted">持仓满 12 根 K 线平仓退还开仓点差且隔夜息减半；每日最多开仓 3 次。</span>
             </button>
-            <button type="button" data-setup-mandate="institutional" class="mandate-opt setup-mandate-opt">
+            <button type="button" data-setup-mandate="institutional" class="mandate-opt setup-mandate-opt" aria-pressed="false">
               <div class="row-wrap"><span class="bold text-sm">机构风控</span><span class="tag">低费率 / 严格止损</span></div>
               <span class="text-xs muted">开仓必设止损且杠杆上限 25x；基础点差 -30%，止盈止损平仓专注度双倍恢复。</span>
             </button>
@@ -4474,6 +4474,120 @@
       // ============================================================
       // 8. DOM Rendering
       // ============================================================
+      // Shared ARIA Widget Helpers
+      // ============================================================
+      function initTablist(container, options = {}) {
+        if (!container) return { sync() {} };
+        const tabSelector = options.tabSelector || '[role="tab"], button';
+        const getTabKey = options.getTabKey || (tab => tab.dataset.tab || tab.id);
+        const getPanelId = options.getPanelId || (key => `tab-${key}`);
+        const onActivate = options.onActivate || (() => {});
+        const label = options.label;
+
+        container.setAttribute('role', 'tablist');
+        if (label && !container.hasAttribute('aria-label') && !container.hasAttribute('aria-labelledby')) {
+          container.setAttribute('aria-label', label);
+        }
+
+        const getTabs = () => Array.from(container.querySelectorAll(tabSelector));
+
+        const setupSemantics = () => {
+          const tabs = getTabs();
+          tabs.forEach((tab, idx) => {
+            const key = getTabKey(tab);
+            const panelId = getPanelId(key, tab);
+            if (!tab.id) tab.id = `tab-btn-${key || idx}`;
+            tab.setAttribute('role', 'tab');
+            if (panelId) {
+              tab.setAttribute('aria-controls', panelId);
+              const panel = document.getElementById(panelId);
+              if (panel) {
+                panel.setAttribute('role', 'tabpanel');
+                panel.setAttribute('aria-labelledby', tab.id);
+              }
+            }
+          });
+          return tabs;
+        };
+
+        const sync = (activeKey) => {
+          const tabs = setupSemantics();
+          tabs.forEach(tab => {
+            const isActive = getTabKey(tab) === activeKey;
+            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            tab.setAttribute('tabindex', isActive ? '0' : '-1');
+          });
+        };
+
+        container.addEventListener('keydown', (e) => {
+          const tabs = getTabs().filter(t => !t.disabled);
+          if (!tabs.length) return;
+          const currentIdx = tabs.indexOf(document.activeElement);
+          if (currentIdx === -1) return;
+
+          let nextIdx = null;
+          if (e.key === 'ArrowRight') nextIdx = (currentIdx + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = tabs.length - 1;
+          else return;
+
+          e.preventDefault();
+          const targetTab = tabs[nextIdx];
+          const targetKey = getTabKey(targetTab);
+          onActivate(targetKey, targetTab);
+          sync(targetKey);
+          targetTab.focus();
+        });
+
+        setupSemantics();
+        return { sync };
+      }
+
+      function syncPressedGroup(elements, isPressed) {
+        const list = elements instanceof Element ? [elements] : Array.from(elements || []);
+        const predicate = typeof isPressed === 'function' ? isPressed : () => Boolean(isPressed);
+        list.forEach(el => {
+          if (!el) return;
+          el.setAttribute('aria-pressed', predicate(el) ? 'true' : 'false');
+        });
+      }
+
+      function setProgressBar(el, value, opts = {}) {
+        if (!el) return;
+        const min = opts.min ?? 0;
+        const max = opts.max ?? 100;
+        const clamped = Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
+        const rounded = Math.round(clamped);
+
+        if (el.getAttribute('role') !== 'progressbar') el.setAttribute('role', 'progressbar');
+        if (el.getAttribute('aria-valuemin') !== String(min)) el.setAttribute('aria-valuemin', String(min));
+        if (el.getAttribute('aria-valuemax') !== String(max)) el.setAttribute('aria-valuemax', String(max));
+        if (opts.labelledBy) {
+          if (el.getAttribute('aria-labelledby') !== opts.labelledBy) el.setAttribute('aria-labelledby', opts.labelledBy);
+        } else if (opts.label) {
+          if (el.getAttribute('aria-label') !== opts.label) el.setAttribute('aria-label', opts.label);
+        }
+
+        const ratio = max > min ? (clamped - min) / (max - min) : 0;
+        el.style.transform = `scaleX(${ratio})`;
+
+        const roundedStr = String(rounded);
+        const valueChanged = el.getAttribute('aria-valuenow') !== roundedStr;
+        if (valueChanged) {
+          el.setAttribute('aria-valuenow', roundedStr);
+        }
+        if (opts.valueText !== undefined && (valueChanged || !el.hasAttribute('aria-valuetext'))) {
+          const textStr = String(opts.valueText);
+          if (el.getAttribute('aria-valuetext') !== textStr) {
+            el.setAttribute('aria-valuetext', textStr);
+          }
+        }
+      }
+
+      let bottomTablist = null;
+
+      // ============================================================
       function renderTick() {
         const metrics = getAccountMetrics();
         renderHeader(metrics);
@@ -4511,8 +4625,19 @@
       function renderHeader(metrics) {
         const app = document.getElementById('app');
         app.classList.toggle('cn-colors', state.cnColors);
-        document.getElementById('btn-color-conv').textContent = state.cnColors ? '红涨绿跌' : '绿涨红跌';
-        document.getElementById('btn-pause').textContent = state.paused ? '继续' : '暂停';
+        const colorConvBtn = document.getElementById('btn-color-conv');
+        colorConvBtn.textContent = state.cnColors ? '红涨绿跌' : '绿涨红跌';
+        syncPressedGroup(colorConvBtn, state.cnColors);
+
+        const pauseBtn = document.getElementById('btn-pause');
+        pauseBtn.textContent = state.paused ? '继续' : '暂停';
+        syncPressedGroup(pauseBtn, state.paused);
+
+        syncPressedGroup(
+          document.getElementById('btn-theme-offline'),
+          document.documentElement.getAttribute('data-theme') === 'light'
+        );
+
         const modeLabel = state.mode === 'challenge' ? '30日挑战' : '自由练习';
         document.getElementById('hdr-mode-label').textContent = modeLabel;
         document.getElementById('hdr-mode-tag').setAttribute('aria-label', `当前模式：${modeLabel}，点击切换模式`);
@@ -4529,18 +4654,20 @@
         document.getElementById('hdr-day-badge').textContent =
           state.mode === 'challenge' ? `第 ${state.day} / ${MAX_DAYS} 日` : `自由练习 · 第 ${state.day} 日`;
         document.getElementById('hdr-timer-text').textContent = `${(state.dayTimeLeftMs / 1000).toFixed(1)}s`;
-        const dayRatio = Math.max(0, Math.min(1, 1 - state.dayTimeLeftMs / DAY_MS));
-        document.getElementById('hdr-day-progress').style.transform = `scaleX(${dayRatio})`;
+        const dayProgressPct = (1 - state.dayTimeLeftMs / DAY_MS) * 100;
+        setProgressBar(document.getElementById('hdr-day-progress'), dayProgressPct, { label: '本日进度' });
 
         const live = document.getElementById('hdr-live');
         const isPaused = state.paused || state.modalOpen;
         live.classList.toggle('is-paused', isPaused);
         live.querySelector('b').textContent = isPaused ? 'PAUSED' : 'LIVE';
 
-        document.querySelectorAll('.speed-btn').forEach(btn => {
+        const speedBtns = document.querySelectorAll('.speed-btn');
+        speedBtns.forEach(btn => {
           const active = Number(btn.dataset.speed) === state.speed;
           btn.className = active ? 'btn speed-btn btn-primary' : 'btn speed-btn';
         });
+        syncPressedGroup(speedBtns, btn => Number(btn.dataset.speed) === state.speed);
 
         // Milestone / Checkpoint progress
         const nextCp = state.mode === 'challenge'
@@ -4554,8 +4681,10 @@
         document.getElementById('goal-target-label').textContent = formatJpy(displayTarget);
         const pct = (metrics.equity / displayTarget) * 100;
         document.getElementById('goal-pct-text').textContent = `${pct.toFixed(1)}%`;
-        const goalRatio = Math.max(0, Math.min(1, pct / 100));
-        document.getElementById('goal-bar').style.transform = `scaleX(${goalRatio})`;
+        setProgressBar(document.getElementById('goal-bar'), pct, {
+          label: '阶段目标进度',
+          valueText: `${pct.toFixed(1)}%`
+        });
         document.getElementById('checkpoint-info').textContent = state.mode === 'challenge'
           ? `下期考核：第 ${nextCp.day} 日 (${formatJpy(nextCp.target)}) · 未达标扣费 ${formatJpy(nextCp.fee)}`
           : '自由练习模式 · 无阶段考核与运营费';
@@ -4591,8 +4720,10 @@
         pnlEl.style.color = metrics.floatingPnl > 0 ? 'var(--up)' : metrics.floatingPnl < 0 ? 'var(--down)' : 'var(--foreground)';
         document.getElementById('kpi-margin').textContent = `${formatJpy(metrics.usedMargin)} / ${formatJpy(state.cash)}`;
         document.getElementById('kpi-dd').textContent = `${metrics.curDdPct.toFixed(1)}%`;
-        const ddRatio = Math.max(0, Math.min(1, metrics.curDdPct / 100));
-        document.getElementById('kpi-dd-bar').style.transform = `scaleX(${ddRatio})`;
+        setProgressBar(document.getElementById('kpi-dd-bar'), metrics.curDdPct, {
+          label: '当前回撤',
+          valueText: `${metrics.curDdPct.toFixed(1)}%`
+        });
 
         const compEl = document.getElementById('kpi-comp-status');
         const compBar = document.getElementById('kpi-comp-bar');
@@ -4602,8 +4733,10 @@
         else if (state.composure < 70) { compLabel = '波动'; compCol = 'var(--warning)'; }
         compEl.textContent = `${state.composure} · ${compLabel}`;
         compEl.style.color = compCol;
-        const compRatio = Math.max(0, Math.min(1, state.composure / 100));
-        compBar.style.transform = `scaleX(${compRatio})`;
+        setProgressBar(compBar, state.composure, {
+          label: '专注度',
+          valueText: `${state.composure} · ${compLabel}`
+        });
         compBar.style.backgroundColor = compCol;
       }
 
@@ -4612,7 +4745,7 @@
         if (box.children.length !== SYMBOLS.length) {
           const prevScroll = box.scrollLeft;
           box.innerHTML = SYMBOLS.map(sym => `
-            <button type="button" data-sym="${sym}" class="btn inst-tab">
+            <button type="button" data-sym="${sym}" class="btn inst-tab" aria-pressed="false">
               <span class="bold">${sym}</span>
               <span class="inst-price mono"></span>
               <span class="inst-pos-dot hidden" style="width: 6px; height: 6px; border-radius: 999px; background-color: var(--primary);"></span>
@@ -4620,13 +4753,15 @@
           `).join('');
           box.scrollLeft = prevScroll;
         }
-        Array.from(box.children).forEach(btn => {
+        const instBtns = Array.from(box.children);
+        instBtns.forEach(btn => {
           const sym = btn.dataset.sym;
           const active = sym === state.activeSymbol;
           btn.className = active ? 'btn inst-tab btn-primary' : 'btn inst-tab';
           btn.querySelector('.inst-price').textContent = formatPrice(sym, state.markets[sym].mid);
           btn.querySelector('.inst-pos-dot').classList.toggle('hidden', !state.positions[sym]);
         });
+        syncPressedGroup(instBtns, btn => btn.dataset.sym === state.activeSymbol);
       }
 
       function renderChartHeader() {
@@ -4662,8 +4797,12 @@
         shortcutsToggleBtn.setAttribute('aria-pressed', String(state.shortcutsEnabled));
         shortcutsToggleBtn.textContent = state.shortcutsEnabled ? '快捷键：开' : '快捷键：关';
         document.getElementById('chart-tick-label').textContent = `Tick #${state.tickCount}${state.paused ? ' (已暂停)' : ''}`;
-        document.getElementById('btn-ma').className = state.showMa ? 'btn btn-primary' : 'btn';
-        document.getElementById('btn-donchian').className = state.showDonchian ? 'btn btn-primary' : 'btn';
+        const maBtn = document.getElementById('btn-ma');
+        const donchianBtn = document.getElementById('btn-donchian');
+        maBtn.className = state.showMa ? 'btn btn-primary' : 'btn';
+        donchianBtn.className = state.showDonchian ? 'btn btn-primary' : 'btn';
+        syncPressedGroup(maBtn, state.showMa);
+        syncPressedGroup(donchianBtn, state.showDonchian);
       }
 
       function renderOrderPanel() {
@@ -4702,7 +4841,8 @@
                 ? '机构风控流派固定杠杆上限为 25x，如需更高杠杆可在「新建/重置」切换流派'
                 : '';
 
-          document.querySelectorAll('.lev-btn').forEach(btn => {
+          const levBtns = document.querySelectorAll('.lev-btn');
+          levBtns.forEach(btn => {
             const lv = Number(btn.dataset.lev);
             const locked = lv > maxLev;
             btn.disabled = locked;
@@ -4721,6 +4861,7 @@
               }
             }
           });
+          syncPressedGroup(levBtns, btn => Number(btn.dataset.lev) === state.leverage);
           const liqPctStr = calcLiqDistancePct(state.leverage).toFixed(2);
           const levDistEl = document.getElementById('lev-dist-label');
           if (isOverheated) {
@@ -4736,24 +4877,32 @@
           document.getElementById('btn-long-px').textContent = `@ ${formatPrice(sym, q.ask)}`;
           document.getElementById('btn-short-px').textContent = `@ ${formatPrice(sym, q.bid)}`;
 
-          document.querySelectorAll('#alloc-pills .alloc-btn').forEach(btn => {
+          const allocBtns = document.querySelectorAll('#alloc-pills .alloc-btn');
+          allocBtns.forEach(btn => {
             btn.className = Number(btn.dataset.alloc) === state.allocPct ? 'btn alloc-btn btn-primary' : 'btn alloc-btn';
           });
+          syncPressedGroup(allocBtns, btn => Number(btn.dataset.alloc) === state.allocPct);
           const margin = calcAllocMargin(state.cash, state.allocPct);
           document.getElementById('alloc-amount-label').textContent = formatJpy(margin);
 
-          document.getElementById('btn-sltp-mode').textContent = state.sltpMode === 'pct' ? '按百分比' : '自定义价格';
+          const sltpModeBtn = document.getElementById('btn-sltp-mode');
+          sltpModeBtn.textContent = state.sltpMode === 'pct' ? '按百分比' : '自定义价格';
+          syncPressedGroup(sltpModeBtn, state.sltpMode === 'custom');
           document.getElementById('sltp-pct-box').classList.toggle('hidden', state.sltpMode !== 'pct');
           document.getElementById('sltp-custom-box').classList.toggle('hidden', state.sltpMode === 'pct');
 
-          document.querySelectorAll('.sl-btn').forEach(btn => {
+          const slBtns = document.querySelectorAll('.sl-btn');
+          slBtns.forEach(btn => {
             const slVal = Number(btn.dataset.sl);
             btn.disabled = mandate.requireSl && slVal === 0;
             btn.className = slVal === state.slPct ? 'btn sl-btn btn-primary' : 'btn sl-btn';
           });
-          document.querySelectorAll('.tp-btn').forEach(btn => {
+          syncPressedGroup(slBtns, btn => Number(btn.dataset.sl) === state.slPct);
+          const tpBtns = document.querySelectorAll('.tp-btn');
+          tpBtns.forEach(btn => {
             btn.className = Number(btn.dataset.tp) === state.tpPct ? 'btn tp-btn btn-primary' : 'btn tp-btn';
           });
+          syncPressedGroup(tpBtns, btn => Number(btn.dataset.tp) === state.tpPct);
 
           if (state.sltpMode === 'pct') {
             const risk = state.slPct > 0 ? margin * state.leverage * state.slPct : 0;
@@ -4797,8 +4946,10 @@
             : `(已持 ${heldCandles} 根)`;
           document.getElementById('pos-buffer-txt').textContent = `${buf.toFixed(0)}%`;
           const bufBar = document.getElementById('pos-buffer-bar');
-          const bufRatio = Math.max(0, Math.min(1, buf / 100));
-          bufBar.style.transform = `scaleX(${bufRatio})`;
+          setProgressBar(bufBar, buf, {
+            label: '强平安全缓冲',
+            valueText: `${Math.round(Math.max(0, Math.min(100, buf)))}%`
+          });
           bufBar.style.backgroundColor = buf < 30 ? 'var(--error)' : buf < 60 ? 'var(--warning)' : 'var(--success)';
 
           const halfBtn = document.getElementById('btn-close-half');
@@ -4812,10 +4963,13 @@
           const trBtn = document.getElementById('btn-trailing');
           trBtn.textContent = pos.trailingActive ? '追踪止损: 开' : '追踪止损: 关';
           trBtn.className = pos.trailingActive ? 'btn btn-primary' : 'btn';
+          syncPressedGroup(trBtn, Boolean(pos.trailingActive));
           const addMargin = calcAllocMargin(state.cash, state.allocPct);
-          document.querySelectorAll('#active-alloc-pills .alloc-btn').forEach(btn => {
+          const activeAllocBtns = document.querySelectorAll('#active-alloc-pills .alloc-btn');
+          activeAllocBtns.forEach(btn => {
             btn.className = Number(btn.dataset.alloc) === state.allocPct ? 'btn alloc-btn btn-primary' : 'btn alloc-btn';
           });
+          syncPressedGroup(activeAllocBtns, btn => Number(btn.dataset.alloc) === state.allocPct);
           document.getElementById('scale-amount-label').textContent = formatJpy(addMargin, true);
           const scalePctText = `${Math.round(state.allocPct * 100)}%`;
           document.getElementById('scale-pct-label').textContent = scalePctText;
@@ -4847,6 +5001,7 @@
         document.querySelectorAll('.bottom-tab').forEach(btn => {
           btn.className = btn.dataset.tab === state.bottomTab ? 'btn bottom-tab btn-primary' : 'btn bottom-tab';
         });
+        if (bottomTablist) bottomTablist.sync(state.bottomTab);
 
         document.getElementById('tab-positions').classList.toggle('hidden', state.bottomTab !== 'positions');
         document.getElementById('tab-history').classList.toggle('hidden', state.bottomTab !== 'history');
@@ -5094,16 +5249,24 @@
       }
 
       function syncSetupModalSelection() {
-        document.querySelectorAll('.setup-mode-opt').forEach(btn => {
+        const modeBtns = document.querySelectorAll('.setup-mode-opt');
+        modeBtns.forEach(btn => {
           btn.classList.toggle('is-selected', btn.dataset.setupMode === state.pendingSetupMode);
         });
-        document.querySelectorAll('.setup-mandate-opt').forEach(btn => {
+        syncPressedGroup(modeBtns, btn => btn.dataset.setupMode === state.pendingSetupMode);
+
+        const mandateBtns = document.querySelectorAll('.setup-mandate-opt');
+        mandateBtns.forEach(btn => {
           btn.classList.toggle('is-selected', btn.dataset.setupMandate === state.pendingSetupMandate);
         });
-        document.querySelectorAll('.setup-preset-opt').forEach(btn => {
+        syncPressedGroup(mandateBtns, btn => btn.dataset.setupMandate === state.pendingSetupMandate);
+
+        const presetBtns = document.querySelectorAll('.setup-preset-opt');
+        presetBtns.forEach(btn => {
           const match = btn.dataset.presetMode === state.pendingSetupMode && btn.dataset.presetMandate === state.pendingSetupMandate;
           btn.classList.toggle('is-selected', match);
         });
+        syncPressedGroup(presetBtns, btn => btn.dataset.presetMode === state.pendingSetupMode && btn.dataset.presetMandate === state.pendingSetupMandate);
         document.getElementById('setup-checkpoints').classList.toggle('hidden', state.pendingSetupMode !== 'challenge');
       }
 
@@ -5303,10 +5466,13 @@
         });
 
         // Theme toggle
-        document.getElementById('btn-theme-offline').addEventListener('click', () => {
+        const themeBtn = document.getElementById('btn-theme-offline');
+        syncPressedGroup(themeBtn, document.documentElement.getAttribute('data-theme') === 'light');
+        themeBtn.addEventListener('click', () => {
           const cur = document.documentElement.getAttribute('data-theme');
           const next = cur === 'light' ? 'dark' : 'light';
           document.documentElement.setAttribute('data-theme', next);
+          syncPressedGroup(themeBtn, next === 'light');
           try { localStorage.setItem('fx_minimal_sim_v2_theme', next); } catch (_) {}
           drawKlineChart();
           drawEquityCurve(true);
@@ -5403,6 +5569,17 @@
         document.getElementById('btn-apply-sltp').addEventListener('click', () => applyPosSlTp(state.activeSymbol));
 
         // Bottom panel tabs & actions
+        bottomTablist = initTablist(document.getElementById('bottom-tabs'), {
+          tabSelector: '.bottom-tab',
+          getTabKey: btn => btn.dataset.tab,
+          getPanelId: key => `tab-${key}`,
+          label: '底部数据面板',
+          onActivate: (tabKey) => {
+            state.bottomTab = tabKey;
+            renderBottomPanel();
+            drawEquityCurve();
+          }
+        });
         document.querySelectorAll('.bottom-tab').forEach(btn => {
           btn.addEventListener('click', () => {
             state.bottomTab = btn.dataset.tab;
