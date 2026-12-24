@@ -964,10 +964,23 @@
             <button id="btn-close-half" type="button" class="btn btn-lg">平仓 50%</button>
           </div>
 
-          <div class="grid-3 tools">
+          <div class="grid-2 tools">
             <button id="btn-breakeven" type="button" class="btn">移至保本</button>
             <button id="btn-trailing" type="button" class="btn">追踪止损: 关</button>
-            <button id="btn-scale-in" type="button" class="btn">加仓 +<span id="scale-pct-label">25%</span></button>
+          </div>
+
+          <div class="subcard col" style="gap: 8px;">
+            <div class="field-head">
+              <span class="field-label">分批加仓</span>
+              <span id="scale-amount-label" class="mono bold">¥0</span>
+            </div>
+            <div id="active-alloc-pills" class="seg grid-4">
+              <button type="button" data-alloc="0.1" class="btn alloc-btn">10%</button>
+              <button type="button" data-alloc="0.25" class="btn alloc-btn">25%</button>
+              <button type="button" data-alloc="0.5" class="btn alloc-btn">50%</button>
+              <button type="button" data-alloc="1" class="btn alloc-btn">100%</button>
+            </div>
+            <button id="btn-scale-in" type="button" class="btn btn-secondary"><span>加仓 +<span id="scale-pct-label">25%</span></span></button>
           </div>
 
           <div class="subcard col" style="gap: 8px;">
@@ -3293,7 +3306,7 @@
           document.getElementById('btn-long-px').textContent = `@ ${formatPrice(sym, q.ask)}`;
           document.getElementById('btn-short-px').textContent = `@ ${formatPrice(sym, q.bid)}`;
 
-          document.querySelectorAll('.alloc-btn').forEach(btn => {
+          document.querySelectorAll('#alloc-pills .alloc-btn').forEach(btn => {
             btn.className = Number(btn.dataset.alloc) === state.allocPct ? 'btn alloc-btn btn-primary' : 'btn alloc-btn';
           });
           const margin = calcAllocMargin(state.cash, state.allocPct);
@@ -3365,7 +3378,16 @@
           const trBtn = document.getElementById('btn-trailing');
           trBtn.textContent = pos.trailingActive ? '追踪止损: 开' : '追踪止损: 关';
           trBtn.className = pos.trailingActive ? 'btn btn-primary' : 'btn';
-          document.getElementById('scale-pct-label').textContent = `${Math.round(state.allocPct * 100)}%`;
+          const addMargin = calcAllocMargin(state.cash, state.allocPct);
+          document.querySelectorAll('#active-alloc-pills .alloc-btn').forEach(btn => {
+            btn.className = Number(btn.dataset.alloc) === state.allocPct ? 'btn alloc-btn btn-primary' : 'btn alloc-btn';
+          });
+          document.getElementById('scale-amount-label').textContent = formatJpy(addMargin, true);
+          const scalePctText = `${Math.round(state.allocPct * 100)}%`;
+          document.getElementById('scale-pct-label').textContent = scalePctText;
+          const scaleBtn = document.getElementById('btn-scale-in');
+          scaleBtn.disabled = addMargin < 1000;
+          scaleBtn.title = addMargin < 1000 ? '可用资金不足 ¥1,000，无法加仓' : `加仓 +${scalePctText}`;
 
           const slInp = document.getElementById('inp-pos-sl');
           const tpInp = document.getElementById('inp-pos-tp');
@@ -3634,6 +3656,12 @@
           renderOrderPanel();
         });
         document.getElementById('alloc-pills').addEventListener('click', (e) => {
+          const btn = e.target.closest('.alloc-btn');
+          if (!btn) return;
+          state.allocPct = Number(btn.dataset.alloc);
+          renderOrderPanel();
+        });
+        document.getElementById('active-alloc-pills').addEventListener('click', (e) => {
           const btn = e.target.closest('.alloc-btn');
           if (!btn) return;
           state.allocPct = Number(btn.dataset.alloc);
