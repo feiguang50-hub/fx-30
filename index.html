@@ -475,20 +475,74 @@
     .timer { font-size: 12px; font-weight: 600; color: var(--muted-foreground); min-width: 46px; text-align: right; }
     .hdr-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
     @media (min-width: 760px) { .hdr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .brief-list { display: flex; flex-direction: column; gap: 4px; }
+    .brief-details { display: block; }
+    .brief-summary {
+      display: flex; flex-direction: column; gap: 6px;
+      cursor: pointer; list-style: none; user-select: none;
+    }
+    .brief-summary::-webkit-details-marker { display: none; }
+    .brief-summary-head { flex-wrap: nowrap; gap: 6px; }
+    .brief-summary-meta { gap: 4px; flex-shrink: 0; }
+    .brief-chevron {
+      width: 14px; height: 14px; color: var(--muted-foreground); flex-shrink: 0;
+      transition: transform .18s ease;
+    }
+    .brief-details[open] .brief-chevron { transform: rotate(180deg); }
+    .brief-headline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brief-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
     .brief-item { font-size: 12px; color: var(--foreground); line-height: 1.45; display: flex; gap: 6px; }
     .brief-item::before { content: "·"; color: var(--primary-text); font-weight: 700; flex-shrink: 0; }
 
+    @media (max-width: 639px) {
+      #app { padding: 8px; gap: 8px; }
+      .card { padding: 10px 11px; border-radius: 12px; }
+      .subcard { padding: 7px 9px; border-radius: 9px; }
+      .hdr { gap: 7px; }
+      .hdr > .row-wrap { gap: 7px !important; }
+      .brand { gap: 8px; }
+      .brand-mark { width: 30px; height: 30px; border-radius: 8px; }
+      .brand-mark svg { width: 17px; height: 17px; }
+      .brand-name { font-size: 15px; }
+      .toolbar { gap: 4px; }
+      .toolbar .btn, .toolbar .select { font-size: 11.5px; padding: 5px 8px; }
+      .toolbar .select { padding-right: 24px; background-position: right 7px center; }
+      .toolbar .icon-btn { padding: 5px; }
+      .toolbar .seg { padding: 2px; gap: 2px; }
+      .toolbar .seg .btn { padding: 4px 7px; font-size: 11.5px; }
+      .toolbar .tb-sep { display: none; }
+      .day-row { gap: 8px; }
+      .day-badge { font-size: 11px; padding: 2px 8px; }
+      .hdr-grid { gap: 6px; }
+      .hdr-grid .subcard.col { gap: 5px !important; }
+      .hdr-grid .section-label { font-size: 11.5px; gap: 4px; }
+      .hdr-grid .section-label svg { width: 13px; height: 13px; }
+      .brief-summary { gap: 3px; }
+      .brief-headline { font-size: 11.5px; }
+    }
+
     /* ============================================================
-       KPI Strip (2 -> 3 -> 6 cols)
+       KPI Strip (3 -> 3 -> 6 cols)
        ============================================================ */
-    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } }
     @media (min-width: 1024px) { .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; } }
     .kpi { position: relative; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
     .kpi-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted-foreground); }
     .kpi-value { font-size: 18px; font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .kpi-value.sm { font-size: 13.5px; padding-top: 3px; white-space: normal; word-break: break-all; }
+    @media (max-width: 639px) {
+      .kpi { padding: 7px 8px; gap: 2px; border-radius: 10px; }
+      .kpi-label { font-size: 10.5px; gap: 3px; line-height: 1.3; }
+      .kpi-value { font-size: 13.5px; line-height: 1.2; }
+      .kpi-value.sm { font-size: 11px; padding-top: 1px; line-height: 1.25; }
+      .kpi .bar-track { margin-top: 4px !important; height: 5px; }
+    }
+    @media (max-width: 340px) {
+      .kpi { padding: 6px; }
+      .kpi-label { font-size: 9.5px; flex-wrap: wrap; }
+      .kpi-value { font-size: 12px; }
+      .kpi-value.sm { font-size: 10px; }
+    }
     .kpi-accent { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); }
     .kpi-accent::before {
       content: ""; position: absolute; inset: 0 0 auto 0; height: 2px;
@@ -524,6 +578,46 @@
       box-shadow: inset 0 -2px 0 var(--primary);
     }
     .inst-tabs .btn-primary .inst-price { color: var(--foreground); }
+    @media (max-width: 639px) {
+      .chart-card { gap: 8px; }
+      .chart-card > .row-wrap { gap: 6px; }
+      .scroll-x {
+        padding-right: 14px;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+      }
+      .inst-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        gap: 6px;
+        overflow-x: visible;
+        padding-right: 0;
+        -webkit-mask-image: none;
+        mask-image: none;
+      }
+      .inst-tabs .btn {
+        position: relative;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        width: 100%;
+        padding: 6px 4px;
+        gap: 2px;
+        font-size: 12px;
+      }
+      .inst-tabs .btn .inst-price { font-size: 11.5px; line-height: 1.2; }
+      .inst-tabs .btn .inst-pos-dot { position: absolute; top: 5px; right: 5px; }
+      .chart-meta { gap: 4px; }
+      .mid-price { font-size: 20px; }
+      .ohlc { gap: 8px; font-size: 11.5px; }
+    }
+    @media (max-width: 340px) {
+      .inst-tabs { gap: 4px; }
+      .inst-tabs .btn { padding: 5px 2px; font-size: 11px; }
+      .inst-tabs .btn .inst-price { font-size: 10.5px; }
+    }
 
     .chart-meta { align-items: flex-end; }
     .mid-price { font-size: 22px; font-weight: 700; line-height: 1.1; transition: color .2s ease; }
@@ -564,6 +658,10 @@
       color: var(--primary-text);
       border-color: color-mix(in srgb, var(--primary) 40%, transparent);
       background-color: color-mix(in srgb, var(--primary) 12%, transparent);
+    }
+    #chart-tick-label { margin-left: auto; }
+    @media (hover: none) and (pointer: coarse), (max-width: 639px) {
+      .kbd-row { display: none; }
     }
 
     .equity-box {
@@ -923,19 +1021,24 @@
           </div>
         </div>
 
-        <div class="subcard col" style="gap: 6px;">
-          <div class="row-wrap">
-            <span class="section-label">
-              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-              每日市场简报与宏观日历
-            </span>
-            <span id="cal-status" class="tag mono">近期无数据</span>
-          </div>
-          <div id="cal-headline" class="text-xs bold" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-            宏观安排加载中
-          </div>
+        <details id="daily-brief-details" class="subcard brief-details" open>
+          <summary class="brief-summary">
+            <div class="row-wrap brief-summary-head">
+              <span class="section-label">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                每日市场简报与宏观日历
+              </span>
+              <span class="row brief-summary-meta">
+                <span id="cal-status" class="tag mono">近期无数据</span>
+                <svg class="brief-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+            </div>
+            <div id="cal-headline" class="text-xs bold brief-headline">
+              宏观安排加载中
+            </div>
+          </summary>
           <div id="daily-brief-list" class="brief-list"></div>
-        </div>
+        </details>
       </div>
     </header>
 
@@ -5426,6 +5529,16 @@
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'hidden') flushAllPersistence();
         });
+
+        // Sync collapsible daily briefing default state by viewport width
+        const briefDetails = document.getElementById('daily-brief-details');
+        if (briefDetails && window.matchMedia) {
+          const briefMq = window.matchMedia('(min-width: 640px)');
+          const syncBriefOpen = (e) => { briefDetails.open = e.matches; };
+          syncBriefOpen(briefMq);
+          if (briefMq.addEventListener) briefMq.addEventListener('change', syncBriefOpen);
+          else if (briefMq.addListener) briefMq.addListener(syncBriefOpen);
+        }
 
         // Resize sync
         const chartWrap = document.getElementById('chart-wrap');
