@@ -126,6 +126,17 @@
     @media (min-width: 640px) { #app { padding: 18px 20px 28px; gap: 14px; } }
 
     .hidden { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     .mono {
       font-family: "JetBrains Mono", "Cascadia Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-variant-numeric: tabular-nums;
@@ -432,6 +443,29 @@
       box-shadow: inset 0 -2px 0 var(--primary);
     }
     .inst-tabs .btn-primary .inst-price { color: var(--foreground); }
+    .inst-pos-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+      background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+      color: var(--primary-text);
+      letter-spacing: 0.02em;
+    }
+    .inst-pos-badge[data-dir="long"] {
+      color: var(--up);
+      border-color: color-mix(in srgb, var(--up) 50%, transparent);
+      background-color: color-mix(in srgb, var(--up) 14%, transparent);
+    }
+    .inst-pos-badge[data-dir="short"] {
+      color: var(--down);
+      border-color: color-mix(in srgb, var(--down) 50%, transparent);
+      background-color: color-mix(in srgb, var(--down) 14%, transparent);
+    }
 
     .chart-meta { align-items: flex-end; }
     .mid-price { font-size: 22px; font-weight: 700; line-height: 1.1; transition: color .2s ease; }
@@ -475,6 +509,63 @@
       overflow: hidden;
     }
     canvas { display: block; width: 100%; height: 100%; }
+    .chart-table-scroll {
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: var(--chart-bg);
+    }
+    .chart-table-scroll:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--foreground);
+    }
+    .data-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background-color: var(--elevated);
+      color: var(--muted-foreground);
+      font-weight: 600;
+      text-align: right;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .data-table thead th:first-child,
+    .data-table tbody td:first-child,
+    .data-table thead th.col-left,
+    .data-table tbody td.col-left {
+      text-align: left;
+    }
+    .data-table tbody td {
+      padding: 5px 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--card-border);
+      white-space: nowrap;
+    }
+    .data-table tbody tr:hover {
+      background-color: var(--hover);
+    }
+    .data-table .dir-up { color: var(--up); font-weight: 600; }
+    .data-table .dir-down { color: var(--down); font-weight: 600; }
+    .chart-table-empty {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted-foreground);
+    }
 
     /* ============================================================
        Order Ticket & Narrow-Screen Quote Fix
@@ -747,6 +838,10 @@
               MA 10/30
             </button>
             <button id="btn-donchian" type="button" class="btn"><i class="dash"></i>20周期通道</button>
+            <button id="btn-kline-table" type="button" class="btn chart-view-toggle" aria-pressed="false" aria-controls="kline-table-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 13px; height: 13px;"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/></svg>
+              数据表
+            </button>
           </div>
         </div>
 
@@ -765,7 +860,24 @@
         </div>
 
         <div id="chart-wrap" class="chart-box">
-          <canvas id="kline-canvas" style="cursor: crosshair;"></canvas>
+          <canvas id="kline-canvas" role="img" aria-label="K线走势图" style="cursor: crosshair;"></canvas>
+          <div id="kline-table-wrap" class="chart-table-scroll hidden" tabindex="0" role="region" aria-label="K线OHLC数据表">
+            <table class="data-table mono">
+              <caption id="kline-table-caption" class="sr-only">K线OHLC历史数据</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="col-left">序号</th>
+                  <th scope="col" class="col-left">方向</th>
+                  <th scope="col">开盘 (O)</th>
+                  <th scope="col">最高 (H)</th>
+                  <th scope="col">最低 (L)</th>
+                  <th scope="col">收盘 (C)</th>
+                  <th scope="col">成交量</th>
+                </tr>
+              </thead>
+              <tbody id="kline-table-body"></tbody>
+            </table>
+          </div>
           <div id="chart-paused" class="chart-paused hidden">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
             已暂停 · 按 Space 继续
@@ -1003,10 +1115,30 @@
         <div class="col" style="gap: 6px;">
           <div class="row-wrap text-xs">
             <span class="section-label">净值曲线</span>
-            <span id="an-best-record" class="mono muted">历史最高净值：¥300,000</span>
+            <div class="row chips" style="gap: 8px; flex-wrap: wrap;">
+              <span id="an-best-record" class="mono muted">历史最高净值：¥300,000</span>
+              <button id="btn-equity-table" type="button" class="btn chart-view-toggle" aria-pressed="false" aria-controls="equity-table-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 13px; height: 13px;"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/></svg>
+                数据表
+              </button>
+            </div>
           </div>
           <div id="equity-wrap" class="equity-box">
-            <canvas id="equity-canvas"></canvas>
+            <canvas id="equity-canvas" role="img" aria-label="账户净值曲线图"></canvas>
+            <div id="equity-table-wrap" class="chart-table-scroll hidden" tabindex="0" role="region" aria-label="净值曲线数据表">
+              <div id="equity-table-empty" class="chart-table-empty hidden">完成交易或推进交易日后将绘制净值曲线</div>
+              <table id="equity-table" class="data-table mono">
+                <caption id="equity-table-caption" class="sr-only">账户净值历史数据</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="col-left">阶段</th>
+                    <th scope="col">账户净值</th>
+                    <th scope="col">较初始变动</th>
+                  </tr>
+                </thead>
+                <tbody id="equity-table-body"></tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -1289,6 +1421,8 @@
         cnColors: false,
         showMa: true,
         showDonchian: false,
+        klineTableView: false,
+        equityTableView: false,
         bottomTab: 'positions',
         tickCount: 0,
         candleProgress: 0,
@@ -2390,10 +2524,134 @@
         else ctx.rect(x, y, w, h);
       }
 
+      let equityTableSignature = '';
+
+      function syncChartViewUI(kind) {
+        const isKline = kind === 'kline';
+        const isTable = isKline ? state.klineTableView : state.equityTableView;
+        const btn = document.getElementById(isKline ? 'btn-kline-table' : 'btn-equity-table');
+        const canvas = document.getElementById(isKline ? 'kline-canvas' : 'equity-canvas');
+        const tableWrap = document.getElementById(isKline ? 'kline-table-wrap' : 'equity-table-wrap');
+        if (btn) {
+          btn.setAttribute('aria-pressed', String(isTable));
+          btn.className = isTable ? 'btn chart-view-toggle btn-primary' : 'btn chart-view-toggle';
+        }
+        if (canvas) canvas.classList.toggle('hidden', isTable);
+        if (tableWrap) tableWrap.classList.toggle('hidden', !isTable);
+        if (isKline) {
+          const pausedBadge = document.getElementById('chart-paused');
+          if (pausedBadge) pausedBadge.classList.toggle('hidden', !state.paused || isTable);
+        }
+      }
+
+      function renderKlineTable(sym, inst, visible) {
+        const tbody = document.getElementById('kline-table-body');
+        const caption = document.getElementById('kline-table-caption');
+        if (!tbody) return;
+        if (caption) {
+          caption.textContent = `${sym}（${inst.name}）最近 ${visible.length} 根K线OHLC数据`;
+        }
+        // Update rows in place when count matches to preserve scroll position and keyboard focus
+        while (tbody.children.length > visible.length) {
+          tbody.removeChild(tbody.lastElementChild);
+        }
+        while (tbody.children.length < visible.length) {
+          const tr = document.createElement('tr');
+          for (let cIdx = 0; cIdx < 7; cIdx++) {
+            const td = document.createElement('td');
+            if (cIdx <= 1) td.className = 'col-left';
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        const dec = inst.decimals;
+        for (let i = 0; i < visible.length; i++) {
+          const d = visible[i];
+          const isUp = d.close >= d.open;
+          const cells = tbody.children[i].children;
+          cells[0].textContent = `#${i + 1}`;
+          cells[1].textContent = isUp ? '阳线 ▲' : '阴线 ▼';
+          cells[1].className = isUp ? 'col-left dir-up' : 'col-left dir-down';
+          cells[2].textContent = d.open.toFixed(dec);
+          cells[3].textContent = d.high.toFixed(dec);
+          cells[4].textContent = d.low.toFixed(dec);
+          cells[5].textContent = d.close.toFixed(dec);
+          cells[5].className = isUp ? 'dir-up' : 'dir-down';
+          cells[6].textContent = Math.round(d.vol).toLocaleString('en-US');
+        }
+      }
+
+      function renderEquityTable() {
+        const emptyEl = document.getElementById('equity-table-empty');
+        const tableEl = document.getElementById('equity-table');
+        const tbody = document.getElementById('equity-table-body');
+        const caption = document.getElementById('equity-table-caption');
+        if (!emptyEl || !tableEl || !tbody) return;
+        const curve = state.equityCurve;
+        if (curve.length < 2) {
+          emptyEl.classList.remove('hidden');
+          tableEl.classList.add('hidden');
+          equityTableSignature = 'empty';
+          return;
+        }
+        emptyEl.classList.add('hidden');
+        tableEl.classList.remove('hidden');
+        const last = curve[curve.length - 1];
+        const sig = `${curve.length}:${curve[0].label}:${last.label}:${last.equity}`;
+        if (sig === equityTableSignature) return;
+        equityTableSignature = sig;
+        if (caption) {
+          caption.textContent = `账户净值历史数据（共 ${curve.length} 条记录，初始资金 ${formatJpy(INITIAL_CASH)}）`;
+        }
+        while (tbody.children.length > curve.length) {
+          tbody.removeChild(tbody.lastElementChild);
+        }
+        while (tbody.children.length < curve.length) {
+          const tr = document.createElement('tr');
+          for (let cIdx = 0; cIdx < 3; cIdx++) {
+            const td = document.createElement('td');
+            if (cIdx === 0) td.className = 'col-left';
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        for (let i = 0; i < curve.length; i++) {
+          const pt = curve[i];
+          const delta = pt.equity - INITIAL_CASH;
+          const pct = (delta / INITIAL_CASH) * 100;
+          const cells = tbody.children[i].children;
+          cells[0].textContent = pt.label;
+          cells[1].textContent = formatJpy(pt.equity);
+          cells[2].textContent = delta === 0
+            ? '¥0 (0.0%)'
+            : `${formatJpy(delta, true)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+          cells[2].className = delta > 0 ? 'dir-up' : delta < 0 ? 'dir-down' : '';
+        }
+      }
+
       function drawKlineChart() {
         const canvas = document.getElementById('kline-canvas');
         const wrap = document.getElementById('chart-wrap');
         if (!canvas || !wrap) return;
+
+        const sym = state.activeSymbol;
+        const inst = INSTRUMENTS[sym];
+        const m = state.markets[sym];
+        const visible = m.candles.slice(-VISIBLE_CANDLES);
+        if (!visible.length) return;
+
+        if (state.klineTableView) {
+          renderKlineTable(sym, inst, visible);
+          const latest = visible[visible.length - 1];
+          const ohlcCol = latest.close >= latest.open ? 'var(--up)' : 'var(--down)';
+          document.getElementById('chart-ohlc').innerHTML =
+            `<span><em>O</em>${latest.open.toFixed(inst.decimals)}</span>` +
+            `<span><em>H</em>${latest.high.toFixed(inst.decimals)}</span>` +
+            `<span><em>L</em>${latest.low.toFixed(inst.decimals)}</span>` +
+            `<span><em>C</em><b style="color:${ohlcCol}; font-weight:600;">${latest.close.toFixed(inst.decimals)}</b></span>`;
+          return;
+        }
+
         const rect = wrap.getBoundingClientRect();
         const w = rect.width;
         const h = rect.height;
@@ -2412,12 +2670,6 @@
         const c = readTheme();
         ctx.fillStyle = c.bg;
         ctx.fillRect(0, 0, w, h);
-
-        const sym = state.activeSymbol;
-        const inst = INSTRUMENTS[sym];
-        const m = state.markets[sym];
-        const visible = m.candles.slice(-VISIBLE_CANDLES);
-        if (!visible.length) { ctx.restore(); return; }
 
         const padL = 8;
         const padR = w < 420 ? 64 : 74;
@@ -2551,11 +2803,12 @@
         }
         ctx.globalAlpha = 1;
 
-        // Candlesticks
+        // Candlesticks (hollow bullish, solid bearish for non-color distinction)
         for (let i = 0; i < visible.length; i++) {
           const d = visible[i];
           const cx = padL + i * slotW + slotW / 2;
-          const col = d.close >= d.open ? c.up : c.down;
+          const isBullish = d.close >= d.open;
+          const col = isBullish ? c.up : c.down;
           ctx.strokeStyle = col;
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -2565,8 +2818,19 @@
 
           const yO = toY(d.open);
           const yC = toY(d.close);
-          ctx.fillStyle = col;
-          ctx.fillRect(cx - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
+          const bodyTop = Math.min(yO, yC);
+          const bodyH = Math.max(1.5, Math.abs(yC - yO));
+          const bodyX = cx - bodyW / 2;
+          if (isBullish) {
+            ctx.fillStyle = c.bg;
+            ctx.fillRect(bodyX, bodyTop, bodyW, bodyH);
+            ctx.strokeStyle = col;
+            ctx.lineWidth = bodyW >= 5 ? 1.25 : 1;
+            ctx.strokeRect(bodyX + 0.5, bodyTop + 0.5, Math.max(1, bodyW - 1), Math.max(1, bodyH - 1));
+          } else {
+            ctx.fillStyle = col;
+            ctx.fillRect(bodyX, bodyTop, bodyW, bodyH);
+          }
         }
 
         // Moving Averages + Legend
@@ -2766,6 +3030,16 @@
             `<span><em>C</em><b style="color:${ohlcCol}; font-weight:600;">${displayCandle.close.toFixed(inst.decimals)}</b></span>`;
         }
 
+        const latestCandle = visible[visible.length - 1];
+        const rangeLow = Math.min(...visible.map(d => d.low));
+        const rangeHigh = Math.max(...visible.map(d => d.high));
+        const dirText = latestCandle.close >= latestCandle.open ? '阳线' : '阴线';
+        const posText = pos ? `，当前持有${pos.dir === 1 ? '做多' : '做空'}仓位，开仓价 ${formatPrice(sym, pos.entryPrice)}` : '';
+        canvas.setAttribute(
+          'aria-label',
+          `${sym}（${inst.name}）K线图，显示最近 ${visible.length} 根K线，最新收盘价 ${formatPrice(sym, latestCandle.close)}（${dirText}），区间最高 ${formatPrice(sym, rangeHigh)}，最低 ${formatPrice(sym, rangeLow)}${posText}。`
+        );
+
         ctx.restore();
       }
 
@@ -2773,6 +3047,12 @@
         const canvas = document.getElementById('equity-canvas');
         const wrap = document.getElementById('equity-wrap');
         if (!canvas || !wrap || state.bottomTab !== 'analytics') return;
+
+        if (state.equityTableView) {
+          renderEquityTable();
+          return;
+        }
+
         const rect = wrap.getBoundingClientRect();
         const w = rect.width;
         const h = rect.height;
@@ -2799,12 +3079,15 @@
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('完成交易或推进交易日后将绘制净值曲线', w / 2, h / 2);
+          canvas.setAttribute('aria-label', '账户净值曲线图：当前数据不足，完成交易或推进交易日后将绘制净值曲线。');
           ctx.restore();
           return;
         }
 
-        let minE = Math.min(...pts, INITIAL_CASH);
-        let maxE = Math.max(...pts, INITIAL_CASH);
+        const rawMinE = Math.min(...pts);
+        const rawMaxE = Math.max(...pts);
+        let minE = Math.min(rawMinE, INITIAL_CASH);
+        let maxE = Math.max(rawMaxE, INITIAL_CASH);
         const span = Math.max(10000, maxE - minE);
         minE -= span * 0.1;
         maxE += span * 0.1;
@@ -2891,6 +3174,12 @@
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, w - padR + 11, ey + 0.5);
+
+        const deltaE = lastE - INITIAL_CASH;
+        canvas.setAttribute(
+          'aria-label',
+          `账户净值曲线图，共 ${pts.length} 个记录点，初始资金 ${formatJpy(INITIAL_CASH)}，当前净值 ${formatJpy(lastE)}，较初始变动 ${formatJpy(deltaE, true)}，区间最低 ${formatJpy(rawMinE)}，最高 ${formatJpy(rawMaxE)}。`
+        );
 
         ctx.restore();
       }
@@ -3015,16 +3304,29 @@
             <button type="button" data-sym="${sym}" class="btn inst-tab">
               <span class="bold">${sym}</span>
               <span class="inst-price mono"></span>
-              <span class="inst-pos-dot hidden" style="width: 6px; height: 6px; border-radius: 999px; background-color: var(--primary);"></span>
+              <span class="inst-pos-badge hidden"></span>
             </button>
           `).join('');
         }
         Array.from(box.children).forEach(btn => {
           const sym = btn.dataset.sym;
           const active = sym === state.activeSymbol;
+          const pos = state.positions[sym];
           btn.className = active ? 'btn inst-tab btn-primary' : 'btn inst-tab';
           btn.querySelector('.inst-price').textContent = formatPrice(sym, state.markets[sym].mid);
-          btn.querySelector('.inst-pos-dot').classList.toggle('hidden', !state.positions[sym]);
+          const badge = btn.querySelector('.inst-pos-badge');
+          if (pos) {
+            const isLong = pos.dir === 1;
+            badge.textContent = isLong ? '多仓' : '空仓';
+            badge.dataset.dir = isLong ? 'long' : 'short';
+            badge.title = isLong ? '当前持有做多仓位' : '当前持有做空仓位';
+            badge.classList.remove('hidden');
+          } else {
+            badge.textContent = '';
+            delete badge.dataset.dir;
+            badge.removeAttribute('title');
+            badge.classList.add('hidden');
+          }
         });
         box.scrollLeft = prevScroll;
       }
@@ -3054,10 +3356,11 @@
         techEl.textContent = tech.text;
         techEl.dataset.bias = tech.bias;
 
-        document.getElementById('chart-paused').classList.toggle('hidden', !state.paused);
+        document.getElementById('chart-paused').classList.toggle('hidden', !state.paused || state.klineTableView);
         document.getElementById('chart-tick-label').textContent = `Tick #${state.tickCount}${state.paused ? ' (已暂停)' : ''}`;
         document.getElementById('btn-ma').className = state.showMa ? 'btn btn-primary' : 'btn';
         document.getElementById('btn-donchian').className = state.showDonchian ? 'btn btn-primary' : 'btn';
+        syncChartViewUI('kline');
       }
 
       function renderOrderPanel() {
@@ -3300,6 +3603,7 @@
         document.getElementById('an-cnt').textContent = s.total;
         document.getElementById('an-best-record').textContent = `历史最高净值：${formatJpy(state.record.bestEquity)}`;
         document.getElementById('an-diagnosis').textContent = buildDiagnosis(s);
+        syncChartViewUI('equity');
       }
 
       // ============================================================
@@ -3410,6 +3714,23 @@
           renderChartHeader();
           drawKlineChart();
         });
+        const bindChartViewToggle = (kind, btnId) => {
+          document.getElementById(btnId).addEventListener('click', () => {
+            if (kind === 'kline') {
+              state.klineTableView = !state.klineTableView;
+              if (state.klineTableView) state.crosshair = null;
+              syncChartViewUI('kline');
+              drawKlineChart();
+            } else {
+              state.equityTableView = !state.equityTableView;
+              equityTableSignature = '';
+              syncChartViewUI('equity');
+              drawEquityCurve();
+            }
+          });
+        };
+        bindChartViewToggle('kline', 'btn-kline-table');
+        bindChartViewToggle('equity', 'btn-equity-table');
 
         // Crosshair
         const canvas = document.getElementById('kline-canvas');
@@ -3519,6 +3840,7 @@
           if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
           if (state.modalOpen) return;
           if (e.code === 'Space') {
+            if (tag === 'BUTTON' || tag === 'A' || (e.target && e.target.closest && e.target.closest('.chart-table-scroll'))) return;
             e.preventDefault();
             state.paused = !state.paused;
             renderAll();
