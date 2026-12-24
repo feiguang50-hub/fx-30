@@ -1641,16 +1641,34 @@
         });
       }
 
+      function updateMarketIndicators(m) {
+        const candles = m.candles;
+        const len = candles.length;
+        const ma10 = new Array(len);
+        const ma30 = new Array(len);
+        let sum10 = 0;
+        let sum30 = 0;
+        for (let i = 0; i < len; i++) {
+          const close = candles[i].close;
+          sum10 += close;
+          sum30 += close;
+          if (i >= 10) sum10 -= candles[i - 10].close;
+          if (i >= 30) sum30 -= candles[i - 30].close;
+          ma10[i] = sum10 / (i < 10 ? i + 1 : 10);
+          ma30[i] = sum30 / (i < 30 ? i + 1 : 30);
+        }
+        m.ma10 = ma10;
+        m.ma30 = ma30;
+      }
+
       function getObservableTechState(sym) {
-        const candles = state.markets[sym].candles;
+        const m = state.markets[sym];
+        const candles = m.candles;
         if (candles.length < 30) {
           return { text: '均线粘合 · 波动平稳', bias: 'range' };
         }
-        const closes = candles.map(d => d.close);
-        const ma10 = computeSma(closes, 10);
-        const ma30 = computeSma(closes, 30);
-        const m10 = ma10[ma10.length - 1];
-        const m30 = ma30[ma30.length - 1];
+        const m10 = m.ma10[m.ma10.length - 1];
+        const m30 = m.ma30[m.ma30.length - 1];
 
         let trendLabel = '均线粘合';
         let bias = 'range';
@@ -1689,7 +1707,9 @@
             rangeAnchor: inst.base,
             lastReturn: 0,
             macroStepBias: 0,
-            candles: []
+            candles: [],
+            ma10: [],
+            ma30: []
           };
 
           for (let i = 0; i < 70; i++) {
@@ -1710,6 +1730,7 @@
               vol: ((high - low) / open) * 10000
             });
           }
+          updateMarketIndicators(m);
           state.markets[sym] = m;
         }
         generateDailyBriefs();
@@ -1766,6 +1787,7 @@
             if (m.mid < c.low) c.low = m.mid;
             c.vol += (Math.abs(m.mid - prevClose) / prevClose) * 10000;
           }
+          updateMarketIndicators(m);
         }
 
         if (state.macroBurstTicks > 0) {
@@ -2220,6 +2242,7 @@
               vol: Math.abs(gapPct) * 12000
             });
             if (m.candles.length > MAX_CANDLES) m.candles.shift();
+            updateMarketIndicators(m);
           }
           evaluatePositionsOnTick();
           if (state.modalOpen) return;
@@ -2469,17 +2492,6 @@
         };
       }
 
-      function computeSma(arr, period) {
-        const out = [];
-        let sum = 0;
-        for (let i = 0; i < arr.length; i++) {
-          sum += arr[i];
-          if (i >= period) sum -= arr[i - period];
-          out.push(sum / Math.min(period, i + 1));
-        }
-        return out;
-      }
-
       function pillPath(ctx, x, y, w, h, r) {
         ctx.beginPath();
         if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r);
@@ -2514,6 +2526,7 @@
         const m = state.markets[sym];
         const visible = m.candles.slice(-VISIBLE_CANDLES);
         if (!visible.length) { ctx.restore(); return; }
+        const offset = m.candles.length - visible.length;
 
         const padL = 8;
         const padR = w < 420 ? 64 : 74;
@@ -2523,10 +2536,6 @@
         const plotH = Math.max(60, h - padT - padB);
         const volH = Math.round(plotH * 0.14);
         const priceH = plotH - volH - 6;
-
-        const closesAll = m.candles.map(d => d.close);
-        const ma10 = computeSma(closesAll, 10).slice(-visible.length);
-        const ma30 = computeSma(closesAll, 30).slice(-visible.length);
 
         const q = getQuote(sym);
         let minP = Infinity;
@@ -2610,29 +2619,45 @@
 
         // 20-period Donchian Channel
         if (state.showDonchian && visible.length >= 20) {
-          const drawChannel = (isUpper) => {
-            ctx.save();
-            ctx.strokeStyle = c.muted;
-            ctx.lineWidth = 1;
-            ctx.setLineDash([3, 3]);
-            ctx.globalAlpha = 0.7;
+          const n = visible.length;
+          const upper = new Array(n);
+          const lower = new Array(n);
+          const maxDq = [];
+          const minDq = [];
+          let maxHead = 0;
+          let minHead = 0;
+          for (let i = 0; i < n; i++) {
+            const start = i - 19;
+            while (maxHead < maxDq.length && maxDq[maxHead] < start) maxHead++;
+            while (minHead < minDq.length && minDq[minHead] < start) minHead++;
+            const hi = visible[i].high;
+            const lo = visible[i].low;
+            while (maxDq.length > maxHead && visible[maxDq[maxDq.length - 1]].high <= hi) maxDq.pop();
+            maxDq.push(i);
+            while (minDq.length > minHead && visible[minDq[minDq.length - 1]].low >= lo) minDq.pop();
+            minDq.push(i);
+            upper[i] = visible[maxDq[maxHead]].high;
+            lower[i] = visible[minDq[minHead]].low;
+          }
+
+          ctx.save();
+          ctx.strokeStyle = c.muted;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.globalAlpha = 0.7;
+          const strokeSeries = (series) => {
             ctx.beginPath();
-            for (let i = 0; i < visible.length; i++) {
-              const start = Math.max(0, i - 19);
-              let ext = isUpper ? -Infinity : Infinity;
-              for (let j = start; j <= i; j++) {
-                ext = isUpper ? Math.max(ext, visible[j].high) : Math.min(ext, visible[j].low);
-              }
+            for (let i = 0; i < n; i++) {
               const cx = padL + i * slotW + slotW / 2;
-              const cy = toY(ext);
+              const cy = toY(series[i]);
               if (i === 0) ctx.moveTo(cx, cy);
               else ctx.lineTo(cx, cy);
             }
             ctx.stroke();
-            ctx.restore();
           };
-          drawChannel(true);
-          drawChannel(false);
+          strokeSeries(upper);
+          strokeSeries(lower);
+          ctx.restore();
         }
 
         // Volume Bars
@@ -2667,13 +2692,15 @@
 
         // Moving Averages + Legend
         if (state.showMa) {
+          const ma10 = m.ma10;
+          const ma30 = m.ma30;
           const drawMa = (arr, color) => {
             ctx.strokeStyle = color;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
-            for (let i = 0; i < arr.length; i++) {
+            for (let i = 0; i < visible.length; i++) {
               const cx = padL + i * slotW + slotW / 2;
-              const cy = toY(arr[i]);
+              const cy = toY(arr[offset + i]);
               if (i === 0) ctx.moveTo(cx, cy);
               else ctx.lineTo(cx, cy);
             }
