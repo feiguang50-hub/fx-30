@@ -3345,6 +3345,24 @@
       // ============================================================
       // 5. Order & Position Craft Operations
       // ============================================================
+      function parseAndValidateSlTp(slRaw, tpRaw, dir, refPrice, options) {
+        const slText = slRaw.trim();
+        const tpText = tpRaw.trim();
+        const sl = slText === '' ? null : parseFloat(slText);
+        const tp = tpText === '' ? null : parseFloat(tpText);
+
+        if (options.requireSl && sl === null) {
+          return { ok: false, error: options.requireSlError };
+        }
+        if (sl !== null && (!Number.isFinite(sl) || sl <= 0 || (dir === 1 ? sl >= refPrice : sl <= refPrice))) {
+          return { ok: false, error: options.invalidSlError };
+        }
+        if (tp !== null && (!Number.isFinite(tp) || tp <= 0 || (dir === 1 ? tp <= refPrice : tp >= refPrice))) {
+          return { ok: false, error: options.invalidTpError };
+        }
+        return { ok: true, sl, tp };
+      }
+
       function openPosition(dir) {
         if (state.modalOpen) return;
         const sym = state.activeSymbol;
@@ -3382,18 +3400,23 @@
           if (state.slPct > 0) sl = dir === 1 ? entry * (1 - state.slPct) : entry * (1 + state.slPct);
           if (state.tpPct > 0) tp = dir === 1 ? entry * (1 + state.tpPct) : entry * (1 - state.tpPct);
         } else {
-          const slRaw = document.getElementById('inp-custom-sl').value.trim();
-          const tpRaw = document.getElementById('inp-custom-tp').value.trim();
-          sl = slRaw ? parseFloat(slRaw) : null;
-          tp = tpRaw ? parseFloat(tpRaw) : null;
-          if (sl !== null && (!Number.isFinite(sl) || sl <= 0 || (dir === 1 ? sl >= entry : sl <= entry))) {
-            showToast('自定义止损价格方向或数值无效', 'error');
+          const result = parseAndValidateSlTp(
+            document.getElementById('inp-custom-sl').value,
+            document.getElementById('inp-custom-tp').value,
+            dir,
+            entry,
+            {
+              requireSl: false,
+              invalidSlError: '自定义止损价格方向或数值无效',
+              invalidTpError: '自定义止盈价格方向或数值无效',
+            }
+          );
+          if (!result.ok) {
+            showToast(result.error, 'error');
             return;
           }
-          if (tp !== null && (!Number.isFinite(tp) || tp <= 0 || (dir === 1 ? tp <= entry : tp >= entry))) {
-            showToast('自定义止盈价格方向或数值无效', 'error');
-            return;
-          }
+          sl = result.sl;
+          tp = result.tp;
         }
 
         if (mandate.requireSl && sl === null) {
@@ -3634,23 +3657,23 @@
         if (!pos) return;
         const q = getQuote(sym);
         const mark = getMarkPrice(pos.dir, q);
-        const slRaw = document.getElementById('inp-pos-sl').value.trim();
-        const tpRaw = document.getElementById('inp-pos-tp').value.trim();
-        const newSl = slRaw === '' ? null : parseFloat(slRaw);
-        const newTp = tpRaw === '' ? null : parseFloat(tpRaw);
-
-        if (MANDATES[state.mandate].requireSl && newSl === null) {
-          showToast('机构风控账户不允许取消止损', 'error');
+        const result = parseAndValidateSlTp(
+          document.getElementById('inp-pos-sl').value,
+          document.getElementById('inp-pos-tp').value,
+          pos.dir,
+          mark,
+          {
+            requireSl: MANDATES[state.mandate].requireSl,
+            requireSlError: '机构风控账户不允许取消止损',
+            invalidSlError: '止损价必须在当前不利方向一侧',
+            invalidTpError: '止盈价必须在当前有利方向一侧',
+          }
+        );
+        if (!result.ok) {
+          showToast(result.error, 'error');
           return;
         }
-        if (newSl !== null && (!Number.isFinite(newSl) || newSl <= 0 || (pos.dir === 1 ? newSl >= mark : newSl <= mark))) {
-          showToast('止损价必须在当前不利方向一侧', 'error');
-          return;
-        }
-        if (newTp !== null && (!Number.isFinite(newTp) || newTp <= 0 || (pos.dir === 1 ? newTp <= mark : newTp >= mark))) {
-          showToast('止盈价必须在当前有利方向一侧', 'error');
-          return;
-        }
+        const { sl: newSl, tp: newTp } = result;
         pos.sl = newSl;
         pos.tp = newTp;
         if (newSl !== null) {
