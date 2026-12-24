@@ -788,7 +788,7 @@
             <span id="chart-spread-label" class="mono muted text-xs">点差 1.2 bps</span>
           </div>
           <div id="chart-ohlc" class="ohlc mono text-xs">
-            <span><em>O</em>-</span><span><em>H</em>-</span><span><em>L</em>-</span><span><em>C</em>-</span>
+            <span><em>O</em><span id="ohlc-o">-</span></span><span><em>H</em><span id="ohlc-h">-</span></span><span><em>L</em><span id="ohlc-l">-</span></span><span><em>C</em><b id="ohlc-c" style="font-weight: 600;">-</b></span>
           </div>
         </div>
 
@@ -1365,6 +1365,22 @@
       let setupFromReport = false;
       const midPrevBySym = {};
 
+      // Revision counters & render caches for low-frequency panels
+      let briefsRev = 0;
+      let historyRev = 0;
+      let equityRev = 0;
+      let lastBriefsRev = -1;
+      let lastEquityKey = '';
+      let lastAnalyticsKey = '';
+      let perfStatsCacheRev = -1;
+      let perfStatsCache = null;
+      const ohlcEls = {
+        o: document.getElementById('ohlc-o'),
+        h: document.getElementById('ohlc-h'),
+        l: document.getElementById('ohlc-l'),
+        c: document.getElementById('ohlc-c')
+      };
+
       // ============================================================
       // 3. Math, Spread & Composure Helpers
       // ============================================================
@@ -1639,6 +1655,7 @@
           }
           return noisePool[Math.floor(Math.random() * noisePool.length)];
         });
+        briefsRev += 1;
       }
 
       function updateMarketIndicators(m) {
@@ -1823,7 +1840,7 @@
           handleDayEnd();
         }
 
-        renderAll();
+        renderTick();
       }
 
       function evaluatePositionsOnTick() {
@@ -1965,11 +1982,13 @@
           rMult,
           reason
         });
+        historyRev += 1;
       }
 
       function recordEquityPoint(equity, cap = 120) {
         state.equityCurve.push({ label: `D${state.day}`, equity: Math.round(equity) });
         if (cap !== null && state.equityCurve.length > cap) state.equityCurve.shift();
+        equityRev += 1;
       }
 
       function checkBankruptcy(equity) {
@@ -1980,7 +1999,7 @@
         return false;
       }
 
-      function closePosition(sym, fraction = 1.0, reason = '手动平仓') {
+      function closePosition(sym, fraction = 1.0, reason = '手动平仓', skipRender = false) {
         const pos = state.positions[sym];
         if (!pos) return;
         const q = getQuote(sym);
@@ -2048,7 +2067,7 @@
         showToast(`${reason}：${sym} ${formatJpy(realizedPnl, true)}${rebateNote}`, realizedPnl >= 0 ? 'success' : 'warning');
 
         checkBankruptcy(metrics.equity);
-        renderAll();
+        if (!skipRender) renderAll();
       }
 
       function liquidatePosition(sym) {
@@ -2254,9 +2273,11 @@
 
         // Check Day 30 final end
         if (state.mode === 'challenge' && state.day >= MAX_DAYS) {
-          for (const sym of Object.keys(state.positions)) {
-            closePosition(sym, 1.0, '周期结束平仓');
+          const openSyms = Object.keys(state.positions);
+          for (const sym of openSyms) {
+            closePosition(sym, 1.0, '周期结束平仓', true);
           }
+          if (openSyms.length > 0) renderAll();
           if (state.modalOpen) return;
           const cp30 = CHECKPOINTS.find(c => c.day === 30);
           const cpRes = evaluateCheckpoint(cp30);
@@ -2330,18 +2351,39 @@
         document.getElementById('modal-checkpoint').classList.remove('hidden');
       }
 
-      function computePerfStats(metrics) {
-        const total = state.history.length;
-        const wins = state.history.filter(h => h.pnl > 0);
-        const losses = state.history.filter(h => h.pnl <= 0);
-        const winRate = total ? (wins.length / total) * 100 : 0;
-        const grossProfit = wins.reduce((s, h) => s + h.pnl, 0);
-        const grossLoss = Math.abs(losses.reduce((s, h) => s + h.pnl, 0));
-        const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? Infinity : null);
-        const expectancy = total ? state.history.reduce((s, h) => s + h.pnl, 0) / total : 0;
+      function computePerfStats(metrics = null) {
+        if (perfStatsCacheRev !== historyRev || !perfStatsCache) {
+          const total = state.history.length;
+          let winCount = 0;
+          let grossProfit = 0;
+          let grossLoss = 0;
+          let netPnl = 0;
+          for (let i = 0; i < total; i++) {
+            const pnl = state.history[i].pnl;
+            netPnl += pnl;
+            if (pnl > 0) {
+              winCount += 1;
+              grossProfit += pnl;
+            } else {
+              grossLoss -= pnl;
+            }
+          }
+          const winRate = total ? (winCount / total) * 100 : 0;
+          const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? Infinity : null);
+          const expectancy = total ? netPnl / total : 0;
+          perfStatsCache = { total, winRate, profitFactor, expectancy };
+          perfStatsCacheRev = historyRev;
+        }
         const m = metrics || getAccountMetrics();
         const totalRetPct = ((m.equity - INITIAL_CASH) / INITIAL_CASH) * 100;
-        return { total, winRate, profitFactor, expectancy, totalRetPct, equity: m.equity };
+        return {
+          total: perfStatsCache.total,
+          winRate: perfStatsCache.winRate,
+          profitFactor: perfStatsCache.profitFactor,
+          expectancy: perfStatsCache.expectancy,
+          totalRetPct,
+          equity: m.equity
+        };
       }
 
       function buildDiagnosis(stats) {
@@ -2455,7 +2497,10 @@
         if (mandate === 'institutional' && state.slPct === 0) state.slPct = 0.01;
         state.positions = {};
         state.history = [];
+        historyRev += 1;
         state.equityCurve = [{ label: '初始', equity: INITIAL_CASH }];
+        equityRev += 1;
+        briefsRev += 1;
         state.paused = false;
         state.modalOpen = false;
         state.macroNotice = '';
@@ -2882,17 +2927,17 @@
 
         if (displayCandle) {
           const ohlcCol = displayCandle.close >= displayCandle.open ? 'var(--up)' : 'var(--down)';
-          document.getElementById('chart-ohlc').innerHTML =
-            `<span><em>O</em>${displayCandle.open.toFixed(inst.decimals)}</span>` +
-            `<span><em>H</em>${displayCandle.high.toFixed(inst.decimals)}</span>` +
-            `<span><em>L</em>${displayCandle.low.toFixed(inst.decimals)}</span>` +
-            `<span><em>C</em><b style="color:${ohlcCol}; font-weight:600;">${displayCandle.close.toFixed(inst.decimals)}</b></span>`;
+          ohlcEls.o.textContent = displayCandle.open.toFixed(inst.decimals);
+          ohlcEls.h.textContent = displayCandle.high.toFixed(inst.decimals);
+          ohlcEls.l.textContent = displayCandle.low.toFixed(inst.decimals);
+          ohlcEls.c.textContent = displayCandle.close.toFixed(inst.decimals);
+          ohlcEls.c.style.color = ohlcCol;
         }
 
         ctx.restore();
       }
 
-      function drawEquityCurve() {
+      function drawEquityCurve(force = false) {
         const canvas = document.getElementById('equity-canvas');
         const wrap = document.getElementById('equity-wrap');
         if (!canvas || !wrap || state.bottomTab !== 'analytics') return;
@@ -2902,9 +2947,16 @@
         if (w <= 0 || h <= 0) return;
 
         const dpr = window.devicePixelRatio || 1;
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
+        const pw = Math.round(w * dpr);
+        const ph = Math.round(h * dpr);
+        const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+        const key = `${equityRev}|${theme}|${state.cnColors ? 1 : 0}|${pw}x${ph}|${state.bottomTab}`;
+        if (!force && lastEquityKey === key) return;
+        lastEquityKey = key;
+
+        if (canvas.width !== pw || canvas.height !== ph) {
+          canvas.width = pw;
+          canvas.height = ph;
         }
 
         const ctx = canvas.getContext('2d');
@@ -3021,9 +3073,10 @@
       // ============================================================
       // 8. DOM Rendering
       // ============================================================
-      function renderAll() {
+      function renderTick() {
         const metrics = getAccountMetrics();
         renderHeader(metrics);
+        renderDailyBriefs();
         renderKpis(metrics);
         renderInstTabs();
         renderChartHeader();
@@ -3031,6 +3084,27 @@
         renderBottomPanel(metrics);
         drawKlineChart();
         drawEquityCurve();
+      }
+
+      function renderAll() {
+        const metrics = getAccountMetrics();
+        renderHeader(metrics);
+        renderDailyBriefs();
+        renderKpis(metrics);
+        renderInstTabs();
+        renderChartHeader();
+        renderOrderPanel();
+        renderBottomPanel(metrics);
+        drawKlineChart();
+        drawEquityCurve();
+      }
+
+      function renderDailyBriefs() {
+        if (lastBriefsRev === briefsRev) return;
+        lastBriefsRev = briefsRev;
+        document.getElementById('daily-brief-list').innerHTML = state.dailyBriefs
+          .map(b => `<div class="brief-item">${b}</div>`)
+          .join('');
       }
 
       function renderHeader(metrics) {
@@ -3102,10 +3176,6 @@
           calStatus.textContent = '暂无待公布数据';
           calHead.textContent = state.macroNotice || '近期无重磅宏观事件';
         }
-
-        document.getElementById('daily-brief-list').innerHTML = state.dailyBriefs
-          .map(b => `<div class="brief-item">${b}</div>`)
-          .join('');
       }
 
       function renderKpis(metrics) {
@@ -3304,7 +3374,7 @@
         }
       }
 
-      function renderBottomPanel(metrics) {
+      function renderBottomPanel(metrics = null) {
         const openSyms = Object.keys(state.positions);
         document.getElementById('cnt-pos').textContent = openSyms.length;
         document.getElementById('cnt-hist').textContent = state.history.length;
@@ -3386,6 +3456,9 @@
       function renderHistoryList() {
         const emptyEl = document.getElementById('hist-empty');
         const listEl = document.getElementById('hist-list');
+        const key = `${historyRev}|${state.cnColors ? 1 : 0}`;
+        if (listEl.dataset.key === key) return;
+        listEl.dataset.key = key;
         if (!state.history.length) {
           emptyEl.classList.remove('hidden');
           listEl.innerHTML = '';
@@ -3410,8 +3483,13 @@
         }).join('');
       }
 
-      function renderAnalytics(metrics) {
-        const s = computePerfStats(metrics);
+      function renderAnalytics(metrics = null) {
+        const m = metrics || getAccountMetrics();
+        const key = `${historyRev}|${Math.round(m.equity)}|${state.maxDrawdownPct.toFixed(2)}|${state.record.bestEquity}|${state.composure}|${state.checkpointsPassed}|${state.mode}`;
+        if (lastAnalyticsKey === key) return;
+        lastAnalyticsKey = key;
+
+        const s = computePerfStats(m);
         const retEl = document.getElementById('an-ret');
         retEl.textContent = `${s.totalRetPct >= 0 ? '+' : ''}${s.totalRetPct.toFixed(1)}%`;
         retEl.style.color = s.totalRetPct >= 0 ? 'var(--up)' : 'var(--down)';
@@ -3476,6 +3554,7 @@
         });
         document.getElementById('btn-color-conv').addEventListener('click', () => {
           state.cnColors = !state.cnColors;
+          lastEquityKey = '';
           renderAll();
         });
         document.getElementById('btn-new-run').addEventListener('click', () => openSetupModal(false));
@@ -3514,7 +3593,7 @@
           document.documentElement.setAttribute('data-theme', next);
           try { localStorage.setItem('fx_minimal_sim_v2_theme', next); } catch (_) {}
           drawKlineChart();
-          drawEquityCurve();
+          drawEquityCurve(true);
         });
 
         // Instrument tabs & chart toggles
@@ -3591,11 +3670,14 @@
           btn.addEventListener('click', () => {
             state.bottomTab = btn.dataset.tab;
             renderBottomPanel();
-            drawEquityCurve();
+            drawEquityCurve(true);
           });
         });
         document.getElementById('btn-close-all').addEventListener('click', () => {
-          for (const sym of Object.keys(state.positions)) closePosition(sym, 1.0, '全部平仓');
+          const openSyms = Object.keys(state.positions);
+          if (!openSyms.length) return;
+          for (const sym of openSyms) closePosition(sym, 1.0, '全部平仓', true);
+          renderAll();
         });
         document.getElementById('pos-list').addEventListener('click', (e) => {
           const btn = e.target.closest('.pos-btn');
@@ -3611,7 +3693,9 @@
         document.getElementById('btn-ov-close').addEventListener('click', () => {
           state.modalOpen = false;
           document.getElementById('modal-overnight').classList.add('hidden');
-          for (const sym of Object.keys(state.positions)) closePosition(sym, 1.0, '日内收盘平仓');
+          const openSyms = Object.keys(state.positions);
+          for (const sym of openSyms) closePosition(sym, 1.0, '日内收盘平仓', true);
+          renderAll();
           if (!state.modalOpen) advanceToNextDay(false);
         });
         document.getElementById('btn-ov-hold').addEventListener('click', () => {
@@ -3662,7 +3746,7 @@
         });
 
         // Resize sync
-        const ro = new ResizeObserver(() => { drawKlineChart(); drawEquityCurve(); });
+        const ro = new ResizeObserver(() => { drawKlineChart(); drawEquityCurve(true); });
         ro.observe(document.getElementById('chart-wrap'));
         ro.observe(document.getElementById('equity-wrap'));
       }
