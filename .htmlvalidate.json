@@ -3,6 +3,7 @@
   "rules": {
     "element-permitted-content": "off",
     "no-inline-style": "off",
+    "prefer-native-element": ["error", { "exclude": ["progressbar"] }],
     "void-style": "off"
   }
 }
