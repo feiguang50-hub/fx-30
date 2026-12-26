@@ -3107,7 +3107,7 @@
         state.lastReportArgs = null;
 
         // Reset transient UI state & rebuild caches/revisions
-        const hasOpenPositions = Object.keys(state.positions).length > 0;
+        let hasOpenPositions = Object.keys(state.positions).length > 0;
         sessionSettled = false;
         state.paused = hasOpenPositions ? true : data.paused;
         state.crosshair = null;
@@ -3126,6 +3126,15 @@
         lastEquityKey = '';
         lastAnalyticsKey = '';
         closeAllModals({ restoreFocus: false });
+        // An intermediate checkpoint is saved after settlement, before its
+        // confirmation dialog. On restore the dialog no longer exists; resume
+        // at the next opening instead of charging the same overnight again.
+        if (state.mode === 'challenge' && state.day < MAX_DAYS && state.lastCheckpointDay === state.day) {
+          proceedIntoDay(state.day + 1, { silent: true });
+          hasOpenPositions = Object.keys(state.positions).length > 0;
+          if (hasOpenPositions) state.paused = true;
+          saveRunSnapshot(true);
+        }
         savePreferences();
 
         return { hasOpenPositions };
@@ -4032,8 +4041,10 @@
         const draft = getCustomSltpDraft(sym);
         const slEl = document.getElementById('inp-custom-sl');
         const tpEl = document.getElementById('inp-custom-tp');
-        if (slEl && (force || document.activeElement !== slEl)) slEl.value = draft.sl;
-        if (tpEl && (force || document.activeElement !== tpEl)) tpEl.value = draft.tp;
+        // An incomplete number exposes value="" with badInput=true. Avoid
+        // assigning the same value on render, which would erase that validity.
+        if (slEl && (force || (document.activeElement !== slEl && slEl.value !== draft.sl))) slEl.value = draft.sl;
+        if (tpEl && (force || (document.activeElement !== tpEl && tpEl.value !== draft.tp))) tpEl.value = draft.tp;
       }
 
       function clearCustomSlTpDraft(sym) {
@@ -4445,8 +4456,20 @@
         let customSl = null;
         let customTp = null;
         if (state.sltpMode === 'custom') {
-          const slRaw = document.getElementById('inp-custom-sl').value.trim();
-          const tpRaw = document.getElementById('inp-custom-tp').value.trim();
+          const slInp = document.getElementById('inp-custom-sl');
+          const tpInp = document.getElementById('inp-custom-tp');
+          clearFieldErrors(document.getElementById('panel-flat'));
+          const slBad = slInp.validity.badInput;
+          const tpBad = tpInp.validity.badInput;
+          if (slBad || tpBad) {
+            if (slBad) setFieldError(slInp, '自定义止损价格数值无效');
+            if (tpBad) setFieldError(tpInp, '自定义止盈价格数值无效');
+            (slBad ? slInp : tpInp).focus();
+            showToast(slBad ? '自定义止损价格数值无效' : '自定义止盈价格数值无效', 'error');
+            return;
+          }
+          const slRaw = slInp.value.trim();
+          const tpRaw = tpInp.value.trim();
           customSl = slRaw ? parseFloat(slRaw) : null;
           customTp = tpRaw ? parseFloat(tpRaw) : null;
           if (customSl !== null && (!Number.isFinite(customSl) || customSl <= 0 || (dir === 1 ? customSl >= triggerPrice : customSl <= triggerPrice))) {
@@ -4919,8 +4942,9 @@
           for (const sym of Object.keys(state.positions)) {
             totalSwap += calcOvernightSwap(state.positions[sym]);
           }
-          state.cash = Math.max(0, state.cash - totalSwap);
-          state.totalSwapCost += totalSwap;
+          const swapPaid = Math.min(state.cash, totalSwap);
+          state.cash -= swapPaid;
+          state.totalSwapCost += swapPaid;
 
           for (const sym of SYMBOLS) {
             const m = state.markets[sym];
@@ -4940,7 +4964,8 @@
             if (m.candles.length > MAX_CANDLES) m.candles.shift();
             updateMarketIndicators(m);
           }
-          evaluatePendingOrdersOnTick();
+          // Settle existing positions at the gap, but do not open new trades
+          // with yesterday's counters or before a checkpoint/final report.
           evaluatePositionsOnTick(silent);
           if (state.modalOpen) return;
         }
@@ -4994,6 +5019,13 @@
         if (state.vipDiscountDays > 0) state.vipDiscountDays -= 1;
         maybeExtendPracticeCalendar(nextDay);
         generateDailyBriefs();
+
+        // Opening quotes (including overnight gaps) can trigger pending orders.
+        // The day and quota have now advanced, including after checkpoints.
+        const pendingBefore = state.pendingOrders.length;
+        evaluatePendingOrdersOnTick();
+        if (state.pendingOrders.length < pendingBefore) evaluatePositionsOnTick(silent);
+        if (state.modalOpen) return;
 
         const upcoming = state.macroCalendar.find(c => c.day === state.day);
         if (!silent && upcoming) {
@@ -8203,6 +8235,7 @@
           }
           saveRunSnapshot(true);
           renderOrderPanel();
+          drawKlineChart();
         });
         document.getElementById('btn-sizing-mode').addEventListener('click', () => {
           state.sizingMode = state.sizingMode === 'cash' ? 'risk' : 'cash';
