@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { runRegressions } from './regressions.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -346,6 +347,7 @@ async function run() {
     assert.deepEqual(consoleErrors, [], `Unexpected console.error messages:\n${consoleErrors.join('\n')}`);
     assert.deepEqual(failedRequests, [], `Unexpected failed network requests:\n${failedRequests.join('\n')}`);
 
+    await runRegressions(browser, fileUrl);
     console.log('Smoke test passed: integrated index.html verified offline with zero errors across onboarding, shortcuts, safeguards, native dialogs, tooltips, CSV/autosave, and canvases.');
   } finally {
     await browser.close();
